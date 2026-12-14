@@ -1,0 +1,21 @@
+# 3D 交互场景合集
+
+三个基于 Three.js 的纯静态 3D 漫游场景，通过 GitHub Pages 发布。
+
+在线访问：https://hana-ame.github.io/3d-demos/
+
+## 场景
+
+| 目录 | 场景 | 操作 |
+| --- | --- | --- |
+| `castle/` | 灰岩古堡 · 中世纪城堡 3D 游览 | WASD 移动，鼠标环顾 |
+| `foundry-1958/` | 红厂 · 1958 工业遗址 3D 第一人称游览 | WASD 移动，鼠标环顾 |
+| `ocean-planet/` | 水世界 · 气态巨星的海洋卫星 | WASD 移动，Space 上升，Shift/C 下潜，滚轮调速，H 切换 HUD |
+
+## 技术
+
+每个场景都是自包含的单文件 HTML，通过 CDN 加载 Three.js r128（部分场景还使用 Tailwind CSS / Lucide 图标）。无需构建步骤，无需 npm 依赖。页面需要联网以加载 CDN 资源，建议使用桌面浏览器。
+
+## 发布
+
+GitHub Pages 从 `main` 分支根目录直接发布（不使用 GitHub Actions workflow）。
