@@ -20,6 +20,10 @@
 | `genshin-style/` | 风起原野 · WINDRISE VALE 动漫风开放世界（卡通渲染） | WASD 移动，鼠标环顾，Space 跳跃 / 空中展开风之翼滑翔，Shift 冲刺，E 风涡，Q 元素爆发，滚轮缩放，H 隐藏界面，M 风声 |
 | `asuno-yozora/` | 明日的夜空哨戒班 · 暮色夜空下落 3D 场景 | 拖拽环绕，滚轮缩放，Space 骤降，R 重置视角，A 自动旋转，M 音效，F 全屏 |
 
+## 模板
+
+`_template/index.html` 是从 `sunlit-park/` 与 `frost-peak/` 提炼的单文件 3D 场景模板（手机姿态观察方案 + TAA / PMREM IBL / 静态阴影渲染外壳 + 一个最小示例场景）。目录以下划线开头，不会被 GitHub Pages 发布。复制到新目录、替换标出的 `SCENE` 场景区与 `dynamic life` 动态区即可生成新场景，详见 `_template/README.md`。
+
 ## 技术
 
 每个场景都是自包含的单文件 HTML，通过 CDN 加载 Three.js（多数场景为 r128，星渊之门、明日的夜空哨戒班与星际穿越书柜为 r0.160.0 importmap 版本；部分场景还使用 Tailwind CSS / Lucide 图标）。无需构建步骤，无需 npm 依赖。页面需要联网以加载 CDN 资源，建议使用桌面浏览器。
