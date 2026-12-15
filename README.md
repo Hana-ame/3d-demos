@@ -1,6 +1,6 @@
 # 3D 交互场景合集
 
-三个基于 Three.js 的纯静态 3D 漫游场景，通过 GitHub Pages 发布。
+四个基于 Three.js 的纯静态 3D 漫游场景，通过 GitHub Pages 发布。
 
 在线访问：https://hana-ame.github.io/3d-demos/
 
@@ -11,6 +11,7 @@
 | `castle/` | 灰岩古堡 · 中世纪城堡 3D 游览 | WASD 移动，鼠标环顾 |
 | `foundry-1958/` | 红厂 · 1958 工业遗址 3D 第一人称游览 | WASD 移动，鼠标环顾 |
 | `ocean-planet/` | 水世界 · 气态巨星的海洋卫星 | WASD 移动，Space 上升，Shift/C 下潜，滚轮调速，H 切换 HUD |
+| `aurora-station/` | 极光观测站 · AURORA-7 极夜冰原观测前哨 | WASD 移动，鼠标环顾，Shift 奔跑，F 手电，H 隐藏界面，M 风声 |
 
 ## 技术
 

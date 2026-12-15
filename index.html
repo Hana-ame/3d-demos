@@ -33,11 +33,11 @@
         3D <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-fuchsia-400">交互场景</span>合集
       </h1>
       <p class="mt-5 text-slate-400 text-base md:text-lg max-w-2xl leading-relaxed">
-        三个可自由漫游的三维场景。点击进入，用键盘移动、鼠标环顾，沉浸式探索。
+        四个可自由漫游的三维场景。点击进入，用键盘移动、鼠标环顾，沉浸式探索。
       </p>
     </header>
 
-    <section class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <section class="grid gap-6 md:grid-cols-2">
 
       <!-- 灰岩古堡 -->
       <a href="./castle/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-sky-400/50 hover:shadow-2xl hover:shadow-sky-500/10 focus:outline-none focus:ring-2 focus:ring-sky-400">
@@ -102,6 +102,40 @@
           <div class="mt-5 flex items-center justify-between">
             <span class="text-xs text-slate-500">WASD · Space 升 · Shift 潜</span>
             <span class="text-cyan-400 group-hover:translate-x-1 transition-transform">进入 →</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 极光观测站 -->
+      <a href="./aurora-station/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-emerald-400/50 hover:shadow-2xl hover:shadow-emerald-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        <div class="relative h-48 overflow-hidden bg-gradient-to-br from-emerald-900 via-indigo-950 to-slate-950">
+          <div class="absolute inset-0 opacity-70" style="background-image:radial-gradient(ellipse at 50% 10%,rgba(52,211,153,.35) 0,transparent 55%),radial-gradient(circle at 75% 75%,rgba(129,140,248,.18) 0,transparent 45%);"></div>
+          <!-- 极光与观测塔剪影 -->
+          <svg class="absolute inset-0 w-full h-full" viewBox="0 0 320 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="aur1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#34d399" stop-opacity="0"/><stop offset=".35" stop-color="#34d399" stop-opacity=".55"/><stop offset=".8" stop-color="#818cf8" stop-opacity=".35"/><stop offset="1" stop-color="#818cf8" stop-opacity="0"/></linearGradient>
+              <linearGradient id="aur2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2dd4bf" stop-opacity="0"/><stop offset=".4" stop-color="#2dd4bf" stop-opacity=".45"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></linearGradient>
+            </defs>
+            <path d="M20 150Q70 60 120 118T220 104T300 132V160H20Z" fill="url(#aur1)"/>
+            <path d="M60 152Q110 84 160 126T270 116V160H60Z" fill="url(#aur2)"/>
+            <g fill="#0b1220">
+              <path d="M0 192V158q48-16 96-6t92 2 92-6q28-4 40 2v42z"/>
+              <rect x="196" y="86" width="10" height="76"/>
+              <rect x="184" y="76" width="34" height="16" rx="3"/>
+              <rect x="206" y="60" width="2.6" height="18"/>
+              <rect x="178" y="128" width="46" height="5" rx="2"/>
+            </g>
+            <circle cx="207" cy="59" r="3.2" fill="#f87171"/>
+            <rect x="190" y="80" width="5" height="4" fill="#fbbf24"/><rect x="198" y="80" width="5" height="4" fill="#fbbf24"/><rect x="206" y="80" width="5" height="4" fill="#fbbf24"/>
+          </svg>
+          <div class="absolute top-3 left-3 tag px-2.5 py-1 rounded-md bg-black/40 border border-white/10 text-[11px] text-emerald-200">极夜冰原 · 极光</div>
+        </div>
+        <div class="p-6">
+          <h2 class="text-xl font-semibold group-hover:text-emerald-300 transition-colors">极光观测站 · AURORA-7</h2>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">极夜冰原上的孤独前哨。穿过灯柱小径，走近穹顶舱与通信塔，看极光在头顶流动。</p>
+          <div class="mt-5 flex items-center justify-between">
+            <span class="text-xs text-slate-500">WASD 移动 · Shift 奔跑 · F 手电</span>
+            <span class="text-emerald-400 group-hover:translate-x-1 transition-transform">进入 →</span>
           </div>
         </div>
       </a>

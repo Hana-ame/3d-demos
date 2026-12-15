@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>极光观测站 · AURORA-7</title>
+<style>
+  :root {
+    --ice: #e3f2ff;
+    --aurora: #5cf2c2;
+    --aurora2: #7fd4ff;
+    --warm: #ffbe7a;
+    --glass: rgba(8, 18, 30, 0.52);
+    --line: rgba(160, 220, 255, 0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #03060c; color: var(--ice);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background:
+      radial-gradient(120% 90% at 50% 45%, transparent 42%, rgba(1, 4, 10, 0.55) 100%),
+      linear-gradient(180deg, rgba(2, 6, 14, 0.32), transparent 16%, transparent 84%, rgba(2, 5, 10, 0.5));
+  }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; transition: opacity 0.5s ease; }
+  #hud.off { opacity: 0; }
+
+  .hud-tl { position: absolute; top: 26px; left: 30px; display: flex; flex-direction: column; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--aurora); box-shadow: 0 0 12px var(--aurora);
+    animation: pulse 2.6s ease-in-out infinite;
+  }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.34em; }
+  .brand small { font-size: 10px; letter-spacing: 0.26em; color: rgba(170, 210, 240, 0.6); }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: baseline; gap: 7px;
+    padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--glass);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font-size: 11px; letter-spacing: 0.08em; color: rgba(206, 232, 255, 0.72); white-space: nowrap;
+  }
+  .chip b { font-weight: 600; font-size: 12.5px; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+  .chip .u { font-size: 10px; color: rgba(160, 210, 240, 0.55); }
+
+  .hud-tr { position: absolute; top: 26px; right: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+  .compass {
+    position: relative; width: 300px; height: 46px; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .compass::before, .compass::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 44px; z-index: 2; pointer-events: none;
+  }
+  .compass::before { left: 0; background: linear-gradient(90deg, rgba(7, 16, 28, 0.92), transparent); }
+  .compass::after { right: 0; background: linear-gradient(270deg, rgba(7, 16, 28, 0.92), transparent); }
+  #tape { position: absolute; left: 0; top: 0; height: 100%; width: 0; will-change: transform; }
+  .tick { position: absolute; top: 9px; width: 1px; height: 7px; background: rgba(186, 222, 255, 0.32); }
+  .tick.major { height: 12px; background: rgba(214, 240, 255, 0.82); }
+  .tick span {
+    position: absolute; top: 13px; left: 50%; transform: translateX(-50%);
+    font-size: 9.5px; letter-spacing: 0.1em; color: rgba(200, 228, 255, 0.78); white-space: nowrap;
+  }
+  .tick.card span { top: 14px; font-size: 11px; font-weight: 700; color: #fff; letter-spacing: 0.05em; }
+  .caret {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; z-index: 3;
+    background: linear-gradient(180deg, var(--aurora), rgba(92, 242, 194, 0.05));
+    box-shadow: 0 0 10px rgba(92, 242, 194, 0.8);
+  }
+  .hdg { font-size: 11px; letter-spacing: 0.16em; color: rgba(190, 222, 248, 0.66); }
+  .hdg b { color: #fff; font-variant-numeric: tabular-nums; font-weight: 600; margin-left: 4px; }
+
+  .hud-bl {
+    position: absolute; left: 30px; bottom: 26px; display: flex; flex-direction: column; gap: 8px;
+    font-size: 11.5px; color: rgba(200, 228, 252, 0.7); letter-spacing: 0.04em;
+  }
+  .keys { display: flex; flex-wrap: wrap; gap: 7px 14px; align-items: center; max-width: 560px; }
+  .kgroup { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px;
+    border: 1px solid rgba(180, 220, 255, 0.25);
+    background: rgba(10, 22, 38, 0.68); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+    font: 600 10.5px/1 ui-monospace, SFMono-Regular, Consolas, monospace; color: #eaf6ff;
+  }
+
+  .hud-br { position: absolute; right: 30px; bottom: 26px; display: flex; gap: 8px; }
+  .stat-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--glass);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font-size: 11px; letter-spacing: 0.08em; color: rgba(200, 228, 252, 0.66);
+    transition: border-color 0.3s, background 0.3s, color 0.3s;
+  }
+  .stat-chip b { font-weight: 600; color: #fff; font-size: 12px; }
+  .stat-chip.on { border-color: rgba(92, 242, 194, 0.5); background: rgba(18, 58, 52, 0.5); color: #b9ffe6; }
+  .stat-chip.on b { color: #8dffd9; }
+
+  #crosshair {
+    position: absolute; left: 50%; top: 50%; width: 18px; height: 18px;
+    transform: translate(-50%, -50%); opacity: 0.72;
+  }
+  #crosshair::before {
+    content: ""; position: absolute; inset: 7px; border-radius: 50%;
+    background: #eefaff; box-shadow: 0 0 8px rgba(140, 230, 255, 0.85);
+  }
+  #crosshair::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid rgba(200, 240, 255, 0.32);
+  }
+
+  /* ---------- 开场 / 暂停覆盖层 ---------- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    background: radial-gradient(92% 82% at 50% 42%, rgba(4, 12, 22, 0.16) 0%, rgba(2, 6, 12, 0.68) 68%, rgba(1, 3, 8, 0.92) 100%);
+    transition: opacity 0.7s ease, visibility 0.7s;
+  }
+  #overlay.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  .ov-inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px; transform: translateY(-2vh); }
+  .ov-tag {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 7px 15px; border-radius: 999px;
+    border: 1px solid rgba(120, 235, 200, 0.28); background: rgba(10, 30, 34, 0.45);
+    font-size: 10.5px; letter-spacing: 0.22em; color: rgba(160, 240, 214, 0.86);
+  }
+  .ov-tag .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--aurora); box-shadow: 0 0 10px var(--aurora); animation: pulse 2.4s ease-in-out infinite; }
+  #ovTitle {
+    margin: 24px 0 0; font-size: clamp(46px, 8.4vw, 106px); font-weight: 700;
+    letter-spacing: 0.22em; text-indent: 0.22em; line-height: 1.05;
+    background: linear-gradient(100deg, #eaf7ff 0%, #9fe8ff 34%, #6bf5c9 68%, #b79bff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 34px rgba(92, 242, 194, 0.18));
+  }
+  .ov-sub { margin-top: 15px; font-size: 12.5px; letter-spacing: 0.52em; text-indent: 0.52em; color: rgba(188, 224, 250, 0.76); }
+  .ov-desc { margin: 26px 0 0; max-width: 540px; font-size: 14px; line-height: 1.95; color: rgba(198, 224, 248, 0.72); letter-spacing: 0.06em; }
+  .ov-keys { margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .ov-key {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 10px;
+    border: 1px solid rgba(160, 220, 255, 0.16); background: rgba(8, 18, 30, 0.5);
+    font-size: 12px; color: rgba(214, 236, 255, 0.85); letter-spacing: 0.05em;
+  }
+  #enterBtn {
+    margin-top: 34px; padding: 14px 36px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(120, 245, 205, 0.55);
+    background: linear-gradient(120deg, rgba(46, 160, 130, 0.28), rgba(40, 110, 170, 0.28));
+    color: #ecfff9; font-size: 14px; letter-spacing: 0.28em; text-indent: 0.28em; font-family: inherit;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+  }
+  #enterBtn:hover {
+    transform: translateY(-2px); border-color: rgba(150, 255, 220, 0.92);
+    background: linear-gradient(120deg, rgba(52, 186, 150, 0.38), rgba(46, 124, 192, 0.38));
+    box-shadow: 0 0 34px rgba(92, 242, 194, 0.28);
+  }
+  .ov-foot { margin-top: 20px; font-size: 11px; color: rgba(158, 194, 224, 0.5); letter-spacing: 0.14em; }
+
+  #overlay.paused { background: radial-gradient(92% 82% at 50% 45%, rgba(2, 8, 16, 0.35) 0%, rgba(1, 4, 10, 0.82) 78%); }
+  #overlay.paused .ov-desc, #overlay.paused .ov-keys, #overlay.paused .ov-foot { display: none; }
+  #overlay.paused #ovTitle { font-size: clamp(34px, 5.4vw, 68px); }
+  #overlay.paused #enterBtn { margin-top: 30px; }
+
+  @media (max-width: 640px) {
+    .hud-tr { display: none; }
+    .hud-br { right: 16px; bottom: 16px; }
+    .hud-bl { left: 16px; bottom: 16px; max-width: 70vw; }
+    .hud-tl { left: 16px; top: 16px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+
+<div id="hud" class="off">
+  <div class="hud-tl">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>极光观测站</h1>
+      <small>AURORA-7</small>
+    </div>
+    <div class="stats">
+      <span class="chip">气温 <b id="statTemp">-41.8</b><span class="u">°C</span></span>
+      <span class="chip">风速 <b id="statWind">7.6</b><span class="u">m/s</span></span>
+      <span class="chip">KP <b>6</b></span>
+    </div>
+  </div>
+
+  <div class="hud-tr">
+    <div class="compass"><div id="tape"></div><div class="caret"></div></div>
+    <div class="hdg">HDG<b id="hdgNum">000°</b></div>
+  </div>
+
+  <div id="crosshair"></div>
+
+  <div class="hud-bl">
+    <div class="keys">
+      <span class="kgroup"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+      <span class="kgroup"><kbd>Shift</kbd> 奔跑</span>
+      <span class="kgroup"><kbd>鼠标</kbd> 环顾</span>
+      <span class="kgroup"><kbd>F</kbd> 手电</span>
+      <span class="kgroup"><kbd>H</kbd> 隐藏界面</span>
+      <span class="kgroup"><kbd>M</kbd> 风声</span>
+    </div>
+  </div>
+
+  <div class="hud-br">
+    <div class="stat-chip" id="chipFlash"><span>手电</span><b>关</b></div>
+    <div class="stat-chip on" id="chipAudio"><span>风声</span><b>开</b></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="ov-inner">
+    <div class="ov-tag"><span class="dot"></span><span id="ovTagText">北纬 69°12′ · 东经 140°05′ · 极夜第 47 天</span></div>
+    <h1 id="ovTitle">极光观测站</h1>
+    <div class="ov-sub">AURORA-7 · 冰原观测前哨</div>
+    <p class="ov-desc">极夜第 47 天。风停了，雪原尽头的地平线上，极光正在醒来。走进这座被遗忘在冰原上的观测站，去塔下看看。</p>
+    <div class="ov-keys">
+      <span class="ov-key"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+      <span class="ov-key"><kbd>Shift</kbd> 奔跑</span>
+      <span class="ov-key"><kbd>鼠标</kbd> 环顾</span>
+      <span class="ov-key"><kbd>F</kbd> 手电</span>
+    </div>
+    <button id="enterBtn" type="button">进入观测站 →</button>
+    <div class="ov-foot">点击后鼠标将被锁定 · 按 Esc 释放鼠标暂停</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  /* ============================================================
+   * 确定性随机 & 值噪声
+   * ============================================================ */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(195811);
+  const rr = (a, b) => a + (b - a) * rng();
+
+  function hash2(ix, iz) {
+    let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) | 0;
+    n = Math.imul(n ^ n >>> 13, 1274126177);
+    n ^= n >>> 16;
+    return (n >>> 0) / 4294967296;
+  }
+  function vnoise(x, z) {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+    return lerp(lerp(a, b, ux), lerp(c, d, ux), uz);
+  }
+  function fbm(x, z) {
+    let v = 0, a = 0.5, f = 1, s = 0;
+    for (let i = 0; i < 5; i++) { v += a * vnoise(x * f, z * f); s += a; a *= 0.5; f *= 2.03; }
+    return v / s;
+  }
+
+  /* ============================================================
+   * 地形高度函数（渲染与行走共用）
+   * ============================================================ */
+  const PAD = { x: 11, z: 15, r: 4.8 };
+  const EYE = 1.7;
+  const WORLD_RADIUS = 86;
+
+  function terrainHeight(x, z) {
+    const r = Math.hypot(x, z);
+    let h = (fbm(x * 0.018 + 11.3, z * 0.018 - 4.7) - 0.5) * 8.0
+          + (fbm(x * 0.07 - 3.1, z * 0.07 + 8.2) - 0.5) * 1.6;
+    // 站区整平
+    h *= smoothstep(14, 44, r);
+    // 停机坪整平
+    const dp = Math.hypot(x - PAD.x, z - PAD.z);
+    h *= smoothstep(PAD.r + 0.8, PAD.r + 9, dp);
+    // 远山环
+    const m = smoothstep(95, 245, r);
+    if (m > 0) {
+      const ridge = fbm(x * 0.011 + 31.7, z * 0.011 + 17.3);
+      h += m * (10 + Math.pow(ridge, 1.6) * 95);
+      h += m * Math.abs(fbm(x * 0.028 + 5.0, z * 0.028 - 9.0) * 2 - 1) * 18;
+    }
+    return h;
+  }
+
+  /* ============================================================
+   * 渲染器 / 场景 / 相机
+   * ============================================================ */
+  const canvas = document.getElementById('scene');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0a1a2e, 0.0036);
+
+  const BASE_FOV = 68;
+  const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.1, 2200);
+  camera.rotation.order = 'YXZ';
+  scene.add(camera);
+
+  /* ============================================================
+   * 画布贴图工具
+   * ============================================================ */
+  function makeGlowTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.22, 'rgba(255,255,255,0.6)');
+    grd.addColorStop(0.55, 'rgba(255,255,255,0.12)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  const GLOW_TEX = makeGlowTexture();
+
+  function addGlow(parent, color, size, opacity, x, y, z) {
+    const mat = new THREE.SpriteMaterial({
+      map: GLOW_TEX, color, transparent: true, opacity,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
+    const s = new THREE.Sprite(mat);
+    s.scale.set(size, size, 1);
+    s.position.set(x, y, z);
+    parent.add(s);
+    return s;
+  }
+
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+
+  function makeWindowTexture(count, litRatio, seed) {
+    const rnd = mulberry32(seed);
+    const W = 1024, H = 128;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0b111c'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#141d2b'; g.fillRect(0, 0, W, 12); g.fillRect(0, H - 12, W, 12);
+    const cell = W / count;
+    for (let i = 0; i < count; i++) {
+      const pad = cell * 0.14;
+      const x = i * cell + pad, y = 22, w = cell - pad * 2, h = H - 44;
+      const lit = rnd() < litRatio;
+      g.fillStyle = '#060a12';
+      roundRect(g, x - 3, y - 3, w + 6, h + 6, 5); g.fill();
+      if (lit) {
+        const bright = 0.75 + rnd() * 0.25;
+        const grd = g.createLinearGradient(0, y, 0, y + h);
+        grd.addColorStop(0, `rgba(255,${Math.round(236 * bright)},${Math.round(190 * bright)},1)`);
+        grd.addColorStop(0.55, `rgba(255,${Math.round(176 * bright)},${Math.round(92 * bright)},1)`);
+        grd.addColorStop(1, `rgba(214,${Math.round(104 * bright)},${Math.round(48 * bright)},1)`);
+        g.fillStyle = grd;
+        roundRect(g, x, y, w, h, 3); g.fill();
+        // 隐约的室内剪影
+        g.fillStyle = 'rgba(70,36,14,0.32)';
+        const sy = y + h * (0.55 + rnd() * 0.2);
+        g.fillRect(x + w * 0.18, sy, w * 0.16, h * 0.45);
+        g.fillRect(x + w * 0.62, sy + 4, w * 0.2, h * 0.4);
+      } else {
+        g.fillStyle = '#0d1724';
+        roundRect(g, x, y, w, h, 3); g.fill();
+      }
+      // 中梃
+      g.fillStyle = '#070c15';
+      g.fillRect(x + w / 2 - 2, y, 4, h);
+      g.fillRect(x, y + h * 0.42 - 1.5, w, 3);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    t.wrapS = THREE.RepeatWrapping;
+    return t;
+  }
+
+  function windowMaterial(tex, intensity) {
+    return new THREE.MeshStandardMaterial({
+      map: tex, emissive: 0xffffff, emissiveMap: tex,
+      emissiveIntensity: intensity, roughness: 0.55, metalness: 0.1
+    });
+  }
+
+  function makePadTexture() {
+    const S = 512;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1d2836'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = `rgba(${180 + rng() * 60 | 0},${200 + rng() * 40 | 0},230,${0.025 + rng() * 0.05})`;
+      g.fillRect(rng() * S, rng() * S, 1.6, 1.6);
+    }
+    const cx = S / 2, cy = S / 2;
+    g.strokeStyle = 'rgba(214,232,250,.88)';
+    g.lineWidth = 14; g.beginPath(); g.arc(cx, cy, S * 0.44, 0, TAU); g.stroke();
+    g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, S * 0.34, 0, TAU); g.stroke();
+    // 中心 H
+    g.fillStyle = 'rgba(224,240,255,.92)';
+    g.fillRect(cx - 62, cy - 86, 22, 172);
+    g.fillRect(cx + 40, cy - 86, 22, 172);
+    g.fillRect(cx - 62, cy - 12, 124, 24);
+    // 四角刻度
+    g.strokeStyle = 'rgba(255,176,96,.85)'; g.lineWidth = 9;
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + Math.PI / 4;
+      const r1 = S * 0.36, r2 = S * 0.46;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      g.stroke();
+    }
+    const vg = g.createRadialGradient(cx, cy, S * 0.3, cx, cy, S * 0.5);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g.fillStyle = vg; g.fillRect(0, 0, S, S);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+    return t;
+  }
+
+  function makeSnowflakeTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.35, 'rgba(230,244,255,0.7)');
+    grd.addColorStop(1, 'rgba(220,240,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(c);
+  }
+
+  /* ============================================================
+   * 天空穹顶
+   * ============================================================ */
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uHorizon: { value: new THREE.Color(0x14435c) },
+      uMid: { value: new THREE.Color(0x071c36) },
+      uZenith: { value: new THREE.Color(0x030816) },
+      uGlowColor: { value: new THREE.Color(0x1f8f78) },
+      uGlowDir: { value: new THREE.Vector3(0, 0, -1) }
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec3 vDir;
+      uniform vec3 uHorizon, uMid, uZenith, uGlowColor, uGlowDir;
+      uniform float uTime;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0, a = 0.5;
+        for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+        return v;
+      }
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = clamp(d.y, -0.08, 1.0);
+        float t1 = smoothstep(0.0, 0.24, h);
+        float t2 = smoothstep(0.16, 0.85, h);
+        vec3 col = mix(uHorizon, uMid, t1);
+        col = mix(col, uZenith, t2);
+        // 地平线大气辉光（朝极光方向更亮）
+        float glow = pow(max(dot(normalize(vec3(d.x, 0.0, d.z)), uGlowDir), 0.0), 2.6);
+        glow *= 1.0 - smoothstep(0.0, 0.38, h);
+        col += uGlowColor * glow * 0.5;
+        // 高空稀薄极光雾
+        float veil = fbm(vec2(atan(d.z, d.x) * 3.0 + uTime * 0.015, d.y * 6.0));
+        veil = smoothstep(0.52, 0.9, veil) * smoothstep(0.04, 0.4, h);
+        col += vec3(0.05, 0.28, 0.22) * veil * 0.32;
+        col *= mix(1.0, 0.35, smoothstep(0.0, -0.08, d.y));
+        gl_FragColor = vec4(col, 1.0);
+      }`
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), skyMat);
+  sky.renderOrder = -10;
+  sky.frustumCulled = false;
+  scene.add(sky);
+
+  /* ============================================================
+   * 星空
+   * ============================================================ */
+  const STAR_N = 1500;
+  const sPos = new Float32Array(STAR_N * 3);
+  const sSize = new Float32Array(STAR_N);
+  const sPhase = new Float32Array(STAR_N);
+  const sTint = new Float32Array(STAR_N);
+  for (let i = 0; i < STAR_N; i++) {
+    const y = 850 * (0.02 + 0.98 * Math.pow(rng(), 0.72));
+    const rad = Math.sqrt(Math.max(0, 850 * 850 - y * y));
+    const a = rng() * TAU;
+    sPos[i * 3] = Math.cos(a) * rad;
+    sPos[i * 3 + 1] = y;
+    sPos[i * 3 + 2] = Math.sin(a) * rad;
+    sSize[i] = rr(1.0, 3.1);
+    sPhase[i] = rng() * 10;
+    sTint[i] = rng();
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  starGeo.setAttribute('aSize', new THREE.BufferAttribute(sSize, 1));
+  starGeo.setAttribute('aPhase', new THREE.BufferAttribute(sPhase, 1));
+  starGeo.setAttribute('aTint', new THREE.BufferAttribute(sTint, 1));
+  const starMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uTime: { value: 0 }, uPixelRatio: { value: renderer.getPixelRatio() } },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aTint;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying float vA;
+      varying float vTint;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float tw = 0.62 + 0.38 * sin(uTime * (0.5 + fract(aPhase * 0.37) * 1.7) + aPhase * 6.2831);
+        vA = tw;
+        vTint = aTint;
+        gl_PointSize = aSize * uPixelRatio * (0.72 + 0.45 * tw);
+      }`,
+    fragmentShader: `
+      varying float vA;
+      varying float vTint;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float a = smoothstep(0.5, 0.04, d);
+        vec3 col = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.93, 0.82), vTint);
+        gl_FragColor = vec4(col * a * vA, 1.0);
+      }`
+  });
+  const stars = new THREE.Points(starGeo, starMat);
+  stars.frustumCulled = false;
+  stars.renderOrder = -8;
+  scene.add(stars);
+
+  /* ============================================================
+   * 月亮
+   * ============================================================ */
+  const moonPos = new THREE.Vector3(-230, 250, -420);
+  function makeMoonTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(48, 46, 6, 64, 64, 88);
+    grd.addColorStop(0, '#ffffff');
+    grd.addColorStop(0.5, '#e2eaf8');
+    grd.addColorStop(0.85, '#bccadf');
+    grd.addColorStop(1, '#93a6c2');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    const cr = mulberry32(717);
+    for (let i = 0; i < 9; i++) {
+      const x = 30 + cr() * 68, y = 30 + cr() * 68, r = 3 + cr() * 8;
+      g.fillStyle = `rgba(110,132,166,${0.08 + cr() * 0.08})`;
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 28, 18),
+    new THREE.MeshBasicMaterial({ map: makeMoonTexture(), fog: false })
+  );
+  moon.position.copy(moonPos);
+  scene.add(moon);
+  addGlow(scene, 0x9fc0ff, 150, 0.42, moonPos.x, moonPos.y, moonPos.z);
+  addGlow(scene, 0xc4dcff, 380, 0.2, moonPos.x, moonPos.y, moonPos.z);
+
+  /* ============================================================
+   * 极光帷幕
+   * ============================================================ */
+  const auroraMats = [];
+  function makeAurora(o) {
+    const geo = new THREE.PlaneGeometry(o.w, o.h, 90, 12);
+    geo.translate(0, o.h / 2, 0);
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
+      uniforms: {
+        uTime: { value: 0 }, uSeed: { value: o.seed }, uOpacity: { value: o.opacity },
+        uAmp: { value: o.amp }, uFreq: { value: o.freq }, uCurve: { value: o.curve },
+        uGain: { value: o.gain || 1.3 },
+        uColorA: { value: new THREE.Color(o.cA) },
+        uColorB: { value: new THREE.Color(o.cB) },
+        uColorC: { value: new THREE.Color(o.cC) }
+      },
+      vertexShader: `
+        uniform float uTime, uAmp, uFreq, uCurve, uSeed;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float t = uTime * 0.13 + uSeed * 2.1;
+          p.z += sin(p.x * uFreq + t) * uAmp
+               + sin(p.x * uFreq * 0.43 - t * 0.62 + 1.7) * uAmp * 1.5
+               + p.x * p.x * uCurve;
+          float top = uv.y;
+          p.z += sin(p.x * uFreq * 2.1 - t * 2.1 + top * 4.0) * uAmp * 0.45 * top;
+          p.x += sin(t * 0.37 + top * 2.2) * 9.0 * top;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: `
+        uniform float uTime, uSeed, uOpacity, uGain;
+        uniform vec3 uColorA, uColorB, uColorC;
+        varying vec2 vUv;
+        float hash(float n) { return fract(sin(n * 127.1) * 43758.5453123); }
+        float noise(float x) {
+          float i = floor(x), f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(hash(i), hash(i + 1.0), f);
+        }
+        float fbm(float x) {
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 5; i++) { v += a * noise(x); x = x * 2.07 + 13.1; a *= 0.5; }
+          return v;
+        }
+        void main() {
+          float x = vUv.x, y = vUv.y;
+          float t = uTime * 0.085;
+          // 幕底随风起伏的波浪边
+          float wobble = (fbm(x * 6.0 + uSeed * 4.4 + t * 0.3) - 0.5) * 0.16;
+          y = clamp((y - wobble) / (1.0 - wobble), 0.0, 1.0);
+          // 大尺度密度斑块，缓慢漂移
+          float density = fbm(x * 5.0 + uSeed * 3.1 - t * 0.85);
+          density = smoothstep(0.26, 0.8, density);
+          // 竖向光柱：高频噪声 + 被大尺度密度扭曲
+          float warp = fbm(x * 7.0 + uSeed * 1.7 + t * 0.5);
+          float rays = fbm(x * 44.0 + uSeed * 2.3 + warp * 2.6 + t * 0.55);
+          rays = pow(rays, 2.3) * 2.7;
+          float fine = 0.55 + 0.45 * noise(x * 230.0 + uSeed * 5.0 + sin(t * 2.2) * 1.6);
+          rays *= fine;
+          // 底边清晰、向上渐隐
+          float fade = pow(1.0 - y, 1.15) * smoothstep(0.0, 0.12, y + 0.015);
+          float alpha = rays * fade * density * uOpacity;
+          alpha *= smoothstep(0.0, 0.06, x) * smoothstep(1.0, 0.94, x);
+          if (alpha < 0.002) discard;
+          vec3 col = mix(uColorA, uColorB, smoothstep(0.0, 0.34, y));
+          col = mix(col, uColorC, smoothstep(0.42, 0.88, y));
+          gl_FragColor = vec4(col * alpha * uGain, 1.0);
+        }`
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(o.x, o.y, o.z);
+    mesh.rotation.y = o.ry || 0;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    auroraMats.push(mat);
+  }
+
+  // 主幕
+  makeAurora({ x: 30, y: 98, z: -310, w: 430, h: 175, ry: 0.10, seed: 1.0, opacity: 1.0, amp: 18, freq: 0.0105, curve: 0.00028, gain: 1.45, cA: 0x46ffb4, cB: 0x27e0d8, cC: 0xa25cff });
+  // 远幕
+  makeAurora({ x: -150, y: 118, z: -440, w: 560, h: 210, ry: -0.18, seed: 2.7, opacity: 0.58, amp: 24, freq: 0.008, curve: 0.0002, gain: 1.2, cA: 0x2cf7a0, cB: 0x2bc8ff, cC: 0xff5fd0 });
+  // 右幕
+  makeAurora({ x: 225, y: 104, z: -260, w: 320, h: 150, ry: 0.42, seed: 4.3, opacity: 0.62, amp: 15, freq: 0.013, curve: 0.0003, gain: 1.3, cA: 0x52ffc4, cB: 0x36d6ff, cC: 0x8f6bff });
+  // 左低薄幕
+  makeAurora({ x: -120, y: 88, z: -330, w: 380, h: 105, ry: -0.06, seed: 6.1, opacity: 0.34, amp: 12, freq: 0.015, curve: 0.00025, gain: 1.0, cA: 0x33f0b2, cB: 0x25cfc4, cC: 0x7c66ff });
+  // 南侧背面（回头也能看到）
+  makeAurora({ x: -40, y: 118, z: 400, w: 420, h: 170, ry: Math.PI + 0.12, seed: 8.4, opacity: 0.42, amp: 20, freq: 0.009, curve: 0.00022, gain: 1.15, cA: 0x37ffb6, cB: 0x28dcd2, cC: 0xb36bff });
+
+  /* ============================================================
+   * 雪原地形
+   * ============================================================ */
+  {
+    const SIZE = 640, SEG = 200;
+    const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    const snowLo = new THREE.Color(0x5b749c), snowHi = new THREE.Color(0xc8d9ef);
+    const rockLo = new THREE.Color(0x263042), rockHi = new THREE.Color(0x53617a);
+    const cA = new THREE.Color(), cB = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      pos.setY(i, terrainHeight(x, z));
+      const e = 1.6;
+      const slope = Math.hypot(
+        terrainHeight(x + e, z) - terrainHeight(x - e, z),
+        terrainHeight(x, z + e) - terrainHeight(x, z - e)
+      ) / (2 * e);
+      const n = fbm(x * 0.05 + 50, z * 0.05 - 20);
+      cA.copy(snowLo).lerp(snowHi, clamp(0.35 + n * 0.85, 0, 1));
+      const rock = smoothstep(0.5, 1.05, slope + (n - 0.5) * 0.3);
+      if (rock > 0.001) {
+        cB.copy(rockLo).lerp(rockHi, fbm(x * 0.09 - 12, z * 0.09 + 7));
+        cA.lerp(cB, rock);
+      }
+      col[i * 3] = cA.r; col[i * 3 + 1] = cA.g; col[i * 3 + 2] = cA.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.0 });
+    const terrain = new THREE.Mesh(geo, mat);
+    terrain.receiveShadow = true;
+    scene.add(terrain);
+  }
+
+  /* ============================================================
+   * 灯光
+   * ============================================================ */
+  const hemi = new THREE.HemisphereLight(0x88abdf, 0x0d1524, 0.33);
+  scene.add(hemi);
+
+  const moonLight = new THREE.DirectionalLight(0xbdd4ff, 0.52);
+  moonLight.position.set(-72, 118, 64);
+  moonLight.castShadow = true;
+  moonLight.shadow.mapSize.set(2048, 2048);
+  const shadowCam = moonLight.shadow.camera;
+  shadowCam.left = -40; shadowCam.right = 40; shadowCam.top = 40; shadowCam.bottom = -40;
+  shadowCam.near = 10; shadowCam.far = 330;
+  moonLight.shadow.bias = -0.0005;
+  moonLight.shadow.normalBias = 0.05;
+  scene.add(moonLight);
+  scene.add(moonLight.target);
+
+  const auroraLight = new THREE.DirectionalLight(0x48ffc4, 0.17);
+  auroraLight.position.set(25, 70, -140);
+  scene.add(auroraLight);
+
+  /* ============================================================
+   * 站点建筑
+   * ============================================================ */
+  const station = new THREE.Group();
+  scene.add(station);
+  const colliders = [];
+
+  const matHull = new THREE.MeshStandardMaterial({ color: 0x8fa2b8, roughness: 0.5, metalness: 0.55 });
+  const matHullLight = new THREE.MeshStandardMaterial({ color: 0xb4c4d8, roughness: 0.45, metalness: 0.35 });
+  const matDark = new THREE.MeshStandardMaterial({ color: 0x2c3648, roughness: 0.6, metalness: 0.5 });
+  const matAccent = new THREE.MeshStandardMaterial({ color: 0xff8a3d, roughness: 0.55, metalness: 0.2, emissive: 0x331100, emissiveIntensity: 0.3 });
+  const matTrim = new THREE.MeshStandardMaterial({ color: 0x1c2534, roughness: 0.6, metalness: 0.4 });
+  const matSnow = new THREE.MeshStandardMaterial({ color: 0xa6bcda, roughness: 0.95, metalness: 0 });
+  const matDoor = new THREE.MeshStandardMaterial({ color: 0x30405a, roughness: 0.45, metalness: 0.6 });
+  const matGlowWarm = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb45c, emissiveIntensity: 3.0, roughness: 1 });
+  const matBeacon = new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2a1e, emissiveIntensity: 2.2, roughness: 0.6 });
+  const matCyan = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x6fe4ff, emissiveIntensity: 2.0, roughness: 1 });
+  const matGlass = new THREE.MeshStandardMaterial({ color: 0x0b1622, emissive: 0x2a6f96, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.7 });
+  const matRover = new THREE.MeshStandardMaterial({ color: 0xc44a2c, roughness: 0.55, metalness: 0.35 });
+  const matRubber = new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.9, metalness: 0.05 });
+  const matLamp = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb45c, emissiveIntensity: 3.2, roughness: 1 });
+  const matRust = new THREE.MeshStandardMaterial({ color: 0x9a4a2e, roughness: 0.62, metalness: 0.25 });
+  const matOlive = new THREE.MeshStandardMaterial({ color: 0x4d5a4c, roughness: 0.72, metalness: 0.2 });
+  const matSlate = new THREE.MeshStandardMaterial({ color: 0x4a5b74, roughness: 0.6, metalness: 0.35 });
+
+  function mesh(geo, mat, x = 0, y = 0, z = 0, opt = {}) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    if (opt.rx) m.rotation.x = opt.rx;
+    if (opt.ry) m.rotation.y = opt.ry;
+    if (opt.rz) m.rotation.z = opt.rz;
+    m.castShadow = opt.cast !== false;
+    m.receiveShadow = opt.receive === true;
+    (opt.parent || station).add(m);
+    return m;
+  }
+
+  // ---------- 主穹顶舱 ----------
+  const dome = new THREE.Group();
+  dome.position.set(-5, 0, -7);
+  station.add(dome);
+  const DO = { parent: dome };
+
+  mesh(new THREE.CylinderGeometry(4.75, 4.95, 0.55, 48), matDark, 0, 0.27, 0, DO);
+  mesh(new THREE.CylinderGeometry(4.35, 4.42, 1.85, 48), matHull, 0, 1.45, 0, DO);
+
+  const domeWinTex = makeWindowTexture(14, 0.82, 11);
+  mesh(new THREE.CylinderGeometry(4.44, 4.44, 1.0, 48, 1, true), windowMaterial(domeWinTex, 3.0), 0, 1.72, 0, { parent: dome, cast: false });
+  mesh(new THREE.TorusGeometry(4.445, 0.07, 8, 48), matDark, 0, 1.21, 0, { parent: dome, rx: Math.PI / 2 });
+  mesh(new THREE.TorusGeometry(4.42, 0.07, 8, 48), matDark, 0, 2.23, 0, { parent: dome, rx: Math.PI / 2 });
+
+  const domeCap = mesh(new THREE.SphereGeometry(4.35, 48, 24, 0, TAU, 0, Math.PI / 2), matHullLight, 0, 2.3, 0, DO);
+  domeCap.scale.y = 0.62;
+
+  for (let k = 0; k < 8; k++) {
+    const rib = mesh(new THREE.TorusGeometry(4.39, 0.055, 6, 28, Math.PI / 2), matDark, 0, 2.3, 0, { parent: dome, ry: k * Math.PI / 4 });
+    rib.scale.y = 0.62;
+  }
+
+  // 顶部轮毂与灯
+  mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.34, 16), matDark, 0, 5.02, 0, DO);
+  mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.5, 8), matDark, 0, 5.24, 0, DO);
+  mesh(new THREE.SphereGeometry(0.085, 10, 8), matGlowWarm, 0, 5.5, 0, { parent: dome, cast: false });
+  addGlow(dome, 0xffb872, 2.2, 0.55, 0, 5.52, 0);
+
+  // 气闸门廊（朝 +z）
+  mesh(new THREE.BoxGeometry(2.1, 2.35, 0.9), matDark, 0, 1.2, 4.72, DO);
+  mesh(new THREE.BoxGeometry(1.15, 1.95, 0.14), matDoor, 0, 1.02, 5.19, DO);
+  mesh(new THREE.BoxGeometry(0.5, 1.15, 0.05), matGlowWarm, 0, 1.28, 5.27, { parent: dome, cast: false });
+  mesh(new THREE.BoxGeometry(2.9, 0.16, 1.7), matAccent, 0, 2.5, 5.0, DO);
+  mesh(new THREE.BoxGeometry(2.6, 0.16, 1.2), matDark, 0, 0.09, 5.55, DO);
+  mesh(new THREE.BoxGeometry(1.7, 0.14, 0.75), matDark, 0, 0.2, 4.98, DO);
+  mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), matDark, -1.15, 2.05, 5.5, DO);
+  mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), matDark, 1.15, 2.05, 5.5, DO);
+  mesh(new THREE.SphereGeometry(0.09, 10, 8), matGlowWarm, 0, 2.22, 5.42, { parent: dome, cast: false });
+  addGlow(dome, 0xffc27a, 2.4, 0.6, 0, 2.22, 5.46);
+
+  // ---------- 实验舱（沿 +x 接出） ----------
+  const lab = new THREE.Group();
+  lab.position.set(6.3, 0, 1.0);
+  dome.add(lab);
+  const LO = { parent: lab };
+  mesh(new THREE.CylinderGeometry(1.75, 1.75, 5.2, 28), matHull, 0, 2.05, 0, { parent: lab, rz: Math.PI / 2 });
+  const labCapA = mesh(new THREE.SphereGeometry(1.75, 24, 16), matHullLight, -2.6, 2.05, 0, LO);
+  labCapA.scale.set(0.42, 1, 1);
+  const labCapB = mesh(new THREE.SphereGeometry(1.75, 24, 16), matHullLight, 2.6, 2.05, 0, LO);
+  labCapB.scale.set(0.42, 1, 1);
+  mesh(new THREE.BoxGeometry(0.4, 0.85, 2.6), matDark, -1.8, 0.42, 0, LO);
+  mesh(new THREE.BoxGeometry(0.4, 0.85, 2.6), matDark, 1.8, 0.42, 0, LO);
+  for (const wx of [-1.55, 0, 1.55]) {
+    mesh(new THREE.CircleGeometry(0.33, 20), matGlowWarm, wx, 2.05, 1.765, { parent: lab, cast: false });
+    mesh(new THREE.TorusGeometry(0.36, 0.055, 8, 24), matDark, wx, 2.05, 1.76, { parent: lab, cast: false });
+  }
+  // 连接环
+  mesh(new THREE.TorusGeometry(1.79, 0.1, 8, 28), matDark, -1.7, 2.05, 0, { parent: lab, ry: Math.PI / 2 });
+  mesh(new THREE.TorusGeometry(1.79, 0.1, 8, 28), matDark, 1.7, 2.05, 0, { parent: lab, ry: Math.PI / 2 });
+
+  // ---------- 通信观测塔 ----------
+  const tower = new THREE.Group();
+  tower.position.set(8, 0, -10);
+  station.add(tower);
+  const TO = { parent: tower };
+
+  mesh(new THREE.CylinderGeometry(1.5, 1.95, 1.1, 8), matDark, 0, 0.55, 0, TO);
+  mesh(new THREE.CylinderGeometry(0.82, 1.28, 9.4, 8), matHull, 0, 5.8, 0, TO);
+
+  // 侧梯
+  mesh(new THREE.BoxGeometry(0.05, 9.3, 0.05), matDark, -0.26, 5.65, 1.15, TO);
+  mesh(new THREE.BoxGeometry(0.05, 9.3, 0.05), matDark, 0.26, 5.65, 1.15, TO);
+  for (let i = 0; i < 18; i++) {
+    mesh(new THREE.BoxGeometry(0.55, 0.045, 0.05), matDark, 0, 1.4 + i * 0.5, 1.15, TO);
+  }
+
+  // 观景台
+  mesh(new THREE.CylinderGeometry(2.55, 2.15, 0.32, 28), matDark, 0, 10.62, 0, TO);
+  mesh(new THREE.TorusGeometry(2.5, 0.05, 6, 40), matHullLight, 0, 11.95, 0, { parent: tower, rx: Math.PI / 2 });
+  for (let i = 0; i < 18; i++) {
+    const a = i / 18 * TAU;
+    mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.2, 6), matHullLight, Math.cos(a) * 2.5, 11.38, Math.sin(a) * 2.5, TO);
+  }
+
+  // 塔顶舱
+  mesh(new THREE.CylinderGeometry(2.05, 2.15, 2.25, 32), matHull, 0, 11.9, 0, TO);
+  const towerWinTex = makeWindowTexture(12, 0.86, 23);
+  mesh(new THREE.CylinderGeometry(2.17, 2.17, 1.05, 32, 1, true), windowMaterial(towerWinTex, 3.0), 0, 11.95, 0, { parent: tower, cast: false });
+  mesh(new THREE.ConeGeometry(2.65, 1.5, 32), matDark, 0, 13.78, 0, TO);
+  mesh(new THREE.CylinderGeometry(0.4, 0.55, 0.25, 12), matDark, 0, 14.62, 0, TO);
+
+  // 桅杆与信标
+  mesh(new THREE.CylinderGeometry(0.06, 0.12, 5.6, 8), matDark, 0, 17.3, 0, TO);
+  mesh(new THREE.BoxGeometry(1.4, 0.06, 0.06), matDark, 0, 18.2, 0, TO);
+  mesh(new THREE.BoxGeometry(0.8, 0.05, 0.05), matDark, 0, 19.0, 0, { parent: tower, ry: 0.7 });
+  const beaconBall = mesh(new THREE.SphereGeometry(0.17, 12, 10), matBeacon, 0, 20.25, 0, { parent: tower, cast: false });
+  const beaconGlow = addGlow(tower, 0xff3b30, 5.2, 0.8, 0, 20.25, 0);
+
+  // 抛物面天线
+  const dish = new THREE.Group();
+  dish.position.set(1.35, 15.15, 0.95);
+  dish.rotation.set(-2.1, 0, 0.3);
+  tower.add(dish);
+  const dishMat = new THREE.MeshStandardMaterial({ color: 0xd7e2f0, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide });
+  const dishBowl = mesh(new THREE.SphereGeometry(1.25, 24, 12, 0, TAU, 0, Math.PI / 2.5), dishMat, 0, 0, 0, { parent: dish });
+  mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 8), matDark, 0, -1.25, 0, { parent: dish });
+  mesh(new THREE.SphereGeometry(0.1, 10, 8), matDark, 0, -1.95, 0, { parent: dish });
+  mesh(new THREE.BoxGeometry(1.58, 0.07, 0.07), matDark, 0.65, 15.15, 0.45, { parent: tower, ry: -0.605 });
+
+  // ---------- 风力发电机 ----------
+  const turbines = [];
+  const bladeGeo = new THREE.BoxGeometry(0.34, 3.9, 0.08); bladeGeo.translate(0, 2.28, 0);
+  const tipGeo = new THREE.BoxGeometry(0.37, 0.5, 0.1); tipGeo.translate(0, 4.0, 0);
+
+  function makeTurbine(x, z, rotY, scale) {
+    const g = new THREE.Group();
+    const y0 = terrainHeight(x, z);
+    g.position.set(x, y0, z);
+    g.rotation.y = rotY;
+    g.scale.setScalar(scale);
+    const O = { parent: g };
+    mesh(new THREE.CylinderGeometry(0.44, 0.62, 0.6, 12), matDark, 0, 0.3, 0, O);
+    mesh(new THREE.CylinderGeometry(0.13, 0.28, 9.2, 12), matHullLight, 0, 4.85, 0, O);
+    mesh(new THREE.BoxGeometry(0.56, 0.52, 1.5), matHull, 0, 9.52, -0.12, O);
+    const rotor = new THREE.Group();
+    rotor.position.set(0, 9.52, 0.72);
+    g.add(rotor);
+    mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12), matDark, 0, 0, 0, { parent: rotor, rx: Math.PI / 2 });
+    for (let i = 0; i < 3; i++) {
+      mesh(bladeGeo, matHullLight, 0, 0, 0, { parent: rotor, rz: i * TAU / 3 });
+      mesh(tipGeo, matAccent, 0, 0, 0, { parent: rotor, rz: i * TAU / 3 });
+    }
+    station.add(g);
+    colliders.push({ x, z, r: 0.95 * scale });
+    turbines.push({ rotor, speed: 0.6 + rng() * 0.5, phase: rng() * 10 });
+    return g;
+  }
+  makeTurbine(-13.5, 2.0, 0.7, 1.0);
+  makeTurbine(-17.0, -9.0, -0.4, 0.82);
+
+  // ---------- 履带雪地车 ----------
+  const rover = new THREE.Group();
+  rover.position.set(-1.5, 0, 8.2);
+  rover.rotation.y = 0.55;
+  station.add(rover);
+  const RO = { parent: rover };
+
+  mesh(new THREE.BoxGeometry(2.7, 0.5, 1.5), matDark, 0, 0.95, 0, RO);
+  mesh(new THREE.BoxGeometry(2.55, 0.62, 1.42), matRover, 0, 1.5, 0, RO);
+  mesh(new THREE.BoxGeometry(1.2, 0.72, 1.3), matHullLight, 0.35, 2.1, 0, RO);
+  mesh(new THREE.BoxGeometry(0.06, 0.42, 1.0), matGlass, 0.96, 2.14, 0, { parent: rover, cast: false });
+  const wheelGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.42, 18);
+  wheelGeo.rotateX(Math.PI / 2);
+  [[-0.92, 0.9], [-0.92, -0.9], [0.92, 0.9], [0.92, -0.9]].forEach(([wx, wz]) => mesh(wheelGeo, matRubber, wx, 0.52, wz, RO));
+  mesh(new THREE.BoxGeometry(1.9, 0.08, 1.2), matDark, 0, 2.5, 0, RO);
+  mesh(new THREE.BoxGeometry(0.9, 0.28, 0.9), matDark, -0.3, 2.68, 0, RO);
+  mesh(new THREE.CylinderGeometry(0.02, 0.03, 1.5, 6), matDark, -0.75, 2.95, 0.4, RO);
+  const lampGeo = new THREE.SphereGeometry(0.11, 10, 8);
+  mesh(lampGeo, matGlowWarm, 1.31, 1.52, 0.46, { parent: rover, cast: false });
+  mesh(lampGeo, matGlowWarm, 1.31, 1.52, -0.46, { parent: rover, cast: false });
+  addGlow(rover, 0xffc27a, 1.6, 0.8, 1.42, 1.52, 0.46);
+  addGlow(rover, 0xffc27a, 1.6, 0.8, 1.42, 1.52, -0.46);
+
+  const roverSpot = new THREE.SpotLight(0xffe3b8, 1.9, 22, 0.42, 0.65, 1.4);
+  roverSpot.position.set(1.4, 1.55, 0);
+  roverSpot.target.position.set(6.5, 0.2, 0);
+  rover.add(roverSpot);
+  rover.add(roverSpot.target);
+  colliders.push({ x: -1.5, z: 8.2, r: 2.0 });
+
+  // ---------- 物资箱 ----------
+  function crate(x, z, w, h, d, ry, mat, baseY) {
+    const g = new THREE.Group();
+    g.position.set(x, baseY || 0, z);
+    g.rotation.y = ry;
+    station.add(g);
+    mesh(new THREE.BoxGeometry(w, h, d), mat, 0, h / 2, 0, { parent: g });
+    mesh(new THREE.BoxGeometry(w * 1.02, 0.1, d * 1.02), matSnow, 0, h + 0.05, 0, { parent: g });
+    mesh(new THREE.BoxGeometry(w + 0.03, h * 0.1, d + 0.03), matTrim, 0, h * 0.26, 0, { parent: g });
+    mesh(new THREE.BoxGeometry(w + 0.03, h * 0.1, d + 0.03), matTrim, 0, h * 0.74, 0, { parent: g });
+  }
+  crate(0.3, -1.4, 1.7, 1.15, 1.25, 0.25, matSlate, 0);
+  crate(0.32, -1.36, 1.15, 0.82, 0.95, -0.18, matRust, 1.2);
+  crate(2.0, 0.1, 1.15, 1.0, 1.1, 0.62, matOlive, 0);
+  colliders.push({ x: 0.3, z: -1.4, r: 1.3 }, { x: 2.0, z: 0.1, r: 1.0 });
+
+  // ---------- 路径灯柱 ----------
+  const lanternPts = [];
+  {
+    const A = { x: PAD.x, z: PAD.z };
+    const B = { x: -5, z: -2.4 };
+    const dx = B.x - A.x, dz = B.z - A.z;
+    const len = Math.hypot(dx, dz);
+    const px = -dz / len, pz = dx / len;
+    const ts = [0.26, 0.39, 0.52, 0.65, 0.78, 0.91];
+    const signs = [1, -1, 1, -1, 1, 1];
+    const litIdx = new Set([0, 2, 4]);
+
+    ts.forEach((t, i) => {
+      const sign = signs[i];
+      const x = A.x + dx * t + px * sign * 1.15;
+      const z = A.z + dz * t + pz * sign * 1.15;
+      const y = terrainHeight(x, z);
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      // 灯臂指向路中央
+      g.rotation.y = Math.atan2(sign * pz, -sign * px);
+      station.add(g);
+      const O = { parent: g };
+      mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.75, 8), matDark, 0, 0.87, 0, O);
+      mesh(new THREE.BoxGeometry(0.46, 0.05, 0.05), matDark, 0.16, 1.72, 0, O);
+      mesh(new THREE.BoxGeometry(0.2, 0.26, 0.2), matLamp, 0.34, 1.56, 0, { parent: g, cast: false });
+      mesh(new THREE.BoxGeometry(0.28, 0.05, 0.28), matDark, 0.34, 1.72, 0, O);
+      addGlow(g, 0xffb56b, 3.0, 0.72, 0.34, 1.56, 0);
+      // 雪地上的光晕
+      const pool = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.4, 3.4),
+        new THREE.MeshBasicMaterial({ map: GLOW_TEX, color: 0xffa85c, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+      );
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(0.2, 0.05, 0);
+      g.add(pool);
+      if (litIdx.has(i)) {
+        const pl = new THREE.PointLight(0xffb066, 1.35, 10.5, 2);
+        pl.position.set(0.34, 1.56, 0);
+        g.add(pl);
+      }
+      colliders.push({ x, z, r: 0.32 });
+      lanternPts.push({ x, z });
+    });
+  }
+
+  // ---------- 停机坪 ----------
+  const padTex = makePadTexture();
+  const padMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(PAD.r, 64),
+    new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.86, metalness: 0.05, emissive: 0x9fc6ea, emissiveMap: padTex, emissiveIntensity: 0.22 })
+  );
+  padMesh.rotation.x = -Math.PI / 2;
+  padMesh.position.set(PAD.x, 0.04, PAD.z);
+  padMesh.receiveShadow = true;
+  scene.add(padMesh);
+
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * TAU + Math.PI / 8;
+    const lx = PAD.x + Math.cos(a) * 5.15, lz = PAD.z + Math.sin(a) * 5.15;
+    const ly = terrainHeight(lx, lz) + 0.16;
+    mesh(new THREE.SphereGeometry(0.09, 8, 6), matCyan, lx, ly, lz, { cast: false });
+    addGlow(scene, 0x7fe6ff, 1.7, 0.65, lx, ly, lz);
+  }
+
+  // 风向袋
+  const windsock = new THREE.Group();
+  {
+    const wx = PAD.x + 4.6, wz = PAD.z + 3.5;
+    const wy = terrainHeight(wx, wz);
+    windsock.position.set(wx, wy, wz);
+    station.add(windsock);
+    const base = new THREE.Group();
+    windsock.add(base);
+    mesh(new THREE.CylinderGeometry(0.05, 0.08, 4.2, 8), matHullLight, 0, 2.1, 0, { parent: base });
+    mesh(new THREE.SphereGeometry(0.08, 8, 6), matAccent, 0, 4.24, 0, { parent: base });
+    const cone = new THREE.Group();
+    cone.position.set(0, 4.05, 0);
+    cone.rotation.z = -Math.PI / 2 - 0.22;
+    base.add(cone);
+    const matSock = new THREE.MeshStandardMaterial({ color: 0xff7a2f, roughness: 0.7, emissive: 0x3a1200, emissiveIntensity: 0.6, side: THREE.DoubleSide });
+    mesh(new THREE.ConeGeometry(0.32, 1.5, 12, 1, true), matSock, 0, 0.78, 0, { parent: cone });
+  }
+
+  // ---------- 冰岩与雪堆 ----------
+  {
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x3d4a60, roughness: 0.92, metalness: 0.02, flatShading: true });
+    const rockGeos = [
+      new THREE.DodecahedronGeometry(1, 0),
+      new THREE.IcosahedronGeometry(1, 1),
+      new THREE.DodecahedronGeometry(1, 1)
+    ];
+    const avoid = [
+      { x: -5, z: -7, r: 17 },
+      { x: 8, z: -10, r: 8 },
+      { x: PAD.x, z: PAD.z, r: 9.5 },
+      { x: 6, z: 26, r: 13 },
+      { x: 8.5, z: 11.2, r: 4.5 },
+      { x: 2, z: 5.4, r: 4.5 },
+      { x: -4.5, z: -0.4, r: 4.5 }
+    ];
+    let placed = 0, guard = 0;
+    while (placed < 22 && guard < 500) {
+      guard++;
+      const a = rng() * TAU, d = rr(16, 78);
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (avoid.some(o => Math.hypot(x - o.x, z - o.z) < o.r)) continue;
+      const g = new THREE.Group();
+      const y = terrainHeight(x, z);
+      g.position.set(x, y - 0.25, z);
+      g.rotation.y = rng() * TAU;
+      const sx = rr(0.9, 3.0), sy = rr(0.6, 1.9), sz = rr(0.9, 2.8);
+      const rock = mesh(rockGeos[placed % 3], rockMat, 0, sy * 0.35, 0, { parent: g });
+      rock.scale.set(sx, sy, sz);
+      rock.rotation.set(rr(-0.3, 0.3), rng() * TAU, rr(-0.3, 0.3));
+      const cap = mesh(new THREE.SphereGeometry(1, 10, 7), matSnow, 0, sy * 0.86, 0, { parent: g });
+      cap.scale.set(sx * 0.56, sy * 0.2, sz * 0.56);
+      scene.add(g);
+      colliders.push({ x, z, r: Math.max(sx, sz) * 0.82 });
+      placed++;
+    }
+  }
+
+  // ---------- 站点常亮光源 ----------
+  const domeLight = new THREE.PointLight(0xffb168, 1.8, 16, 2);
+  domeLight.position.set(-4.2, 3.0, -0.6);
+  scene.add(domeLight);
+
+  const towerLight = new THREE.PointLight(0xffb168, 1.0, 13, 2);
+  towerLight.position.set(8, 11.7, -7.2);
+  scene.add(towerLight);
+
+  const deckLight = new THREE.PointLight(0xffb168, 1.0, 9, 2);
+  deckLight.position.set(8, 9.7, -8.2);
+  scene.add(deckLight);
+
+  /* ============================================================
+   * 飘雪粒子
+   * ============================================================ */
+  const SNOW_N = 1700;
+  const snowPos = new Float32Array(SNOW_N * 3);
+  const snowFall = new Float32Array(SNOW_N);
+  const snowPhase = new Float32Array(SNOW_N);
+  for (let i = 0; i < SNOW_N; i++) {
+    snowPos[i * 3] = rr(-34, 34);
+    snowPos[i * 3 + 1] = rr(-4, 24);
+    snowPos[i * 3 + 2] = rr(-34, 34);
+    snowFall[i] = rr(0.7, 2.1);
+    snowPhase[i] = rng() * TAU;
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowMat = new THREE.PointsMaterial({
+    map: makeSnowflakeTexture(), color: 0xdcecff, size: 0.16, sizeAttenuation: true,
+    transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const snow = new THREE.Points(snowGeo, snowMat);
+  snow.frustumCulled = false;
+  snow.renderOrder = 1;
+  scene.add(snow);
+
+  /* ============================================================
+   * 手电筒（绑定相机）
+   * ============================================================ */
+  const flashlight = new THREE.SpotLight(0xffefd2, 0, 42, 0.46, 0.65, 1.1);
+  flashlight.position.set(0.16, -0.14, 0.05);
+  flashlight.target.position.set(0, -0.2, -1.5);
+  camera.add(flashlight);
+  camera.add(flashlight.target);
+
+  /* ============================================================
+   * HUD / 交互 / 音频
+   * ============================================================ */
+  const hud = document.getElementById('hud');
+  const overlay = document.getElementById('overlay');
+  const btn = document.getElementById('enterBtn');
+  const ovTagText = document.getElementById('ovTagText');
+  const tape = document.getElementById('tape');
+  const hdgEl = document.getElementById('hdgNum');
+  const tempEl = document.getElementById('statTemp');
+  const windEl = document.getElementById('statWind');
+  const flashChip = document.getElementById('chipFlash');
+  const audioChip = document.getElementById('chipAudio');
+
+  const PX_PER_DEG = 2.4;
+  const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  for (let d = 0; d < 1080; d += 15) {
+    const tick = document.createElement('div');
+    tick.className = 'tick' + (d % 45 === 0 ? ' major' : '') + (d % 90 === 0 ? ' card' : '');
+    tick.style.left = (d * PX_PER_DEG) + 'px';
+    if (d % 45 === 0) {
+      const s = document.createElement('span');
+      s.textContent = DIRS[(d / 45) % 8];
+      tick.appendChild(s);
+    }
+    tape.appendChild(tick);
+  }
+
+  const state = {
+    started: false,
+    locked: false,
+    hud: true,
+    flash: false,
+    flashMix: 0
+  };
+
+  let yaw = 0.2, pitch = 0.15;
+  let px = 6, pz = 26, py = terrainHeight(6, 26) + EYE;
+  let velX = 0, velZ = 0, bobT = 0, idleT = 0;
+  let fovCur = BASE_FOV;
+  const keys = new Set();
+
+  // ----- 合成风声 -----
+  let audioCtx = null, windGain = null, windFilter = null, audioOn = true;
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      const len = Math.floor(audioCtx.sampleRate * 4);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        last = (last + 0.02 * w) / 1.02;
+        data[i] = last * 3.2;
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      windFilter = audioCtx.createBiquadFilter();
+      windFilter.type = 'lowpass'; windFilter.frequency.value = 420; windFilter.Q.value = 0.6;
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 70;
+      windGain = audioCtx.createGain();
+      windGain.gain.value = 0.0001;
+      windGain.gain.setTargetAtTime(0.15, audioCtx.currentTime + 0.3, 1.2);
+      src.connect(windFilter);
+      windFilter.connect(hp);
+      hp.connect(windGain);
+      windGain.connect(audioCtx.destination);
+      src.start();
+    } catch (err) {
+      audioCtx = null;
+    }
+  }
+
+  function updateStatus() {
+    flashChip.classList.toggle('on', state.flash);
+    flashChip.querySelector('b').textContent = state.flash ? '开' : '关';
+    audioChip.classList.toggle('on', audioOn);
+    audioChip.querySelector('b').textContent = audioOn ? '开' : '关';
+  }
+  updateStatus();
+
+  function requestLock() {
+    initAudio();
+    if (canvas.requestPointerLock) {
+      try {
+        const p = canvas.requestPointerLock();
+        if (p && p.catch) p.catch(() => {});
+      } catch (err) { /* ignore */ }
+    }
+  }
+  overlay.addEventListener('click', requestLock);
+
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === canvas;
+    state.locked = locked;
+    if (locked) {
+      state.started = true;
+      overlay.classList.add('gone');
+      overlay.classList.remove('paused');
+      hud.classList.toggle('off', !state.hud);
+    } else {
+      keys.clear();
+      hud.classList.add('off');
+      if (state.started) {
+        overlay.classList.remove('gone');
+        overlay.classList.add('paused');
+        btn.textContent = '继续探索 →';
+        ovTagText.textContent = '已暂停 · 点击继续探索';
+      }
+    }
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!state.locked) return;
+    yaw -= e.movementX * 0.0022;
+    pitch -= e.movementY * 0.0022;
+    pitch = clamp(pitch, -1.15, 1.3);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    keys.add(e.code);
+    if (e.repeat) return;
+    if (e.code === 'KeyH' && state.started) {
+      state.hud = !state.hud;
+      hud.classList.toggle('off', !state.hud);
+    }
+    if (e.code === 'KeyF' && state.started && state.locked) {
+      state.flash = !state.flash;
+      updateStatus();
+    }
+    if (e.code === 'KeyM') {
+      audioOn = !audioOn;
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      updateStatus();
+    }
+  });
+  document.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    starMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+  });
+
+  /* ============================================================
+   * 主循环
+   * ============================================================ */
+  const clock = new THREE.Clock();
+  let elapsed = 0, statT = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    elapsed += dt;
+    const t = elapsed;
+
+    // ----- 着色器时间 -----
+    skyMat.uniforms.uTime.value = t;
+    starMat.uniforms.uTime.value = t;
+    for (let i = 0; i < auroraMats.length; i++) auroraMats[i].uniforms.uTime.value = t;
+    stars.rotation.y = t * 0.004;
+
+    // ----- 大气与灯光律动 -----
+    hemi.intensity = 0.33 + Math.sin(t * 0.37) * 0.035 + Math.sin(t * 0.93) * 0.018;
+    auroraLight.intensity = 0.15 + 0.06 * Math.sin(t * 0.31) + 0.025 * Math.sin(t * 0.77);
+
+    const blink = 0.5 + 0.5 * Math.sin(t * 2.6);
+    matBeacon.emissiveIntensity = 0.8 + blink * 3.4;
+    beaconGlow.material.opacity = 0.2 + blink * 0.68;
+
+    for (let i = 0; i < turbines.length; i++) {
+      const tb = turbines[i];
+      tb.rotor.rotation.z += dt * (tb.speed + Math.sin(t * 0.17 + tb.phase) * 0.15);
+    }
+    windsock.rotation.y = Math.sin(t * 0.55) * 0.25 + Math.sin(t * 1.3) * 0.08 + 0.4;
+
+    // ----- 移动 -----
+    let sprinting = false;
+    if (state.locked) {
+      let f = 0, r = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) r += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) r -= 1;
+      sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      const speed = sprinting ? 9.2 : 4.9;
+      if (f !== 0 || r !== 0) {
+        const inv = 1 / Math.hypot(f, r);
+        f *= inv; r *= inv;
+      }
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      const tx = (fx * f + rx * r) * speed;
+      const tz = (fz * f + rz * r) * speed;
+      const k = 1 - Math.exp(-dt * 9);
+      velX += (tx - velX) * k;
+      velZ += (tz - velZ) * k;
+
+      let nx = px + velX * dt, nz = pz + velZ * dt;
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        const dx = nx - c.x, dz = nz - c.z;
+        const d = Math.hypot(dx, dz);
+        const min = c.r + 0.42;
+        if (d < min && d > 1e-4) {
+          nx = c.x + dx / d * min;
+          nz = c.z + dz / d * min;
+        }
+      }
+      const rd = Math.hypot(nx, nz);
+      if (rd > WORLD_RADIUS) { nx *= WORLD_RADIUS / rd; nz *= WORLD_RADIUS / rd; }
+      px = nx; pz = nz;
+
+      const sp = Math.hypot(velX, velZ);
+      bobT += dt * sp * 0.55;
+      py = lerp(py, terrainHeight(px, pz) + EYE, 1 - Math.exp(-dt * 12));
+    } else if (!state.started) {
+      // 开场待机镜头
+      idleT += dt;
+      yaw = 0.2 + Math.sin(idleT * 0.11) * 0.42;
+      pitch = 0.15 + Math.sin(idleT * 0.083) * 0.035;
+      px = 6; pz = 26;
+      py = terrainHeight(px, pz) + EYE;
+      velX = 0; velZ = 0;
+    } else {
+      velX = lerp(velX, 0, 1 - Math.exp(-dt * 8));
+      velZ = lerp(velZ, 0, 1 - Math.exp(-dt * 8));
+      py = lerp(py, terrainHeight(px, pz) + EYE, 1 - Math.exp(-dt * 12));
+    }
+
+    const spdNow = Math.hypot(velX, velZ);
+    const bobAmt = clamp(spdNow / 5, 0, 1.3);
+    const bobY = Math.sin(bobT * 2) * 0.035 * bobAmt;
+    camera.position.set(px, py + bobY, pz);
+    camera.rotation.set(pitch, yaw, Math.sin(bobT) * 0.004 * bobAmt);
+
+    // 冲刺视野拉伸
+    const fovTarget = (state.locked && sprinting && spdNow > 5.5) ? 74 : BASE_FOV;
+    fovCur = lerp(fovCur, fovTarget, 1 - Math.exp(-dt * 6));
+    if (Math.abs(fovCur - camera.fov) > 0.01) {
+      camera.fov = fovCur;
+      camera.updateProjectionMatrix();
+    }
+
+    // ----- 手电 -----
+    state.flashMix = lerp(state.flashMix, state.flash ? 1 : 0, 1 - Math.exp(-dt * 10));
+    flashlight.intensity = state.flashMix * 3.0;
+
+    // ----- 飘雪 -----
+    const camX = px, camY = py, camZ = pz;
+    const gust = 0.8 + 0.5 * Math.sin(t * 0.27) + 0.25 * Math.sin(t * 0.71 + 1.3);
+    for (let i = 0; i < SNOW_N; i++) {
+      const j = i * 3;
+      snowPos[j] += (Math.sin(t * 0.8 + snowPhase[i]) * 0.55 + 0.9 * gust) * dt;
+      snowPos[j + 1] -= snowFall[i] * dt;
+      snowPos[j + 2] += (Math.cos(t * 0.6 + snowPhase[i]) * 0.45 + 0.35 * gust) * dt;
+      if (snowPos[j] < camX - 34) snowPos[j] += 68;
+      if (snowPos[j] > camX + 34) snowPos[j] -= 68;
+      if (snowPos[j + 2] < camZ - 34) snowPos[j + 2] += 68;
+      if (snowPos[j + 2] > camZ + 34) snowPos[j + 2] -= 68;
+      if (snowPos[j + 1] < camY - 4) snowPos[j + 1] += 28;
+      if (snowPos[j + 1] > camY + 24) snowPos[j + 1] -= 28;
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+
+    // ----- 风声 -----
+    if (audioCtx && windGain) {
+      const targetGain = audioOn ? 0.15 * (0.72 + 0.28 * Math.sin(t * 0.37) + 0.08 * Math.sin(t * 1.3)) : 0.0;
+      windGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.25);
+      windFilter.frequency.setTargetAtTime(380 + 170 * Math.sin(t * 0.23) + 70 * Math.sin(t * 0.61), audioCtx.currentTime, 0.4);
+    }
+
+    // ----- HUD 更新 -----
+    if (state.hud && state.started) {
+      const heading = ((-yaw * 180 / Math.PI) % 360 + 360) % 360;
+      tape.style.transform = `translateX(${(150 - heading * PX_PER_DEG - 360 * PX_PER_DEG).toFixed(1)}px)`;
+      hdgEl.textContent = String(Math.round(heading) % 360).padStart(3, '0') + '°';
+    }
+    statT += dt;
+    if (statT > 0.25) {
+      statT = 0;
+      tempEl.textContent = (-41.8 + Math.sin(t * 0.6) * 0.25 + Math.sin(t * 1.7) * 0.08).toFixed(1);
+      windEl.textContent = (7.6 + Math.sin(t * 0.41) * 1.3 + Math.sin(t * 1.13) * 0.5).toFixed(1);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
+</script>
+</body>
+</html>
