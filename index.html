@@ -33,11 +33,11 @@
         3D <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-fuchsia-400">交互场景</span>合集
       </h1>
       <p class="mt-5 text-slate-400 text-base md:text-lg max-w-2xl leading-relaxed">
-        四个可自由漫游的三维场景。点击进入，用键盘移动、鼠标环顾，沉浸式探索。
+        五个可自由漫游的三维场景。点击进入，用键盘移动、鼠标环顾，沉浸式探索。
       </p>
     </header>
 
-    <section class="grid gap-6 md:grid-cols-2">
+    <section class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
 
       <!-- 灰岩古堡 -->
       <a href="./castle/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-sky-400/50 hover:shadow-2xl hover:shadow-sky-500/10 focus:outline-none focus:ring-2 focus:ring-sky-400">
@@ -136,6 +136,46 @@
           <div class="mt-5 flex items-center justify-between">
             <span class="text-xs text-slate-500">WASD 移动 · Shift 奔跑 · F 手电</span>
             <span class="text-emerald-400 group-hover:translate-x-1 transition-transform">进入 →</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 不夜巷 -->
+      <a href="./neon-alley/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-fuchsia-400/50 hover:shadow-2xl hover:shadow-fuchsia-500/10 focus:outline-none focus:ring-2 focus:ring-fuchsia-400">
+        <div class="relative h-48 overflow-hidden bg-gradient-to-b from-fuchsia-950 via-purple-950 to-slate-950">
+          <div class="absolute inset-0 opacity-70" style="background-image:radial-gradient(circle at 50% 42%,rgba(236,72,153,.32) 0,transparent 46%),radial-gradient(circle at 50% 42%,rgba(34,211,238,.22) 0,transparent 26%);"></div>
+          <!-- 雨夜霓虹街景剪影 -->
+          <svg class="absolute inset-0 w-full h-full" viewBox="0 0 320 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="neonRoad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ec4899" stop-opacity=".35"/><stop offset="1" stop-color="#0f172a" stop-opacity=".9"/></linearGradient>
+            </defs>
+            <rect x="126" y="56" width="68" height="34" rx="2" fill="#1e1b4b" stroke="#22d3ee" stroke-width="1.5"/>
+            <rect x="136" y="64" width="48" height="18" fill="#ec4899" opacity=".85"/>
+            <path d="M0 192V26h54v42h26v-20h40v62h20v82z" fill="#0b0a1a"/>
+            <path d="M320 192V18h-50v50h-28V40h-42v70h-22v82z" fill="#0b0a1a"/>
+            <g fill="none" stroke-width="2">
+              <rect x="58" y="44" width="9" height="40" rx="2" stroke="#f472b6"/>
+              <rect x="72" y="86" width="9" height="34" rx="2" stroke="#22d3ee"/>
+              <rect x="236" y="38" width="9" height="44" rx="2" stroke="#22d3ee"/>
+              <rect x="250" y="92" width="9" height="30" rx="2" stroke="#fbbf24"/>
+              <rect x="42" y="118" width="52" height="16" rx="2" stroke="#34d399"/>
+              <rect x="222" y="122" width="56" height="16" rx="2" stroke="#fb923c"/>
+            </g>
+            <g stroke="#bfdbfe" stroke-width="1" opacity=".55">
+              <path d="M40 10l-5 18M88 30l-5 18M140 18l-5 18M196 8l-5 18M264 34l-5 18M300 12l-5 18M118 96l-5 18M178 108l-5 18"/>
+            </g>
+            <path d="M132 138h56L280 192H40z" fill="url(#neonRoad)"/>
+            <rect x="140" y="146" width="40" height="4" fill="#ec4899" opacity=".45"/>
+            <rect x="150" y="158" width="24" height="3" fill="#22d3ee" opacity=".4"/>
+          </svg>
+          <div class="absolute top-3 left-3 tag px-2.5 py-1 rounded-md bg-black/40 border border-white/10 text-[11px] text-fuchsia-200">赛博街区 · 雨夜霓虹</div>
+        </div>
+        <div class="p-6">
+          <h2 class="text-xl font-semibold group-hover:text-fuchsia-300 transition-colors">不夜巷 · NEON ALLEY</h2>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">雨夜霓虹街区 3D 漫游。穿过 24 小时不打烊的店铺招牌，看湿地面倒映霓虹，列车从头顶掠过。</p>
+          <div class="mt-5 flex items-center justify-between">
+            <span class="text-xs text-slate-500">WASD · Shift 疾走 · T 自动漫游 · R 雨</span>
+            <span class="text-fuchsia-400 group-hover:translate-x-1 transition-transform">进入 →</span>
           </div>
         </div>
       </a>
