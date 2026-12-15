@@ -784,28 +784,40 @@
     scene.add(sunGlowGroup);
   })();
 
-  var hemi = new THREE.HemisphereLight(0xa9c8ff, 0x4f5c36, 0.52);
+  // sky dome ambient: cool blue from above, olive bounce from the lawns below
+  var hemi = new THREE.HemisphereLight(0xa6c8ff, 0x5a6a3e, 0.34);
   scene.add(hemi);
-  var sun = new THREE.DirectionalLight(0xffd9ae, 2.35);
+  // warm low-angle sun — the only shadow caster
+  var sun = new THREE.DirectionalLight(0xffd2a0, 2.55);
   var SUN_TARGET = new THREE.Vector3(0, 0, -4);
   sun.position.copy(dirPos(SUN_AZ, SUN_EL, 78)).add(SUN_TARGET);
   sun.target.position.copy(SUN_TARGET);
   scene.add(sun.target);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
-  sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
-  sun.shadow.camera.near = 8; sun.shadow.camera.far = 160;
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.035;
+  // high-res static shadow map: 3072² on WebGL2 devices (2.2 cm / texel), 2048² otherwise
+  var shadowRes = (renderer.capabilities.isWebGL2 && renderer.capabilities.maxTextureSize >= 4096) ? 3072 : 2048;
+  sun.shadow.mapSize.set(shadowRes, shadowRes);
+  sun.shadow.camera.left = -44; sun.shadow.camera.right = 44;
+  sun.shadow.camera.top = 44; sun.shadow.camera.bottom = -44;
+  sun.shadow.camera.near = 8; sun.shadow.camera.far = 190;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.022;
   scene.add(sun);
-  var amb = new THREE.AmbientLight(0xbfd0e0, 0.1);
+  // very faint ambient lift so deep shade never crushes to pure black
+  var amb = new THREE.AmbientLight(0xbfd0e0, 0.04);
   scene.add(amb);
+  // cool sky fill from the opposite side of the sun (no shadow): warm sun-lit planes
+  // against cool blue-shadowed ones, the colour contrast of real open-air daylight
+  var skyFill = new THREE.DirectionalLight(0x9cc4ff, 0.32);
+  skyFill.position.copy(dirPos(SUN_AZ + 165, 48, 60));
+  scene.add(skyFill);
 
   // ============================================================
   //  materials
   // ============================================================
-  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0.0 }, o)); }
+  // envMapIntensity tempers the scene-wide PMREM image-based lighting (sky reflections +
+  // soft sky/ground ambient) that gets attached to scene.environment after captureEnv()
+  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0.0, envMapIntensity: 0.8 }, o)); }
   var matPlaza = std({ map: plazaTex, roughness: 0.88 });
   var matPath = std({ map: pathTex, roughness: 0.92 });
   var matStone = std({ map: stoneTex, color: 0xc6beb0, roughness: 0.86 });
@@ -1173,6 +1185,7 @@
   //  trees (instanced foliage cards)
   // ============================================================
   var cardsA = [], cardsB = [], bgCardsA = [], bgCardsB = [], bgTrunks = [];
+  var AO_BLOBS = []; // {x,z,r} contact-occlusion decals under vegetation
   var _dummy = new THREE.Object3D();
   function pushCard(list, p, s, tint) {
     _dummy.position.copy(p);
@@ -1250,6 +1263,7 @@
       }
       pushCard(list, new THREE.Vector3(px, py, pz), s, tint);
     }
+    if (!bg) AO_BLOBS.push({ x: x, z: z, r: cr * 0.92 });
     return { x: x, z: z, h: h, cr: cr, cy: cy };
   }
 
@@ -1338,6 +1352,7 @@
         var sny = clamp((p.y - 0.3 * sc) / (0.8 * sc), 0, 1);
         pushCard(cardsA, p, rr(0.95, 1.5) * sc, new THREE.Color(pick(tints)).multiplyScalar(0.74 + 0.34 * sny));
       }
+      AO_BLOBS.push({ x: x, z: z, r: 1.05 * sc });
       placed++;
     }
   })();
@@ -1366,7 +1381,7 @@
   function buildCardInstanced(list, tex, geo) {
     if (!list.length) return null;
     geo = geo || new THREE.PlaneGeometry(1, 1);
-    var mat = std({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.84, metalness: 0.0 });
+    var mat = std({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.84, metalness: 0.0, envMapIntensity: 1.1 });
     var mesh = new THREE.InstancedMesh(geo, mat, list.length);
     var dummy = new THREE.Object3D(); var col = new THREE.Color();
     list.forEach(function (it, i) {
@@ -1379,6 +1394,8 @@
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.castShadow = true;
+    // foliage also receives shadows: crowns self-shadow and the interior goes dark
+    mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh;
@@ -1432,9 +1449,10 @@
         _dummy.updateMatrix();
         list.push({ m: _dummy.matrix.clone(), tint: pick(['#ffffff', '#eef6da', '#e0efc8', '#f6ffe6']) });
       }
+      AO_BLOBS.push({ x: cx, z: cz, r: cr * 0.9 });
     });
     var base = makePuffGeometry(2); base.translate(0, -0.5, 0);
-    var mat = std({ map: frondTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.88 });
+    var mat = std({ map: frondTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.88, envMapIntensity: 1.05 });
     var mesh = new THREE.InstancedMesh(base, mat, list.length);
     var col = new THREE.Color();
     for (var i = 0; i < list.length; i++) {
@@ -1445,7 +1463,39 @@
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.castShadow = true;
+    mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    scene.add(mesh);
+  })();
+
+  // ============================================================
+  //  soft contact occlusion decals under canopies and shrubs
+  //  (fakes the indirect light that real-time shadows cannot catch)
+  // ============================================================
+  (function () {
+    if (!AO_BLOBS.length) return;
+    var aoTex = makeTex(128, 128, function (g, W, H) {
+      var gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      gr.addColorStop(0.0, 'rgba(14,22,12,0.52)');
+      gr.addColorStop(0.42, 'rgba(14,22,12,0.33)');
+      gr.addColorStop(0.78, 'rgba(14,22,12,0.10)');
+      gr.addColorStop(1.0, 'rgba(14,22,12,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }, true);
+    aoTex.wrapS = aoTex.wrapT = THREE.ClampToEdgeWrapping;
+    var mat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    var geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    var mesh = new THREE.InstancedMesh(geo, mat, AO_BLOBS.length);
+    var dummy = new THREE.Object3D();
+    AO_BLOBS.forEach(function (b, i) {
+      dummy.position.set(b.x, 0.016 + (i % 7) * 0.0006, b.z);
+      dummy.rotation.set(0, (i * 2.399963) % 6.283185, 0);
+      dummy.scale.set(b.r * 2.15, 1, b.r * 2.15);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.renderOrder = 1;
     scene.add(mesh);
   })();
 
@@ -1735,6 +1785,22 @@
     waterMat.envMap = envRT.texture; waterMat.envMapIntensity = 0.34; waterMat.needsUpdate = true;
     basinWaterMat.envMap = envRT.texture; basinWaterMat.envMapIntensity = 0.4; basinWaterMat.needsUpdate = true;
   })();
+  // image-based lighting: prefilter the captured sky/scene cube into a PMREM radiance map
+  // and attach it as scene.environment so every MeshStandardMaterial gets physically
+  // shaped ambient + sky reflections (cool zenith, warm horizon, green ground bounce)
+  var envPMREM = null;
+  (function setupIBL() {
+    try {
+      if (typeof THREE.PMREMGenerator !== 'function') return;
+      var pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileCubemapShader();
+      envPMREM = pmrem.fromCubemap(envRT.texture);
+      scene.environment = envPMREM.texture;
+      pmrem.dispose();
+    } catch (err) {
+      scene.environment = null;
+    }
+  })();
   // static scene: render the shadow map once only (big mobile perf win)
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -1825,6 +1891,9 @@
         'vec3 lin2srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }',
         'void main(){',
         '  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 1.0);',
+        // gentle lens vignette for photographic depth
+        '  vec2 q = vUv - 0.5;',
+        '  c *= clamp(1.0 - dot(q, q) * 0.36, 0.0, 1.0);',
         // tiny dither hides 8-bit banding when the half-float target is unavailable
         '  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;',
         '  c = clamp(c + n / 255.0, 0.0, 1.0);',
