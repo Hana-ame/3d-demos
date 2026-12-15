@@ -22,7 +22,7 @@
 
 ## 模板
 
-`_template/index.html` 是从 `sunlit-park/` 与 `frost-peak/` 提炼的单文件 3D 场景模板（手机姿态观察方案 + TAA / PMREM IBL / 静态阴影渲染外壳 + 一个最小示例场景）。目录以下划线开头，不会被 GitHub Pages 发布。复制到新目录、替换标出的 `SCENE` 场景区与 `dynamic life` 动态区即可生成新场景，详见 `_template/README.md`。
+`_template/index.html` 是从 `sunlit-park/` 与 `frost-peak/` 提炼的单文件 3D 场景模板（手机姿态观察方案 + TAA / PMREM IBL / 静态阴影渲染外壳 + 一个最小示例场景）。**新场景只需要修改文件顶部的 `SCENE MODEL` 区块**：`meta` 文案主题、`env` 天空 / 雾 / 太阳与灯光参数、`build(ctx)` 建模、`ctx.onFrame` 动态；天空、灯光、阴影、环境反射、抗锯齿、姿态控制与 HUD 全部由外壳自动完成。目录以下划线开头，不会被 GitHub Pages 发布，详见 `_template/README.md`。
 
 ## 技术
 

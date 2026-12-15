@@ -19,7 +19,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden; background: #081020; color: var(--ink);
+    width: 100%; height: 100%; overflow: hidden; background: var(--bg, #081020); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
     -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
     touch-action: none; overscroll-behavior: none;
@@ -39,7 +39,7 @@
   .pill i { width: 7px; height: 7px; border-radius: 50%; background: #9aa59a; flex: none; }
   .pill.gyro i { background: var(--leaf); box-shadow: 0 0 9px var(--leaf); animation: pulse 1.6s ease-in-out infinite; }
   .pill.pending i { background: var(--sun); box-shadow: 0 0 9px var(--sun); animation: pulse .8s ease-in-out infinite; }
-  .pill.touch i { background: #ffd08a; box-shadow: 0 0 9px #ffd08a; }
+  .pill.touch i { background: var(--sun, #ffd08a); box-shadow: 0 0 9px var(--sun, #ffd08a); }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
   .hud-tr { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
@@ -66,7 +66,7 @@
   .s-head i { width: 6px; height: 6px; border-radius: 50%; background: #9aa59a; flex: none; }
   .s-head i.gyro { background: var(--leaf); box-shadow: 0 0 8px var(--leaf); }
   .s-head i.pending { background: var(--sun); }
-  .s-head i.touch { background: #ffd08a; }
+  .s-head i.touch { background: var(--sun, #ffd08a); }
   #sState { font-weight: 600; letter-spacing: .03em; }
   .s-rate { margin-left: auto; opacity: .55; font-variant-numeric: tabular-nums; font-size: 10px; }
   .s-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -111,7 +111,7 @@
   .eyebrow { font-size: 10px; letter-spacing: .3em; color: var(--leaf); opacity: .92; margin-bottom: 12px; }
   .panel h1 {
     font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: .12em; margin-left: .12em;
-    background: linear-gradient(180deg, #ffffff 10%, #ffe4c4 55%, #a8dcff 100%);
+    background: linear-gradient(180deg, var(--titleA, #ffffff) 10%, var(--titleB, #ffe4c4) 55%, var(--titleC, #a8dcff) 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 2px 14px rgba(150, 200, 255, 0.28));
   }
@@ -124,7 +124,7 @@
   .btn-main {
     display: block; width: 100%; appearance: none; border: 0; cursor: pointer; touch-action: manipulation;
     padding: 15px 16px; border-radius: 16px; font-size: 16px; font-weight: 700; letter-spacing: .14em;
-    color: #0c1a2c; background: linear-gradient(135deg, #bfe4ff 0%, #ffd2a0 100%);
+    color: var(--btnInk, #0c1a2c); background: linear-gradient(135deg, var(--btnA, #bfe4ff) 0%, var(--btnB, #ffd2a0) 100%);
     box-shadow: 0 10px 28px rgba(160, 205, 255, 0.30), inset 0 1px 0 rgba(255,255,255,.55);
     transition: transform .15s, box-shadow .2s;
   }
@@ -199,7 +199,7 @@
     <div class="eyebrow">手机姿态 · 3D 魔窗漫游</div>
     <h1>模板示例</h1>
     <div class="sub">STARTER · DEVICE ORIENTATION</div>
-    <p class="desc">可直接复制改写的 3D 场景模板：手机姿态环顾、TAA 时间抗锯齿、PMREM 环境光照、静态阴影与 HUD 外壳全部保留，只替换代码中标出的「SCENE」场景区与「dynamic life」动态区即可生成一个新场景。开启姿态视角后，<b>抬起手机环顾四周</b>。</p>
+    <p class="desc">只需修改本文件顶部的 <b>SCENE MODEL</b> 区块即可生成一个新场景：在 <b>build(ctx)</b> 里建模，在 <b>ctx.onFrame</b> 里写动态；天空、灯光、阴影、环境反射、TAA 抗锯齿、手机姿态环顾与 HUD 全部由外壳自动完成。</p>
     <ul class="features">
       <li>陀螺仪 / 方向传感器实时驱动视角</li>
       <li>支持 iOS 权限申请与 Android Chrome</li>
@@ -216,6 +216,151 @@
 (function () {
   'use strict';
   if (!window.THREE) { var ce = document.getElementById('cdn-err'); if (ce) ce.style.display = 'block'; return; }
+
+
+// ============================================================
+  //  SCENE MODEL — 新场景只需要修改这个区块
+  //
+  //    meta  : 标题 / 品牌 / 文案 / 主题色（自动写入 HUD、启动面板与 CSS 变量）
+  //    env   : 背景 / 雾 / 视角 / 天空渐变 / 太阳与灯光 / 环境反射抓取位置
+  //            （天穹、太阳光晕、方向光阴影、半球光、冷色补光、PMREM IBL 由外壳自动生成）
+  //    build(ctx) : 场景建模（贴图、材质、地形、物体摆放）
+  //    ctx 提供的工具：
+  //      ctx.THREE / ctx.scene / ctx.camera / ctx.renderer
+  //      ctx.std(opts)                → MeshStandardMaterial（默认 envMapIntensity 0.8，自动接收 IBL）
+  //      ctx.makeTex(w, h, draw)      → 程序化 CanvasTexture（draw(g, W, H)）
+  //      ctx.glowTex / ctx.dotTex / ctx.aoTex  → 内置径向光晕 / 圆点 / 接触阴影贴图
+  //      ctx.rand() ctx.rr(a,b) ctx.pick(arr) ctx.deg(d) ctx.clamp(v,a,b) ctx.gauss() ctx.rgba(hex,a) ctx.dirPos(az,el,r)
+  //      ctx.ao(x, z, radius, opacity) → 自动添加贴地接触阴影贴花
+  //      ctx.onFrame(function (time, dt) { ... }) → 注册每帧动画（动态元素）
+  //    下面的示例建模与动画都可以整体删掉重写
+  // ============================================================
+  var SCENE = {
+    meta: {
+      title: '模板示例 · STARTER — 手机姿态 3D 场景模板',
+      brand: '模板示例',
+      brandSub: 'STARTER',
+      heading: '模板示例',
+      eyebrow: '手机姿态 · 3D 魔窗漫游',
+      sub: 'STARTER · DEVICE ORIENTATION',
+      desc: '只需修改本文件顶部的 <b>SCENE MODEL</b> 区块即可生成一个新场景：在 <b>build(ctx)</b> 里建模，在 <b>ctx.onFrame</b> 里写动态；天空、灯光、阴影、环境反射、TAA 抗锯齿、手机姿态环顾与 HUD 全部由外壳自动完成。',
+      hint: '转动手机环顾四周',
+      gyroHint: '转动手机环顾四周 · 抬头看天空 · 低头看脚下',
+      gyroToast: '姿态视角已开启 · 转动手机环顾四周',
+      themeColor: '#0c1626',
+      theme: {
+        leaf: '#8fd8ff', sun: '#ffc27a', ink: '#eaf1fb', glass: 'rgba(10, 18, 32, 0.55)',
+        bg: '#081020', titleA: '#ffffff', titleB: '#ffe4c4', titleC: '#a8dcff',
+        btnInk: '#0c1a2c', btnA: '#bfe4ff', btnB: '#ffd2a0'
+      }
+    },
+    env: {
+      background: 0x1b2a40,
+      fog: [0xdcb9a4, 60, 520],
+      viewpoint: [0, 1.62, 10.2],
+      // 天空渐变：[位置 0(天顶)~1(天底), 颜色]，0.5 附近为地平线
+      sky: [[0.00, '#0b1a36'], [0.32, '#2c4a7c'], [0.44, '#7b7fa6'], [0.50, '#f2c8a8'], [0.55, '#d9b8a6'], [0.66, '#9e97a0'], [1.00, '#6b6e78']],
+      // 太阳：az 方位角(0 朝 -Z，正为向右) / el 高度角 / shadow 为阴影包围盒半边长(米)
+      sun: { az: -70, el: 28, color: 0xffd2a6, intensity: 2.2, shadow: 26, halo: 0xffc890, haloScale: 120, core: 0xfff4e0, coreScale: 34 },
+      hemi: { sky: 0x93b4ff, ground: 0x9a8f88, intensity: 0.5 },
+      fill: { color: 0x9fc2ff, intensity: 0.34, azOff: 150, el: 45 },
+      ambient: 0.05,
+      envCapture: [0, 2.4, 2.2]   // 环境反射抓取点（球面反射 / 金属质感来源）
+    },
+    build: function (ctx) {
+      var THREE = ctx.THREE;
+
+      // ---- 1. 程序化贴图 ----
+      var groundTex = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#77808e'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 7000; i++) {
+          var x = ctx.rand() * W, y = ctx.rand() * H, a = 0.03 + ctx.rand() * 0.06;
+          g.fillStyle = (ctx.rand() < 0.5 ? 'rgba(255,255,255,' : 'rgba(14,20,32,') + a + ')';
+          g.fillRect(x, y, 2, 2);
+        }
+        g.strokeStyle = 'rgba(18,24,36,.18)'; g.lineWidth = 2;
+        for (var k = 0; k <= 4; k++) {
+          g.beginPath(); g.moveTo(k * W / 4, 0); g.lineTo(k * W / 4, H); g.stroke();
+          g.beginPath(); g.moveTo(0, k * H / 4); g.lineTo(W, k * H / 4); g.stroke();
+        }
+      });
+      groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set(96, 96);
+      var stoneTex = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#8b929f'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 1800; i++) {
+          var x = ctx.rand() * W, y = ctx.rand() * H, r = 1 + ctx.rand() * 7, a = 0.03 + ctx.rand() * 0.07;
+          g.fillStyle = (ctx.rand() < 0.5 ? 'rgba(255,255,255,' : 'rgba(20,26,36,') + a + ')';
+          g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+        }
+      });
+
+      // ---- 2. 材质 ----
+      var matStone = ctx.std({ map: stoneTex, color: 0xd7dce6, roughness: 0.82, metalness: 0.02 });
+      var matStoneDark = ctx.std({ map: stoneTex, color: 0x9aa3b4, roughness: 0.86, metalness: 0.02 });
+      var matBrass = ctx.std({ color: 0xb08a4e, roughness: 0.3, metalness: 0.85 });
+      var matChrome = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 1.0, envMapIntensity: 1.2 });
+      var crystalMat = new THREE.MeshStandardMaterial({ color: 0x0e3d3c, emissive: 0x3fe0c8, emissiveIntensity: 0.7, roughness: 0.25, metalness: 0.1, flatShading: true });
+
+      // ---- 3. 地面 ----
+      var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), ctx.std({ map: groundTex, roughness: 0.92 }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      ctx.scene.add(ground);
+
+      // ---- 4. 示例主体：三层圆台 + 悬浮金属球 + 发光晶体 + 两侧石柱 ----
+      var PZ = -3.4;
+      function addStep(rTop, rBot, h, y) {
+        var m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 48), matStone);
+        m.position.set(0, y, PZ); m.castShadow = true; m.receiveShadow = true; ctx.scene.add(m);
+      }
+      addStep(3.4, 3.5, 0.20, 0.10);
+      addStep(2.8, 2.9, 0.20, 0.30);
+      addStep(2.2, 2.3, 0.36, 0.58);
+      ctx.ao(0, PZ, 5.2, 0.9);
+      var inlay = new THREE.Mesh(new THREE.TorusGeometry(2.24, 0.032, 8, 64), matBrass);
+      inlay.rotation.x = Math.PI / 2; inlay.position.set(0, 0.765, PZ); ctx.scene.add(inlay);
+      var pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 0.5, 32), matStoneDark);
+      pedestal.position.set(0, 1.01, PZ); pedestal.castShadow = true; pedestal.receiveShadow = true; ctx.scene.add(pedestal);
+      var pedestalRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 8, 32), matBrass);
+      pedestalRing.rotation.x = Math.PI / 2; pedestalRing.position.set(0, 1.27, PZ); ctx.scene.add(pedestalRing);
+
+      // 金属球：反射由外壳自动抓取的 PMREM 环境贴图提供
+      var orb = new THREE.Mesh(new THREE.SphereGeometry(0.58, 48, 32), matChrome);
+      orb.position.set(0, 2.12, PZ); orb.castShadow = true; ctx.scene.add(orb);
+
+      // 发光晶体
+      var crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), crystalMat);
+      crystal.position.set(-1.35, 2.02, PZ + 0.35); crystal.castShadow = true; ctx.scene.add(crystal);
+      var crystal2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), crystalMat);
+      crystal2.position.set(1.42, 1.72, PZ - 0.45); crystal2.castShadow = true; ctx.scene.add(crystal2);
+      var crystalLight = new THREE.PointLight(0x59f0d6, 0.55, 8, 2);
+      crystalLight.position.set(-1.35, 2.1, PZ + 0.35); ctx.scene.add(crystalLight);
+
+      // 两侧石柱
+      [-3.3, 3.3].forEach(function (px) {
+        var pillar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.5, 0.72), matStone);
+        pillar.position.set(px, 1.25, -1.8); pillar.castShadow = true; pillar.receiveShadow = true; ctx.scene.add(pillar);
+        var base = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.22, 0.98), matStoneDark);
+        base.position.set(px, 0.11, -1.8); base.castShadow = true; base.receiveShadow = true; ctx.scene.add(base);
+        var cap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.2, 0.98), matStoneDark);
+        cap.position.set(px, 2.6, -1.8); cap.castShadow = true; cap.receiveShadow = true; ctx.scene.add(cap);
+        ctx.ao(px, -1.8, 1.35, 0.85);
+      });
+
+      // ---- 5. 动态（示例，可删；静态场景不需要写）----
+      ctx.onFrame(function (time, dt) {
+        orb.position.y = 2.12 + Math.sin(time * 1.2) * 0.09;
+        orb.rotation.y = time * 0.35;
+        crystal.rotation.y = -time * 0.9;
+        crystal.rotation.x = Math.sin(time * 0.7) * 0.22;
+        crystal.position.y = 2.02 + Math.sin(time * 1.6 + 1.1) * 0.1;
+        crystalMat.emissiveIntensity = 0.62 + 0.16 * Math.sin(time * 2.4);
+        crystalLight.intensity = 0.5 + 0.1 * Math.sin(time * 2.4);
+        crystal2.rotation.y = time * 0.7;
+        crystal2.rotation.z = time * 0.45;
+      });
+    }
+  };
 
   // ============================================================
   //  utils
@@ -244,6 +389,7 @@
     return new THREE.Vector3(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, -Math.cos(a) * Math.cos(e) * r);
   }
 
+
   // ============================================================
   //  renderer / scene / camera
   // ============================================================
@@ -262,10 +408,11 @@
   var scene = new THREE.Scene();
   // linear value: the TAA present pass sRGB-encodes the final image (sky dome covers the
   // clear colour anyway, this just keeps the fallback colour consistent)
-  scene.background = new THREE.Color(0x1b2a40).convertSRGBToLinear();
-  scene.fog = new THREE.Fog(0xdcb9a4, 60, 520);
+  scene.background = new THREE.Color(envVal(SCENE.env, 'background', 0x1b2a40)).convertSRGBToLinear();
+  var fogCfg = envVal(SCENE.env, 'fog', [0xdcb9a4, 60, 520]);
+  scene.fog = new THREE.Fog(fogCfg[0], fogCfg[1], fogCfg[2]);
 
-  var VIEWPOINT = new THREE.Vector3(0, 1.62, 10.2);
+  var VIEWPOINT = new THREE.Vector3().fromArray(envVal(SCENE.env, 'viewpoint', [0, 1.62, 10.2]));
   var camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.08, 1600);
   camera.position.copy(VIEWPOINT);
   camera.rotation.order = 'YXZ';
@@ -301,87 +448,79 @@
 
 
 
+// ============================================================
+  //  ENGINE — 环境自动构建（天空 / 太阳 / 灯光）与建模上下文
+  //  （模板外壳：一般不需要修改，新场景只改上方 SCENE MODEL 区块）
   // ============================================================
-  //  SCENE — 场景内容区（从「SCENE」到「animation loop」之间的代码都可以整体替换）
-  //  可直接使用的工具：scene / camera / renderer / MAX_ANISO / makeTex(draw)
-  //                   rand() rr(a,b) pick() deg() clamp() gauss() rgba() dirPos(az,el,r)
-  //                   glowTex / dotTex
-  //  约定：场景对象用 var 声明在顶层作用域，动画区（anim.js）按名字引用它们
-  // ============================================================
+  var frameCallbacks = [];
+
+  function envVal(obj, key, def) { return (obj && obj[key] !== undefined) ? obj[key] : def; }
+
+  (function buildEnvironment() {
+    var env = SCENE.env || {};
+
+    // ---- 天空渐变天穹（由 env.sky 色标 [位置0~1, 颜色] 生成）----
+    var skyStops = envVal(env, 'sky', [[0.0, '#0b1a36'], [0.45, '#7b7fa6'], [0.5, '#f2c8a8'], [1.0, '#6b6e78']]);
+    var skyTex = makeTex(16, 512, function (g, W, H) {
+      var gr = g.createLinearGradient(0, 0, 0, H);
+      for (var i = 0; i < skyStops.length; i++) gr.addColorStop(skyStops[i][0], skyStops[i][1]);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    });
+    var skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(600, 32, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    scene.add(skyDome);
+
+    // ---- 半球天光 ----
+    var hemi = envVal(env, 'hemi', {});
+    scene.add(new THREE.HemisphereLight(envVal(hemi, 'sky', 0x93b4ff), envVal(hemi, 'ground', 0x9a8f88), envVal(hemi, 'intensity', 0.5)));
+
+    // ---- 主方向光（太阳） + 静态阴影 ----
+    var sunCfg = envVal(env, 'sun', {});
+    var SUN_AZ = envVal(sunCfg, 'az', -70), SUN_EL = envVal(sunCfg, 'el', 28);
+    var sunTarget = new THREE.Object3D();
+    sunTarget.position.set(0, 0, envVal(env, 'sunTargetZ', -2.5));
+    scene.add(sunTarget);
+    var sun = new THREE.DirectionalLight(envVal(sunCfg, 'color', 0xffd2a6), envVal(sunCfg, 'intensity', 2.2));
+    sun.position.copy(dirPos(SUN_AZ, SUN_EL, 85)).add(sunTarget.position);
+    sun.target = sunTarget;
+    sun.castShadow = true;
+    var shadowRes = renderer.capabilities.isWebGL2 ? 3072 : 2048;
+    sun.shadow.mapSize.set(shadowRes, shadowRes);
+    var shR = envVal(sunCfg, 'shadow', 26);
+    sun.shadow.camera.near = 6; sun.shadow.camera.far = 180;
+    sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
+    sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
+    sun.shadow.bias = envVal(sunCfg, 'bias', -0.0004);
+    sun.shadow.normalBias = envVal(sunCfg, 'normalBias', 0.03);
+    scene.add(sun);
+
+    // ---- 冷色补光（与主光相对一侧，模拟天空漫射）----
+    var fill = envVal(env, 'fill', {});
+    if (fill !== false) {
+      var fillLight = new THREE.DirectionalLight(envVal(fill, 'color', 0x9fc2ff), envVal(fill, 'intensity', 0.34));
+      fillLight.position.copy(dirPos(SUN_AZ + envVal(fill, 'azOff', 150), envVal(fill, 'el', 45), 60));
+      scene.add(fillLight);
+    }
+
+    // ---- 环境光（少量，兜底）----
+    var ambI = envVal(env, 'ambient', 0.05);
+    if (ambI > 0) scene.add(new THREE.AmbientLight(envVal(env, 'ambientColor', 0xc4d4f0), ambI));
+
+    // ---- 太阳光晕（转到主光方向时可见；sun.halo:false 可关闭）----
+    if (envVal(sunCfg, 'halo', true) !== false) {
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'halo', 0xffc890), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      halo.position.copy(dirPos(SUN_AZ, SUN_EL, 520));
+      var hs = envVal(sunCfg, 'haloScale', 120); halo.scale.set(hs, hs, 1); scene.add(halo);
+      var core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'core', 0xfff4e0), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      core.position.copy(dirPos(SUN_AZ, SUN_EL, 510));
+      var cs = envVal(sunCfg, 'coreScale', 34); core.scale.set(cs, cs, 1); scene.add(core);
+    }
+  })();
+
+  // ---- 建模上下文：SCENE.build(ctx) 可用的全部工具 ----
   function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0.0, envMapIntensity: 0.8 }, o)); }
-
-  // ---- 1. 天空：渐变天穹 ----
-  var skyTex = makeTex(16, 512, function (g, W, H) {
-    var gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0.00, '#0b1a36');   // 天顶：深蓝
-    gr.addColorStop(0.32, '#2c4a7c');
-    gr.addColorStop(0.44, '#7b7fa6');
-    gr.addColorStop(0.50, '#f2c8a8');   // 地平线：暖金
-    gr.addColorStop(0.55, '#d9b8a6');
-    gr.addColorStop(0.66, '#9e97a0');
-    gr.addColorStop(1.00, '#6b6e78');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  });
-  var skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(600, 32, 24),
-    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
-  );
-  scene.add(skyDome);
-
-  // ---- 2. 灯光：低角度暖色主光（带静态阴影） + 冷色天光补光 ----
-  var SUN_AZ = -70, SUN_EL = 28;
-  var hemi = new THREE.HemisphereLight(0x93b4ff, 0x9a8f88, 0.5);
-  scene.add(hemi);
-  var sunTarget = new THREE.Object3D(); sunTarget.position.set(0, 0, -2.5); scene.add(sunTarget);
-  var sun = new THREE.DirectionalLight(0xffd2a6, 2.2);
-  sun.position.copy(dirPos(SUN_AZ, SUN_EL, 85)).add(sunTarget.position);
-  sun.target = sunTarget;
-  sun.castShadow = true;
-  var shadowRes = renderer.capabilities.isWebGL2 ? 3072 : 2048;
-  sun.shadow.mapSize.set(shadowRes, shadowRes);
-  sun.shadow.camera.near = 6; sun.shadow.camera.far = 180;
-  sun.shadow.camera.left = -26; sun.shadow.camera.right = 26;
-  sun.shadow.camera.top = 26; sun.shadow.camera.bottom = -26;
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-  scene.add(sun);
-  var skyFill = new THREE.DirectionalLight(0x9fc2ff, 0.34);
-  skyFill.position.copy(dirPos(SUN_AZ + 150, 45, 60));
-  scene.add(skyFill);
-  var amb = new THREE.AmbientLight(0xc4d4f0, 0.05);
-  scene.add(amb);
-
-  // 远处的太阳光晕（转到主光方向时可见）
-  var sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc890, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  sunHalo.position.copy(dirPos(SUN_AZ, SUN_EL, 520)); sunHalo.scale.set(120, 120, 1); scene.add(sunHalo);
-  var sunCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  sunCore.position.copy(dirPos(SUN_AZ, SUN_EL, 510)); sunCore.scale.set(34, 34, 1); scene.add(sunCore);
-
-  // ---- 3. 程序化贴图 ----
-  // 石板地面
-  var groundTex = makeTex(512, 512, function (g, W, H) {
-    g.fillStyle = '#77808e'; g.fillRect(0, 0, W, H);
-    for (var i = 0; i < 7000; i++) {
-      var x = rand() * W, y = rand() * H, a = 0.03 + rand() * 0.06;
-      g.fillStyle = (rand() < 0.5 ? 'rgba(255,255,255,' : 'rgba(14,20,32,') + a + ')';
-      g.fillRect(x, y, 2, 2);
-    }
-    g.strokeStyle = 'rgba(18,24,36,.18)'; g.lineWidth = 2;
-    for (var k = 0; k <= 4; k++) {
-      g.beginPath(); g.moveTo(k * W / 4, 0); g.lineTo(k * W / 4, H); g.stroke();
-      g.beginPath(); g.moveTo(0, k * H / 4); g.lineTo(W, k * H / 4); g.stroke();
-    }
-  });
-  groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping; groundTex.repeat.set(96, 96);
-  // 石材斑驳
-  var stoneTex = makeTex(256, 256, function (g, W, H) {
-    g.fillStyle = '#8b929f'; g.fillRect(0, 0, W, H);
-    for (var i = 0; i < 1800; i++) {
-      var x = rand() * W, y = rand() * H, r = 1 + rand() * 7, a = 0.03 + rand() * 0.07;
-      g.fillStyle = (rand() < 0.5 ? 'rgba(255,255,255,' : 'rgba(20,26,36,') + a + ')';
-      g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
-    }
-  });
-  // 接触 AO 贴花
   var aoTex = makeTex(128, 128, function (g, W, H) {
     var gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
     gr.addColorStop(0, 'rgba(10,14,24,.55)');
@@ -389,72 +528,28 @@
     gr.addColorStop(1, 'rgba(10,14,24,0)');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
   });
-
-  // ---- 4. 材质 ----
-  var matStone = std({ map: stoneTex, color: 0xd7dce6, roughness: 0.82, metalness: 0.02 });
-  var matStoneDark = std({ map: stoneTex, color: 0x9aa3b4, roughness: 0.86, metalness: 0.02 });
-  var matBrass = std({ color: 0xb08a4e, roughness: 0.3, metalness: 0.85 });
-  var matChrome = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 1.0, envMapIntensity: 1.2 });
-  var crystalMat = new THREE.MeshStandardMaterial({ color: 0x0e3d3c, emissive: 0x3fe0c8, emissiveIntensity: 0.7, roughness: 0.25, metalness: 0.1, flatShading: true });
-
-  // ---- 5. 地面 ----
-  var ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), std({ map: groundTex, roughness: 0.92 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
   function addAO(x, z, r, op) {
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: op || 1, depthWrite: false }));
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, z); m.renderOrder = 1;
     scene.add(m);
+    return m;
   }
-
-  // ---- 6. 示例主体：三层圆台 + 中央悬浮金属球 + 发光晶体 + 两侧石柱 ----
-  var PZ = -3.4; // 圆台中心 z
-  function addStep(rTop, rBot, h, y) {
-    var m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 48), matStone);
-    m.position.set(0, y, PZ); m.castShadow = true; m.receiveShadow = true; scene.add(m);
-  }
-  addStep(3.4, 3.5, 0.20, 0.10);
-  addStep(2.8, 2.9, 0.20, 0.30);
-  addStep(2.2, 2.3, 0.36, 0.58);
-  addAO(0, PZ, 5.2, 0.9);
-  var inlay = new THREE.Mesh(new THREE.TorusGeometry(2.24, 0.032, 8, 64), matBrass);
-  inlay.rotation.x = Math.PI / 2; inlay.position.set(0, 0.765, PZ); scene.add(inlay);
-  var pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 0.5, 32), matStoneDark);
-  pedestal.position.set(0, 1.01, PZ); pedestal.castShadow = true; pedestal.receiveShadow = true; scene.add(pedestal);
-  var pedestalRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 8, 32), matBrass);
-  pedestalRing.rotation.x = Math.PI / 2; pedestalRing.position.set(0, 1.27, PZ); scene.add(pedestalRing);
-
-  // 金属球：反射由下方 PMREM 环境贴图提供
-  var orb = new THREE.Mesh(new THREE.SphereGeometry(0.58, 48, 32), matChrome);
-  orb.position.set(0, 2.12, PZ); orb.castShadow = true; scene.add(orb);
-
-  // 发光晶体
-  var crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), crystalMat);
-  crystal.position.set(-1.35, 2.02, PZ + 0.35); crystal.castShadow = true; scene.add(crystal);
-  var crystal2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), crystalMat);
-  crystal2.position.set(1.42, 1.72, PZ - 0.45); crystal2.castShadow = true; scene.add(crystal2);
-  var crystalLight = new THREE.PointLight(0x59f0d6, 0.55, 8, 2);
-  crystalLight.position.set(-1.35, 2.1, PZ + 0.35); scene.add(crystalLight);
-
-  // 两侧石柱
-  [-3.3, 3.3].forEach(function (px) {
-    var pillar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.5, 0.72), matStone);
-    pillar.position.set(px, 1.25, -1.8); pillar.castShadow = true; pillar.receiveShadow = true; scene.add(pillar);
-    var base = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.22, 0.98), matStoneDark);
-    base.position.set(px, 0.11, -1.8); base.castShadow = true; base.receiveShadow = true; scene.add(base);
-    var cap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.2, 0.98), matStoneDark);
-    cap.position.set(px, 2.6, -1.8); cap.castShadow = true; cap.receiveShadow = true; scene.add(cap);
-    addAO(px, -1.8, 1.35, 0.85);
-  });
+  var ctx = {
+    THREE: THREE, scene: scene, camera: camera, renderer: renderer,
+    std: std, makeTex: makeTex, glowTex: glowTex, dotTex: dotTex, aoTex: aoTex,
+    rand: rand, rr: rr, pick: pick, deg: deg, clamp: clamp, gauss: gauss, rgba: rgba, dirPos: dirPos,
+    ao: addAO,
+    onFrame: function (fn) { if (typeof fn === 'function') frameCallbacks.push(fn); }
+  };
+  if (typeof SCENE.build === 'function') SCENE.build(ctx);
 
   // ============================================================
-  //  environment reflection capture + PMREM IBL（保持不动）
+  //  environment reflection capture + PMREM IBL + 静态阴影（不需要修改）
   // ============================================================
   var envRT = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   var cubeCam = new THREE.CubeCamera(0.4, 1400, envRT);
-  cubeCam.position.set(0, 2.4, 2.2);
+  var ec = envVal(SCENE.env, 'envCapture', [0, 2.4, 2.2]);
+  cubeCam.position.set(ec[0], ec[1], ec[2]);
   scene.add(cubeCam);
   (function captureEnv() {
     var prevShadow = renderer.shadowMap.enabled;
@@ -475,7 +570,6 @@
       scene.environment = null;
     }
   })();
-  // 静态场景：阴影贴图只在首帧渲染一次
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
 
@@ -489,7 +583,7 @@
   //    viewpoint never translates (pure gyro/touch look-around), so that
   //    reprojection is exact for every static pixel.
   //  - a 3x3 neighbourhood clamp on the current frame removes ghosting
-  //    from the few moving things (see the dynamic block in the animation loop).
+  //    from the few moving things (see the ctx.onFrame callbacks registered in SCENE.build).
   // ============================================================
   var taa = (function () {
     var gl = renderer.getContext();
@@ -829,6 +923,22 @@
   var sAlpha = el('sAlpha'), sBeta = el('sBeta'), sGamma = el('sGamma'), sExtra = el('sExtra');
   var hintText = el('hintText'), fpsEl = el('fps');
   var toastTimer = null;
+  // ---- 将 SCENE.meta 套用到页面：标题 / 品牌 / 文案 / 主题色 ----
+  (function applySceneMeta() {
+    var m = SCENE.meta || {};
+    if (m.title) document.title = m.title;
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt && m.themeColor) mt.setAttribute('content', m.themeColor);
+    var q = function (sel, txt) { var n = document.querySelector(sel); if (n && txt) n.textContent = txt; };
+    q('.brand-name', m.brand); q('.brand-sub', m.brandSub); q('.panel h1', m.heading);
+    q('.panel .sub', m.sub); q('.eyebrow', m.eyebrow);
+    var descEl = document.querySelector('.panel .desc');
+    if (descEl && m.desc) descEl.innerHTML = m.desc;
+    var hintEl = el('hintText');
+    if (hintEl && m.hint) hintEl.textContent = m.hint;
+    var th = m.theme || {};
+    Object.keys(th).forEach(function (k) { document.documentElement.style.setProperty('--' + k, th[k]); });
+  })();
   function toast(msg, ms) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
@@ -854,8 +964,8 @@
     orient.anchored = false;
     if (orient.rawAlpha !== null) updateGyroTarget();
     setPill('gyro', '姿态控制中 · 转动手机环顾');
-    hintText.textContent = '转动手机环顾四周 · 抬头看天空 · 低头看脚下';
-    toast('姿态视角已开启 · 转动手机环顾四周', 2400);
+    hintText.textContent = (SCENE.meta && SCENE.meta.gyroHint) || '转动手机环顾四周';
+    toast((SCENE.meta && SCENE.meta.gyroToast) || '姿态视角已开启 · 转动手机环顾四周', 2400);
     requestWakeLock();
   }
   function setTouchMode(msg, silent) {
@@ -991,8 +1101,8 @@
 
 
 
-  // ============================================================
-  //  animation loop — 相机控制骨架保持不动，只需替换「dynamic life」一段
+// ============================================================
+  //  animation loop — 相机控制 / 渲染 / HUD 骨架（不需要修改）
   // ============================================================
   var clock = new THREE.Clock();
   var time = 0;
@@ -1003,7 +1113,7 @@
     var dt = Math.min(clock.getDelta(), 0.05);
     time += dt;
 
-    // ---- camera：开场漂移 / 陀螺仪姿态 / 触摸拖动（保持不动）----
+    // ---- camera：开场漂移 / 陀螺仪姿态 / 触摸拖动 ----
     if (!state.started) {
       var idlePitch = 0.04 + Math.sin(time * 0.11) * 0.025;
       var idleYaw = Math.sin(time * 0.12) * 0.42;
@@ -1015,20 +1125,12 @@
       applyTouch(dt);
     }
 
-    // ---- dynamic life：示例占位动画，替换成你自己的动态元素 ----
-    orb.position.y = 2.12 + Math.sin(time * 1.2) * 0.09;
-    orb.rotation.y = time * 0.35;
-    crystal.rotation.y = -time * 0.9;
-    crystal.rotation.x = Math.sin(time * 0.7) * 0.22;
-    crystal.position.y = 2.02 + Math.sin(time * 1.6 + 1.1) * 0.1;
-    crystalMat.emissiveIntensity = 0.62 + 0.16 * Math.sin(time * 2.4);
-    crystalLight.intensity = 0.5 + 0.1 * Math.sin(time * 2.4);
-    crystal2.rotation.y = time * 0.7;
-    crystal2.rotation.z = time * 0.45;
+    // ---- 场景动态：SCENE.build 里用 ctx.onFrame 注册的每帧回调 ----
+    for (var fi = 0; fi < frameCallbacks.length; fi++) frameCallbacks[fi](time, dt);
 
     taa.render();
 
-    // ---- HUD / stats（保持不动）----
+    // ---- HUD / stats ----
     frameCount++; fpsTimer += dt; uiTimer += dt; orient.rateTimer += dt;
     if (orient.rateTimer >= 0.5) {
       orient.rate = Math.round(orient.evCount / orient.rateTimer);
@@ -1047,7 +1149,6 @@
 
   function updateSensorPanel() {
     var m = orient.mode;
-    var connected = (m === 'gyro' && orient.rawAlpha !== null && (performance.now() - orient.lastEvent < 2000));
     var stale = (m === 'gyro' && orient.rawAlpha !== null && (performance.now() - orient.lastEvent >= 2000));
     if (m === 'gyro') {
       sState.textContent = stale ? '数据中断 · 等待传感器' : '姿态传感器已连接';
