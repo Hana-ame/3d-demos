@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星际穿越 · 书柜 — TESSERACT 3D</title>
+<meta name="description" content="一座可以走进去的五维书柜。电影级 WebGL 3D 互动场景：尘光、暗门、无尽书廊与一块悬浮的怀表。">
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Noto+Serif+SC:wght@400;600;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --ink:#f2e8d5;
+    --ink-dim:rgba(242,232,213,.64);
+    --ink-faint:rgba(242,232,213,.38);
+    --amber:#e0a55f;
+    --amber-bright:#ffcf8f;
+    --line:rgba(242,232,213,.17);
+    --bar-h:clamp(14px,2.2vh,28px);
+    --serif-cn:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --latin:"Cormorant Garamond","Times New Roman",Georgia,serif;
+    --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#040404;color:var(--ink);-webkit-font-smoothing:antialiased;}
+  body{font-family:var(--serif-cn);}
+  button{font:inherit;color:inherit;}
+  #stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0;touch-action:none;cursor:grab;outline:none;}
+  body.is-free #stage{cursor:grab;}
+  body.is-free #stage:active{cursor:grabbing;}
+  .bar{position:fixed;left:0;right:0;height:var(--bar-h);background:#000;z-index:4;pointer-events:none;}
+  .bar.top{top:0;}
+  .bar.bottom{bottom:0;}
+
+  /* ---------- 顶部 HUD ---------- */
+  .hud-top{position:fixed;top:calc(var(--bar-h) + 18px);left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:0 clamp(16px,2.6vw,42px);pointer-events:none;}
+  .brand{display:flex;align-items:center;gap:13px;pointer-events:none;filter:drop-shadow(0 2px 12px rgba(0,0,0,.6));}
+  .brand-logo{width:31px;height:31px;flex:0 0 auto;color:var(--amber);}
+  .brand-text{display:flex;flex-direction:column;gap:4px;}
+  .brand-main{font-family:var(--latin);font-weight:500;font-size:14px;letter-spacing:.44em;color:var(--ink);line-height:1;}
+  .brand-sub{font-size:11px;letter-spacing:.28em;color:var(--ink-dim);line-height:1.2;}
+  .controls{display:flex;align-items:center;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;}
+  .btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:rgba(10,9,8,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--ink);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;padding:8px 13px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;transition:border-color .28s ease,background .28s ease,color .28s ease,transform .18s ease;line-height:1;}
+  .btn:hover{border-color:rgba(224,165,95,.62);background:rgba(224,165,95,.13);color:#fff4e2;}
+  .btn:active{transform:scale(.97);}
+  .btn:focus-visible,.chapter:focus-visible,.play:focus-visible{outline:1px solid var(--amber-bright);outline-offset:3px;}
+  .btn svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+  .btn .label{display:inline-block;}
+  #btnSound .wave{transition:opacity .25s ease;}
+  #btnSound.is-off .wave{opacity:.18;}
+  #btnSound.is-on{border-color:rgba(224,165,95,.5);color:var(--amber-bright);}
+  #btnFull{padding:8px 9px;}
+
+  /* ---------- 左下字幕 ---------- */
+  .caption{position:fixed;left:clamp(18px,4vw,64px);bottom:clamp(118px,17vh,172px);z-index:10;max-width:400px;padding-left:18px;border-left:1px solid rgba(224,165,95,.55);pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .8s ease;text-shadow:0 2px 22px rgba(0,0,0,.85);}
+  .caption.visible{opacity:1;transform:translateY(0);}
+  .caption.switching{opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease;}
+  .cap-index{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.34em;color:var(--amber);margin-bottom:11px;}
+  .cap-title{display:block;font-family:var(--serif-cn);font-weight:600;font-size:clamp(28px,3.2vw,46px);letter-spacing:.16em;margin:0 0 5px;line-height:1.15;color:#f7eedc;}
+  .cap-en{display:block;font-family:var(--latin);font-style:italic;font-weight:400;font-size:clamp(17px,1.5vw,21px);letter-spacing:.07em;color:var(--ink-dim);line-height:1.2;}
+  .cap-line{display:block;margin-top:14px;font-family:var(--serif-cn);font-weight:400;font-size:13px;line-height:1.95;letter-spacing:.06em;color:rgba(242,232,213,.72);max-width:320px;}
+
+  /* ---------- 底部章节坞 ---------- */
+  .hud-bottom{position:fixed;left:50%;bottom:calc(var(--bar-h) + 18px);transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:none;max-width:calc(100vw - 24px);}
+  .dock-inner{pointer-events:auto;display:flex;align-items:center;gap:4px;padding:5px 7px 5px 6px;background:rgba(10,9,8,.5);border:1px solid var(--line);border-radius:999px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 16px 50px rgba(0,0,0,.5);}
+  .play{width:32px;height:32px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(224,165,95,.38);background:rgba(224,165,95,.1);color:var(--amber-bright);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .25s ease,border-color .25s ease,transform .18s ease;padding:0;}
+  .play:hover{background:rgba(224,165,95,.22);border-color:rgba(224,165,95,.75);}
+  .play:active{transform:scale(.94);}
+  .play svg{width:13px;height:13px;fill:currentColor;stroke:none;display:block;}
+  .chapters{display:flex;align-items:center;gap:1px;}
+  .chapter{position:relative;appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--ink-dim);font-family:var(--serif-cn);font-size:12.5px;letter-spacing:.12em;padding:8px 13px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:color .28s ease,background .28s ease;line-height:1;}
+  .chapter .num{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:rgba(224,165,95,.62);display:inline-block;}
+  .chapter .zh{display:inline-block;}
+  .chapter:hover{color:#fff2dc;background:rgba(242,232,213,.06);}
+  .chapter.active{color:#fff3df;background:rgba(224,165,95,.16);}
+  .chapter.active .num{color:var(--amber-bright);}
+  .progress{width:min(420px,48vw);height:2px;border-radius:2px;background:rgba(242,232,213,.13);overflow:hidden;pointer-events:none;}
+  .progress-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,rgba(224,165,95,.25),#e9b675);box-shadow:0 0 12px rgba(233,182,117,.55);transition:width .15s linear;}
+
+  .hint{position:fixed;right:clamp(16px,2.6vw,42px);bottom:calc(var(--bar-h) + 26px);z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.8);}
+  .hint-main{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:rgba(242,232,213,.56);}
+  .hint-sub{font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;color:rgba(242,232,213,.3);}
+
+  /* ---------- 片头标题卡 ---------- */
+  .title-card{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,.18) 0%,rgba(0,0,0,.58) 100%);animation:titleIn 4.3s cubic-bezier(.22,.61,.36,1) forwards;}
+  .title-card.hidden{opacity:0;visibility:hidden;transition:opacity .7s ease,visibility .7s ease;animation:none;}
+  .tc-over{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.46em;color:var(--amber);margin-bottom:14px;padding-left:.46em;}
+  .tc-main{display:block;font-family:var(--latin);font-weight:500;font-size:clamp(54px,10.2vw,152px);letter-spacing:.16em;line-height:1;color:#f6ecd9;text-shadow:0 0 70px rgba(255,196,120,.28),0 4px 30px rgba(0,0,0,.67);padding-left:.16em;margin:0;}
+  .tc-rule{display:block;width:clamp(90px,12vw,170px);height:1px;margin:16px auto 15px;background:linear-gradient(90deg,transparent,rgba(224,165,95,.85),transparent);}
+  .tc-cn{display:block;font-family:var(--serif-cn);font-weight:600;font-size:clamp(15px,1.55vw,20px);letter-spacing:.52em;color:#f1e4cd;padding-left:.52em;margin-bottom:18px;}
+  .tc-line{display:block;font-family:var(--serif-cn);font-weight:400;font-size:12.5px;letter-spacing:.14em;line-height:1.9;color:rgba(242,232,213,.62);}
+  @keyframes titleIn{
+    0%{opacity:0;}
+    14%{opacity:1;}
+    76%{opacity:1;}
+    100%{opacity:0;visibility:hidden;}
+  }
+
+  /* ---------- 遮罩 / 启动页 / 提示 ---------- */
+  #cycleVeil,#cutVeil{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;}
+  #cycleVeil{z-index:18;}
+  #cutVeil{z-index:19;transition:opacity .24s ease;}
+  .toast{position:fixed;left:50%;bottom:calc(var(--bar-h) + 112px);transform:translate(-50%,6px);z-index:22;opacity:0;pointer-events:none;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:rgba(8,7,6,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink);white-space:nowrap;transition:opacity .34s ease,transform .34s ease;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;}
+  .toast.show{opacity:1;transform:translate(-50%,-4px);}
+  .boot{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 44%,#12100d 0%,#060606 62%,#030303 100%);transition:opacity 1.1s ease,visibility 1.1s ease;padding:24px;}
+  .boot.is-done{opacity:0;visibility:hidden;pointer-events:none;}
+  .boot-ring{width:46px;height:46px;border-radius:50%;border:1px solid rgba(224,165,95,.22);position:relative;margin-bottom:24px;}
+  .boot-ring::before{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid transparent;border-top-color:var(--amber);animation:spin 1.25s linear infinite;}
+  .boot-ring::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--amber-bright);box-shadow:0 0 12px rgba(255,207,143,.8);}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .boot-title{display:block;font-family:var(--latin);font-weight:500;font-size:26px;letter-spacing:.48em;padding-left:.48em;color:#f3e7d2;line-height:1;margin-bottom:14px;}
+  .boot-sub{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--ink-faint);line-height:1.9;}
+  .boot-bar{width:168px;height:1px;background:rgba(242,232,213,.12);margin-top:26px;overflow:hidden;}
+  .boot-bar i{display:block;width:40%;height:100%;background:linear-gradient(90deg,transparent,var(--amber-bright),transparent);animation:bootSlide 1.5s ease-in-out infinite;}
+  @keyframes bootSlide{0%{transform:translateX(-110%);}100%{transform:translateX(360%);}}
+  .boot.error .boot-ring,.boot.error .boot-bar{display:none;}
+  .boot-err{display:none;max-width:440px;font-family:var(--serif-cn);font-size:13.5px;line-height:2;color:var(--ink-dim);margin-top:8px;}
+  .boot.error .boot-err{display:block;}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:1120px){
+    .hint{display:none;}
+  }
+  @media (max-width:760px){
+    :root{--bar-h:12px;}
+    .hud-top{top:calc(var(--bar-h) + 12px);padding:0 14px;align-items:center;}
+    .brand{gap:9px;}
+    .brand-logo{width:25px;height:25px;}
+    .brand-main{font-size:11.5px;letter-spacing:.34em;}
+    .brand-sub{font-size:9.5px;letter-spacing:.18em;}
+    .controls{gap:6px;}
+    .btn{padding:7px 10px;font-size:9.5px;letter-spacing:.08em;gap:5px;}
+    #btnSound .label{display:none;}
+    #btnSound{padding:7px 8px;}
+    #btnFree{display:none;}
+    #btnFull{padding:7px 8px;}
+    .brand-main{letter-spacing:.28em;}
+    .caption{left:16px;bottom:136px;max-width:calc(100vw - 40px);padding-left:14px;}
+    .cap-index{font-size:9.5px;margin-bottom:8px;}
+    .cap-title{font-size:27px;letter-spacing:.14em;}
+    .cap-en{font-size:16px;}
+    .cap-line{display:none;}
+    .hud-bottom{bottom:calc(var(--bar-h) + 12px);gap:8px;}
+    .dock-inner{padding:4px 5px 4px 5px;gap:2px;}
+    .play{width:30px;height:30px;}
+    .chapter{font-size:11px;padding:7px 8px;letter-spacing:.08em;gap:4px;}
+    .chapter .num{display:none;}
+    .progress{width:min(260px,58vw);}
+    .toast{bottom:calc(var(--bar-h) + 104px);font-size:9.5px;}
+    .title-card{background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,.22) 0%,rgba(0,0,0,.66) 100%);}
+    .tc-line{padding:0 26px;font-size:11.5px;}
+  }
+  @media (max-width:390px){
+    .chapter{padding:7px 6px;font-size:10.5px;}
+    .brand-sub{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .title-card{display:none;}
+    .boot-ring::before,.boot-bar i{animation-duration:4s;}
+  }
+</style>
+</head>
+<body>
+  <canvas id="stage" aria-label="星际穿越主题 3D 书柜场景"></canvas>
+
+  <div class="bar top"></div>
+  <div class="bar bottom"></div>
+
+  <header class="hud-top">
+    <div class="brand" aria-label="TESSERACT 星际穿越 · 书柜">
+      <svg class="brand-logo" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="10.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <ellipse cx="20" cy="20" rx="18" ry="6.4" transform="rotate(-24 20 20)" fill="none" stroke="currentColor" stroke-width="1" opacity=".75"/>
+        <circle cx="20" cy="20" r="1.9" fill="#ffcf8f"/>
+        <circle cx="33.2" cy="12.2" r="1.4" fill="#ffcf8f"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-main">TESSERACT</span>
+        <span class="brand-sub">星际穿越 · 书柜</span>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn is-off" id="btnSound" type="button" aria-label="开启声音" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.8l5 4V5.2l-5 4H4z"/><path class="wave" d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8"/><path class="wave" d="M18.8 6.1a8.4 8.4 0 0 1 0 11.8"/></svg>
+        <span class="label">开启声音</span>
+      </button>
+      <button class="btn" id="btnMode" type="button" aria-label="切换到自由视角">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3 9.5h5M3 14.5h5M16 9.5h5M16 14.5h5"/></svg>
+        <span class="label">自由视角</span>
+      </button>
+      <button class="btn" id="btnFull" type="button" aria-label="全屏">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="caption" id="caption" aria-live="polite">
+    <span class="cap-index" id="capIndex">01 / 04 — DUST &amp; LIGHT</span>
+    <span class="cap-title" id="capTitle">尘光</span>
+    <span class="cap-en" id="capEn">Some things pass through time.</span>
+    <span class="cap-line" id="capLine">有些东西能穿过书架、穿过时间，落进另一双手里。</span>
+  </section>
+
+  <footer class="hud-bottom">
+    <div class="dock-inner" role="group" aria-label="导览控制">
+      <button class="play" id="btnPlay" type="button" aria-label="暂停导览"></button>
+      <div class="chapters" id="chapters">
+        <button class="chapter active" data-ch="0" type="button"><span class="num">01</span><span class="zh">尘光</span></button>
+        <button class="chapter" data-ch="1" type="button"><span class="num">02</span><span class="zh">书后</span></button>
+        <button class="chapter" data-ch="2" type="button"><span class="num">03</span><span class="zh">五维</span></button>
+        <button class="chapter" data-ch="3" type="button"><span class="num">04</span><span class="zh">表针</span></button>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><i class="progress-fill" id="progressFill"></i></div>
+  </footer>
+
+  <div class="hint" aria-hidden="true">
+    <span class="hint-main" id="hintMain">拖动画面接管镜头</span>
+    <span class="hint-sub" id="hintSub">DRAG TO TAKE OVER THE CAMERA</span>
+  </div>
+
+  <div class="title-card" id="titleCard" aria-hidden="true">
+    <span class="tc-over">A CINEMATIC 3D STUDY</span>
+    <span class="tc-main">TESSERACT</span>
+    <span class="tc-rule"></span>
+    <span class="tc-cn">星际穿越 · 书柜</span>
+    <span class="tc-line">有些东西能穿过书架、穿过时间，落进另一双手里。</span>
+  </div>
+
+  <div id="cycleVeil"></div>
+  <div id="cutVeil"></div>
+  <div class="toast" id="toast" role="status"><span id="toastText"></span></div>
+
+  <div class="boot" id="boot">
+    <div class="boot-ring" aria-hidden="true"></div>
+    <span class="boot-title">TESSERACT</span>
+    <span class="boot-sub">正在构建五维书柜 · BUILDING THE FIFTH DIMENSION</span>
+    <div class="boot-bar" aria-hidden="true"><i></i></div>
+    <p class="boot-err" id="bootErr"></p>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+
+/* ============================================================
+   基础工具
+   ============================================================ */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const $ = (s) => document.querySelector(s);
+
+/* ============================================================
+   环境声：程序化氛围垫音 + 怀表滴答（Web Audio API）
+   ============================================================ */
+class Ambience {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.on = false;
+    this.tickTimer = null;
+    this.noiseBuf = null;
+  }
+  _makeNoise(ctx, seconds = 1) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+  _makeImpulse(ctx, seconds = 4.2, decay = 2.6) {
+    const rate = ctx.sampleRate;
+    const len = Math.floor(rate * seconds);
+    const buf = ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (0.4 + 0.6 * Math.sin(t * Math.PI));
+      }
+    }
+    return buf;
+  }
+  _build() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('no-webaudio');
+    const ctx = new AC();
+    this.ctx = ctx;
+    const master = ctx.createGain(); master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = 0.05; comp.release.value = 0.4;
+    master.connect(comp); comp.connect(ctx.destination);
+    this.master = master;
+
+    const reverb = ctx.createConvolver();
+    reverb.buffer = this._makeImpulse(ctx);
+    const wet = ctx.createGain(); wet.gain.value = 0.55; reverb.connect(wet); wet.connect(master);
+
+    // 管风琴质感的长音垫
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass'; padFilter.frequency.value = 720; padFilter.Q.value = 0.6;
+    const padGain = ctx.createGain(); padGain.gain.value = 0.42;
+    padFilter.connect(padGain); padGain.connect(master); padGain.connect(reverb);
+
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.055;
+    const lfoGain = ctx.createGain(); lfoGain.gain.value = 260;
+    lfo.connect(lfoGain); lfoGain.connect(padFilter.frequency); lfo.start();
+
+    const notes = [
+      [36.71, 0.055, 'sine'], [73.42, 0.085, 'sine'], [110.0, 0.052, 'sine'],
+      [146.83, 0.045, 'sine'], [174.61, 0.032, 'triangle'], [220.0, 0.03, 'sine'],
+      [261.63, 0.02, 'sine'], [329.63, 0.014, 'sine']
+    ];
+    notes.forEach(([freq, gain, type], idx) => {
+      for (let k = 0; k < 2; k++) {
+        const osc = ctx.createOscillator();
+        osc.type = type; osc.frequency.value = freq;
+        osc.detune.value = (k === 0 ? -1 : 1) * (4 + idx * 1.3);
+        const g = ctx.createGain(); g.gain.value = gain * (k === 0 ? 1 : 0.72);
+        osc.connect(g); g.connect(padFilter);
+        osc.start();
+      }
+      // 高八度泛音，制造管风琴的金属光泽
+      if (idx <= 4) {
+        const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2;
+        const g2 = ctx.createGain(); g2.gain.value = gain * 0.24;
+        o2.connect(g2); g2.connect(padFilter); o2.start();
+      }
+    });
+
+    // 空气噪声微光
+    this.noiseBuf = this._makeNoise(ctx, 2);
+    const air = ctx.createBufferSource(); air.buffer = this.noiseBuf; air.loop = true;
+    const airFilter = ctx.createBiquadFilter(); airFilter.type = 'bandpass'; airFilter.frequency.value = 2400; airFilter.Q.value = 0.7;
+    const airGain = ctx.createGain(); airGain.gain.value = 0.026;
+    air.connect(airFilter); airFilter.connect(airGain); airGain.connect(master); airGain.connect(reverb); air.start();
+    const airLfo = ctx.createOscillator(); airLfo.frequency.value = 0.08;
+    const airLfoG = ctx.createGain(); airLfoG.gain.value = 0.013;
+    airLfo.connect(airLfoG); airLfoG.connect(airGain.gain); airLfo.start();
+
+    // 指针的滴答声
+    this.tickTimer = setInterval(() => { if (this.on) this._tick(); }, 1000);
+  }
+  _tick() {
+    const ctx = this.ctx; if (!ctx) return;
+    const t = ctx.currentTime;
+    const isTock = (Math.floor(t) % 2 === 0);
+    const osc = ctx.createOscillator(); osc.type = 'triangle';
+    osc.frequency.value = isTock ? 1350 : 1020;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(isTock ? 0.055 : 0.04, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+    osc.connect(g); g.connect(this.master);
+    const wetSend = ctx.createGain(); wetSend.gain.value = 0.25; g.connect(wetSend); wetSend.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.08);
+    const click = ctx.createBufferSource(); click.buffer = this.noiseBuf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = isTock ? 3800 : 3100; bp.Q.value = 2.2;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.035, t); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
+    click.connect(bp); bp.connect(cg); cg.connect(this.master);
+    click.start(t); click.stop(t + 0.03);
+  }
+  async toggle() {
+    if (!this.ctx) this._build();
+    this.on = !this.on;
+    const t = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), t);
+    if (this.on) {
+      await this.ctx.resume();
+      this.master.gain.exponentialRampToValueAtTime(0.72, t + 2.4);
+    } else {
+      this.master.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    }
+    return this.on;
+  }
+  pauseForTab(hidden) {
+    if (!this.ctx || !this.on) return;
+    if (hidden) this.ctx.suspend(); else this.ctx.resume();
+  }
+}
+
+/* ============================================================
+   主程序
+   ============================================================ */
+function initApp() {
+  const bootEl = $('#boot');
+  const canvas = $('#stage');
+  const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const params = new URLSearchParams(window.location.search);
+  const hasDebugT = params.has('t');
+  const debugT = hasDebugT ? clamp(parseFloat(params.get('t')) || 0, 0, 55.95) : 0;
+  const debugStill = params.get('still') === '1';
+
+  /* ---------- 渲染器 / 场景 / 相机 ---------- */
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
+  } catch (err) {
+    throw new Error('WEBGL_UNAVAILABLE');
+  }
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setClearColor(0x050506, 1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.96;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  RectAreaLightUniformsLib.init();
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#050506');
+  const STUDY_FOG = new THREE.Color('#0b0907');
+  const CORR_FOG = new THREE.Color('#060910');
+  scene.fog = new THREE.FogExp2(STUDY_FOG.getHex(), 0.0125);
+
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.06, 190);
+  camera.position.set(3.05, 2.08, 8.22);
+  camera.lookAt(-0.85, 2.38, -2.75);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.enabled = false;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.rotateSpeed = 0.52;
+  controls.zoomSpeed = 0.72;
+  controls.panSpeed = 0.62;
+  controls.screenSpacePanning = true;
+  controls.minDistance = 0.85;
+  controls.maxDistance = 26;
+  controls.minPolarAngle = 0.16;
+  controls.maxPolarAngle = 2.02;
+  controls.target.set(-0.45, 2.88, -2.7);
+
+  // 环境反射（柔和室内环境）
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new RoomEnvironment();
+  const envTexture = pmrem.fromScene(envScene, 0.04).texture;
+  scene.environment = envTexture;
+  pmrem.dispose();
+
+  /* ---------- 程序化贴图 ---------- */
+  function canvasTexture(w, h, draw, opts = {}) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    draw(ctx, w, h);
+    const t = new THREE.CanvasTexture(c);
+    if (opts.srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(maxAniso, opts.aniso || 4);
+    if (opts.repeat) {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(opts.repeat[0], opts.repeat[1]);
+    }
+    t.needsUpdate = true;
+    return t;
+  }
+
+  function makeWoodTexture() {
+    return canvasTexture(512, 512, (ctx, w, h) => {
+      const rnd = mulberry32(77);
+      const g = ctx.createLinearGradient(0, 0, w * 0.25, h);
+      g.addColorStop(0, '#4a2e1c'); g.addColorStop(0.42, '#5c3b24'); g.addColorStop(0.75, '#4d301d'); g.addColorStop(1, '#402616');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 18; i++) {
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(26,13,6,.10)' : 'rgba(132,86,48,.08)';
+        ctx.fillRect(0, rnd() * h, w, 4 + rnd() * 28);
+      }
+      for (let i = 0; i < 380; i++) {
+        const y0 = rnd() * h, amp = 2 + rnd() * 7, freq = 0.007 + rnd() * 0.02, ph = rnd() * 6.283;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 12) {
+          const yy = y0 + Math.sin(x * freq + ph) * amp + Math.sin(x * freq * 2.7 + ph * 1.7) * amp * 0.35;
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.lineWidth = 0.5 + rnd() * 1.7;
+        ctx.strokeStyle = rnd() < 0.62 ? `rgba(23,11,5,${0.05 + rnd() * 0.16})` : `rgba(160,106,64,${0.035 + rnd() * 0.1})`;
+        ctx.stroke();
+      }
+      for (let k = 0; k < 3; k++) {
+        const kx = 60 + rnd() * (w - 120), ky = 60 + rnd() * (h - 120);
+        for (let r = 4; r < 34; r += 4.5) {
+          ctx.beginPath(); ctx.ellipse(kx, ky, r * 2.15, r, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(22,10,5,${Math.max(0.02, 0.16 - r * 0.0035)})`; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(18,9,4,.38)'; ctx.beginPath(); ctx.ellipse(kx, ky, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 1700; i++) {
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(18,9,4,.08)' : 'rgba(186,132,82,.05)';
+        ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 10, 1);
+      }
+    });
+  }
+
+  function makeFloorTexture() {
+    return canvasTexture(1024, 1024, (ctx, w, h) => {
+      const rnd = mulberry32(311);
+      const planks = 14, pw = w / planks;
+      for (let p = 0; p < planks; p++) {
+        const x0 = p * pw;
+        const base = 0.82 + rnd() * 0.3;
+        const g = ctx.createLinearGradient(x0, 0, x0 + pw, 0);
+        g.addColorStop(0, `rgba(${Math.round(58 * base)},${Math.round(36 * base)},${Math.round(22 * base)},1)`);
+        g.addColorStop(0.5, `rgba(${Math.round(78 * base)},${Math.round(50 * base)},${Math.round(31 * base)},1)`);
+        g.addColorStop(1, `rgba(${Math.round(55 * base)},${Math.round(34 * base)},${Math.round(20 * base)},1)`);
+        ctx.fillStyle = g; ctx.fillRect(x0, 0, pw + 1, h);
+        // 纵向木纹
+        for (let i = 0; i < 90; i++) {
+          const gx = x0 + rnd() * pw, amp = 2 + rnd() * 5, freq = 0.006 + rnd() * 0.012, ph = rnd() * 6.28;
+          ctx.beginPath();
+          for (let y = 0; y <= h; y += 18) {
+            const xx = gx + Math.sin(y * freq + ph) * amp;
+            if (y === 0) ctx.moveTo(xx, y); else ctx.lineTo(xx, y);
+          }
+          ctx.lineWidth = 0.5 + rnd() * 1.6;
+          ctx.strokeStyle = rnd() < 0.6 ? `rgba(18,9,4,${0.06 + rnd() * 0.12})` : `rgba(150,98,58,${0.04 + rnd() * 0.08})`;
+          ctx.stroke();
+        }
+        // 板缝
+        ctx.fillStyle = 'rgba(10,6,4,.62)'; ctx.fillRect(x0 - 1, 0, 2.2, h);
+        // 横向接头
+        const joints = 1 + Math.floor(rnd() * 2);
+        for (let j = 0; j < joints; j++) {
+          const jy = rnd() * h;
+          ctx.fillStyle = 'rgba(10,6,4,.6)'; ctx.fillRect(x0, jy, pw, 2.2);
+          ctx.fillStyle = 'rgba(170,120,76,.1)'; ctx.fillRect(x0, jy + 2.2, pw, 1);
+        }
+      }
+      // 磨损与灰尘
+      for (let i = 0; i < 2600; i++) {
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(10,7,5,.06)' : 'rgba(190,150,105,.035)';
+        ctx.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 7, 1 + rnd() * 1.5);
+      }
+    }, { repeat: [2.6, 2.4], aniso: 8 });
+  }
+
+  function makeWallTexture() {
+    return canvasTexture(512, 512, (ctx, w, h) => {
+      const rnd = mulberry32(520);
+      ctx.fillStyle = '#19211f'; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 120; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 90;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        const light = rnd() < 0.5;
+        g.addColorStop(0, light ? 'rgba(58,72,66,.07)' : 'rgba(5,8,8,.12)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      for (let i = 0; i < 3600; i++) {
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(190,200,185,.025)' : 'rgba(0,0,0,.07)';
+        ctx.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2);
+      }
+      // 细微水渍竖纹
+      for (let i = 0; i < 16; i++) {
+        const x = rnd() * w;
+        const g = ctx.createLinearGradient(x, 0, x + 10, h);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.06)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(x, 0, 8 + rnd() * 18, h);
+      }
+    }, { repeat: [3.2, 1.8], aniso: 4 });
+  }
+
+  function makeSpineTexture() {
+    // 近白色贴图：乘以每本书的实例颜色后得到带压纹与烫金线的书脊
+    return canvasTexture(96, 320, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, w, 0);
+      g.addColorStop(0, '#cfc5b3'); g.addColorStop(0.16, '#f4eee2'); g.addColorStop(0.55, '#f6f1e6'); g.addColorStop(0.86, '#ddd3c0'); g.addColorStop(1, '#b9ae9b');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      // 书脊上下的竹节/烫金压带
+      const bands = [[18, 8], [250, 8], [264, 3], [52, 3]];
+      bands.forEach(([y, bh]) => {
+        ctx.fillStyle = 'rgba(26,20,14,.45)'; ctx.fillRect(0, y, w, bh);
+        ctx.fillStyle = 'rgba(255,250,238,.28)'; ctx.fillRect(0, y + bh, w, 2);
+      });
+      ctx.fillStyle = 'rgba(28,22,16,.2)'; ctx.fillRect(14, 84, w - 28, 58);
+      ctx.strokeStyle = 'rgba(24,18,12,.34)'; ctx.lineWidth = 2; ctx.strokeRect(14, 84, w - 28, 58);
+      ctx.fillStyle = 'rgba(30,24,18,.22)'; ctx.fillRect(w * 0.5 - 2, 100, 4, 26);
+      ctx.fillStyle = 'rgba(30,24,18,.18)'; ctx.fillRect(26, 190, w - 52, 3); ctx.fillRect(30, 198, w - 60, 2);
+      // 中央菱形纹章
+      ctx.save(); ctx.translate(w / 2, 160); ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = 'rgba(26,20,14,.26)'; ctx.lineWidth = 2.5; ctx.strokeRect(-12, -12, 24, 24); ctx.restore();
+      // 压纹点
+      for (let y = 78; y < 244; y += 9) { ctx.fillStyle = 'rgba(20,14,10,.12)'; ctx.fillRect(6, y, 2, 2); ctx.fillRect(w - 8, y, 2, 2); }
+    }, { aniso: 4 });
+  }
+
+  function makeRugTexture() {
+    return canvasTexture(1024, 640, (ctx, W, H) => {
+      const rnd = mulberry32(88);
+      ctx.fillStyle = '#201312'; ctx.fillRect(0, 0, W, H);
+      // 外框
+      ctx.fillStyle = '#2c1a17'; ctx.fillRect(22, 22, W - 44, H - 44);
+      ctx.strokeStyle = 'rgba(176,134,78,.85)'; ctx.lineWidth = 5; ctx.strokeRect(30, 30, W - 60, H - 60);
+      ctx.strokeStyle = 'rgba(52,92,90,.92)'; ctx.lineWidth = 24; ctx.strokeRect(58, 58, W - 116, H - 116);
+      ctx.strokeStyle = 'rgba(18,12,11,.9)'; ctx.lineWidth = 5; ctx.strokeRect(72, 72, W - 144, H - 144);
+      ctx.strokeStyle = 'rgba(172,130,76,.65)'; ctx.lineWidth = 2; ctx.strokeRect(84, 84, W - 168, H - 168);
+      // 边框连续菱形
+      const drawDiamond = (x, y, rx, ry, fill, stroke, lw = 2) => {
+        ctx.beginPath(); ctx.moveTo(x, y - ry); ctx.lineTo(x + rx, y); ctx.lineTo(x, y + ry); ctx.lineTo(x - rx, y); ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      };
+      for (let x = 110; x < W - 90; x += 62) {
+        drawDiamond(x, 46, 15, 12, '#7c5a35', null);
+        drawDiamond(x, H - 46, 15, 12, '#7c5a35', null);
+        drawDiamond(x, 46, 6, 5, '#d3b784', null);
+        drawDiamond(x, H - 46, 6, 5, '#d3b784', null);
+      }
+      for (let y = 110; y < H - 90; y += 60) {
+        drawDiamond(46, y, 12, 15, '#7c5a35', null);
+        drawDiamond(W - 46, y, 12, 15, '#7c5a35', null);
+        drawDiamond(46, y, 5, 6, '#d3b784', null);
+        drawDiamond(W - 46, y, 5, 6, '#d3b784', null);
+      }
+      // 中央徽章
+      ctx.save(); ctx.translate(W / 2, H / 2);
+      drawDiamond(0, 0, 300, 182, '#261816', 'rgba(166,124,72,.72)', 4);
+      drawDiamond(0, 0, 262, 154, '#1f3d3d', 'rgba(206,168,104,.6)', 3);
+      drawDiamond(0, 0, 212, 122, '#2c1817', 'rgba(162,120,70,.55)', 2);
+      drawDiamond(0, 0, 150, 86, '#1c3839', 'rgba(210,175,116,.62)', 3);
+      drawDiamond(0, 0, 86, 56, '#4a2a22', 'rgba(208,170,106,.8)', 3);
+      // 八芒星
+      for (let k = 0; k < 2; k++) {
+        ctx.save(); ctx.rotate(Math.PI / 4 * k);
+        ctx.strokeStyle = 'rgba(214,180,124,.72)'; ctx.lineWidth = 5; ctx.strokeRect(-62, -62, 124, 124);
+        ctx.strokeStyle = 'rgba(72,116,112,.85)'; ctx.lineWidth = 3; ctx.strokeRect(-44, -44, 88, 88);
+        ctx.restore();
+      }
+      drawDiamond(0, 0, 20, 20, '#c79a5c', null);
+      // 四角扇形纹
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+        ctx.save(); ctx.translate(sx * 330, sy * 196); ctx.scale(sx, sy);
+        for (let r = 26; r <= 88; r += 20) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.strokeStyle = 'rgba(178,138,84,.45)'; ctx.lineWidth = 3; ctx.stroke(); }
+        ctx.restore();
+      });
+      ctx.restore();
+      // 满地小花纹
+      for (let gy = 120; gy < H - 100; gy += 70) {
+        for (let gx = 120; gx < W - 100; gx += 70) {
+          drawDiamond(gx, gy, 5, 7, 'rgba(190,156,102,.26)', null);
+          drawDiamond(gx + 35, gy + 35, 3, 4, 'rgba(94,140,134,.32)', null);
+        }
+      }
+      // 织物噪点
+      for (let i = 0; i < 16000; i++) {
+        const x = rnd() * W, y = rnd() * H;
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.075)' : 'rgba(255,236,204,.035)';
+        ctx.fillRect(x, y, 1 + rnd() * 2.5, 1 + rnd() * 1.4);
+      }
+    }, { aniso: 8 });
+  }
+
+  function makeWindowTexture() {
+    return canvasTexture(384, 640, (ctx, W, H) => {
+      const rnd = mulberry32(2024);
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#fff2cf'); g.addColorStop(0.34, '#ffe1a4'); g.addColorStop(0.68, '#f4bf72'); g.addColorStop(1, '#d48c4a');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const sun = ctx.createRadialGradient(W * 0.42, H * 0.3, 0, W * 0.42, H * 0.3, W * 0.7);
+      sun.addColorStop(0, 'rgba(255,252,235,.95)'); sun.addColorStop(0.35, 'rgba(255,230,170,.45)'); sun.addColorStop(1, 'rgba(255,210,140,0)');
+      ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
+      // 窗外模糊的田野与树影
+      if ('filter' in ctx) ctx.filter = 'blur(10px)';
+      ctx.fillStyle = 'rgba(92,58,28,.5)';
+      ctx.beginPath(); ctx.moveTo(0, H * 0.8); ctx.quadraticCurveTo(W * 0.3, H * 0.7, W * 0.6, H * 0.8); ctx.quadraticCurveTo(W * 0.82, H * 0.86, W, H * 0.78); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 9; i++) {
+        const x = rnd() * W, hh = H * (0.2 + rnd() * 0.28), ww = 16 + rnd() * 34;
+        ctx.fillStyle = `rgba(58,38,22,${0.28 + rnd() * 0.25})`;
+        ctx.beginPath(); ctx.ellipse(x, H * 0.82 - hh * 0.4, ww, hh * 0.5, rnd() * 0.4 - 0.2, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 44; i++) {
+        const x = rnd() * W, y = H * (0.16 + rnd() * 0.6), r = 3 + rnd() * 10;
+        ctx.fillStyle = `rgba(255,245,215,${0.06 + rnd() * 0.12})`;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      if ('filter' in ctx) ctx.filter = 'none';
+      // 玻璃边缘的暗角
+      const v = ctx.createRadialGradient(W / 2, H / 2, W * 0.2, W / 2, H / 2, H * 0.72);
+      v.addColorStop(0, 'rgba(60,30,10,0)'); v.addColorStop(1, 'rgba(50,24,8,.42)');
+      ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    }, { aniso: 4 });
+  }
+
+  function makeDialTexture() {
+    return canvasTexture(512, 512, (ctx, W, H) => {
+      const rnd = mulberry32(1218);
+      const cx = 256, cy = 256;
+      const g = ctx.createRadialGradient(cx - 34, cy - 40, 8, cx, cy, 250);
+      g.addColorStop(0, '#f4ead4'); g.addColorStop(0.52, '#e3d3b4'); g.addColorStop(0.86, '#c7b089'); g.addColorStop(1, '#a4875d');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 252, 0, Math.PI * 2); ctx.fill();
+      // 做旧斑点
+      for (let i = 0; i < 480; i++) {
+        const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 236;
+        ctx.fillStyle = rnd() < 0.55 ? 'rgba(84,58,28,.07)' : 'rgba(255,248,228,.08)';
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.6 + rnd() * 2.2, 0, 6.283); ctx.fill();
+      }
+      // 同心圆
+      const circle = (r, lw, col, alpha = 1) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.strokeStyle = col; ctx.globalAlpha = alpha; ctx.lineWidth = lw; ctx.stroke(); ctx.globalAlpha = 1; };
+      circle(246, 3, '#3b2c1b', 0.65); circle(236, 1.6, '#3b2c1b', 0.55); circle(214, 1.4, '#5c4428', 0.45); circle(168, 1.2, '#5c4428', 0.35);
+      // 分钟刻度
+      for (let i = 0; i < 60; i++) {
+        const a = i / 60 * Math.PI * 2;
+        const major = i % 5 === 0;
+        const r0 = major ? 214 : 224, r1 = 236;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0);
+        ctx.lineTo(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1);
+        ctx.strokeStyle = '#2e2215'; ctx.lineWidth = major ? 4 : 1.6; ctx.stroke();
+      }
+      // 罗马数字
+      const nums = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      ctx.font = '600 34px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2d2114';
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2;
+        const r = 183;
+        ctx.fillText(nums[i], cx + Math.sin(a) * r, cy - Math.cos(a) * r + 2);
+      }
+      // 品牌字样
+      const spaced = (text, x, y, spacing) => {
+        const widths = [...text].map(ch => ctx.measureText(ch).width);
+        const total = widths.reduce((a, b) => a + b, 0) + spacing * (text.length - 1);
+        let px = x - total / 2;
+        [...text].forEach((ch, i) => { ctx.fillText(ch, px + widths[i] / 2, y); px += widths[i] + spacing; });
+      };
+      ctx.fillStyle = '#33261a';
+      ctx.font = '600 19px Georgia, "Times New Roman", serif';
+      spaced('TESSERACT', cx, cy - 66, 3.4);
+      ctx.font = '11px Georgia, "Times New Roman", serif'; ctx.fillStyle = 'rgba(58,42,26,.78)';
+      spaced('FIFTH DIMENSION', cx, cy - 45, 2.6);
+      ctx.font = 'italic 12px Georgia, "Times New Roman", serif';
+      ctx.fillText('automatic', cx, cy + 106);
+      // 6 点位的小秒盘
+      const sx = cx, sy = cy + 80, sr = 44;
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = 'rgba(70,50,28,.08)'; ctx.fill();
+      circle(sr, 1.8, '#3d2d1c', 0.75); circle(sr - 7, 1, '#5a432a', 0.4);
+      for (let i = 0; i < 60; i++) {
+        const a = i / 60 * Math.PI * 2, major = i % 5 === 0;
+        const r0 = major ? sr - 11 : sr - 7, r1 = sr - 2;
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.sin(a) * r0, sy - Math.cos(a) * r0);
+        ctx.lineTo(sx + Math.sin(a) * r1, sy - Math.cos(a) * r1);
+        ctx.strokeStyle = '#332516'; ctx.lineWidth = major ? 2 : 1; ctx.stroke();
+      }
+      ctx.font = '7.5px Georgia, serif'; ctx.fillStyle = 'rgba(50,36,22,.8)'; ctx.fillText('60', sx, sy + 18);
+      ctx.font = '9px Georgia, serif'; ctx.fillText('SECONDS', cx, cy + 148);
+      // 中心金属孔阴影
+      const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 12);
+      cg.addColorStop(0, 'rgba(40,28,14,.5)'); cg.addColorStop(1, 'rgba(40,28,14,0)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 6.283); ctx.fill();
+    }, { aniso: 8 });
+  }
+
+  function makeChartTexture() {
+    return canvasTexture(512, 680, (ctx, W, H) => {
+      const rnd = mulberry32(404);
+      const g = ctx.createRadialGradient(W * 0.45, H * 0.4, 20, W / 2, H / 2, H * 0.75);
+      g.addColorStop(0, '#b89e72'); g.addColorStop(0.6, '#93774f'); g.addColorStop(1, '#5f4930');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 1400; i++) {
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(40,26,12,.08)' : 'rgba(245,226,186,.05)';
+        ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 4, 1 + rnd() * 2);
+      }
+      const cx = W / 2, cy = H * 0.48;
+      ctx.strokeStyle = 'rgba(48,32,16,.55)'; ctx.lineWidth = 2;
+      [60, 112, 166, 222, 276].forEach(r => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); });
+      for (let a = 0; a < 12; a++) {
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.sin(a / 12 * 6.283) * 280, cy + Math.cos(a / 12 * 6.283) * 280);
+        ctx.strokeStyle = 'rgba(48,32,16,.25)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      // 星座连线
+      const stars = [];
+      for (let i = 0; i < 34; i++) stars.push([cx + (rnd() - 0.5) * 400, cy + (rnd() - 0.5) * 380]);
+      for (let k = 0; k < 3; k++) {
+        let prev = stars[Math.floor(rnd() * stars.length)];
+        ctx.beginPath(); ctx.moveTo(prev[0], prev[1]);
+        for (let j = 0; j < 6; j++) { const nx = prev[0] + (rnd() - 0.5) * 150, ny = prev[1] + (rnd() - 0.5) * 150; ctx.lineTo(nx, ny); prev = [nx, ny]; }
+        ctx.strokeStyle = 'rgba(40,26,12,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+      stars.forEach(([x, y], i) => {
+        ctx.fillStyle = 'rgba(35,22,10,.8)'; ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, 6.283); ctx.fill();
+        if (i % 5 === 0) { ctx.strokeStyle = 'rgba(35,22,10,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.283); ctx.stroke(); }
+      });
+      // 椭圆轨道
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.4);
+      ctx.strokeStyle = 'rgba(46,30,14,.55)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(0, 0, 236, 96, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(42,26,12,.85)'; ctx.beginPath(); ctx.arc(172, -48, 7, 0, 6.283); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(40,26,12,.6)'; ctx.lineWidth = 3; ctx.strokeRect(24, 24, W - 48, H - 48);
+      ctx.strokeStyle = 'rgba(40,26,12,.35)'; ctx.lineWidth = 1.2; ctx.strokeRect(34, 34, W - 68, H - 68);
+      ctx.fillStyle = 'rgba(38,24,12,.8)'; ctx.font = '600 20px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText('ORBITAL MECHANICS', cx, 74);
+      ctx.font = 'italic 14px Georgia, serif'; ctx.fillText('Fig. V — The Tesseract Projection', cx, H - 58);
+    }, { aniso: 4 });
+  }
+
+  function makeBeamTexture() {
+    return canvasTexture(256, 512, (ctx, W, H) => {
+      const img = ctx.createImageData(W, H);
+      for (let y = 0; y < H; y++) {
+        const v = y / H;
+        for (let x = 0; x < W; x++) {
+          const u = x / W;
+          const edge = Math.pow(Math.sin(Math.PI * u), 1.25);
+          const stripe = 0.58 + 0.42 * Math.exp(-Math.pow((u - 0.34) / 0.12, 2)) + 0.26 * Math.exp(-Math.pow((u - 0.68) / 0.1, 2));
+          const fade = Math.pow(1 - v, 1.15) * smoothstep(0, 0.05, v) * (1 - 0.18 * v);
+          const a = clamp(edge * stripe * fade, 0, 1);
+          const idx = (y * W + x) * 4;
+          img.data[idx] = 255; img.data[idx + 1] = 250; img.data[idx + 2] = 240; img.data[idx + 3] = Math.round(a * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }, { srgb: false, aniso: 2 });
+  }
+
+  function makeGlowTexture(stops) {
+    return canvasTexture(256, 256, (ctx, W, H) => {
+      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      stops.forEach(([p, c]) => g.addColorStop(p, c));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }, { aniso: 2 });
+  }
+
+  function makeStripTexture() {
+    return canvasTexture(64, 512, (ctx, W, H) => {
+      const img = ctx.createImageData(W, H);
+      for (let y = 0; y < H; y++) {
+        const v = y / H;
+        const mod = 0.72 + 0.28 * Math.sin(v * Math.PI * 6) * Math.sin(v * 21.3 + 1.7);
+        for (let x = 0; x < W; x++) {
+          const u = x / W;
+          const a = Math.pow(Math.sin(Math.PI * u), 1.8) * mod * 0.85;
+          const i = (y * W + x) * 4;
+          img.data[i] = 255; img.data[i + 1] = 247; img.data[i + 2] = 235; img.data[i + 3] = Math.round(clamp(a, 0, 1) * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }, { srgb: false, aniso: 2 });
+  }
+
+  function makePaperTexture() {
+    return canvasTexture(128, 180, (ctx, W, H) => {
+      ctx.fillStyle = '#e6d8bd'; ctx.fillRect(0, 0, W, H);
+      const rnd = mulberry32(7);
+      for (let i = 0; i < 18; i++) {
+        ctx.fillStyle = `rgba(60,42,24,${0.14 + rnd() * 0.14})`;
+        ctx.fillRect(16, 28 + i * 7.2, (W - 32) * (0.45 + rnd() * 0.55), 1.5);
+      }
+      for (let i = 0; i < 200; i++) { ctx.fillStyle = 'rgba(70,50,30,.05)'; ctx.fillRect(rnd() * W, rnd() * H, 1, 1 + rnd() * 4); }
+    }, { aniso: 4 });
+  }
+
+  const woodTex = makeWoodTexture();
+  const floorTex = makeFloorTexture();
+  const wallTex = makeWallTexture();
+  const spineTex = makeSpineTexture();
+  const rugTex = makeRugTexture();
+  const windowTex = makeWindowTexture();
+  const dialTex = makeDialTexture();
+  const chartTex = makeChartTexture();
+  const beamTex = makeBeamTexture();
+  const stripTex = makeStripTexture();
+  const paperTex = makePaperTexture();
+  const glowWarmTex = makeGlowTexture([
+    [0, 'rgba(255,246,224,1)'], [0.16, 'rgba(255,212,154,.78)'], [0.42, 'rgba(255,164,84,.26)'], [0.72, 'rgba(255,148,66,.07)'], [1, 'rgba(255,140,60,0)']
+  ]);
+  const glowCoolTex = makeGlowTexture([
+    [0, 'rgba(236,248,255,1)'], [0.18, 'rgba(150,206,255,.72)'], [0.46, 'rgba(78,140,255,.22)'], [0.74, 'rgba(64,112,240,.06)'], [1, 'rgba(60,110,255,0)']
+  ]);
+
+  /* ---------- 材质与配色 ---------- */
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: woodTex, bumpMap: woodTex, bumpScale: 0.012, roughness: 0.52, metalness: 0.05, envMapIntensity: 0.36
+  });
+  const woodInstMat = woodMat.clone();
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: floorTex, bumpMap: floorTex, bumpScale: 0.02, roughness: 0.5, metalness: 0.06, envMapIntensity: 0.34
+  });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.1, color: '#c9c4b8' });
+  const ceilMat = new THREE.MeshStandardMaterial({ color: '#0d0f0f', roughness: 0.95, metalness: 0.0, envMapIntensity: 0.05 });
+  const rugMat = new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.08 });
+  const bookCoverMat = new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.6, metalness: 0.04, envMapIntensity: 0.3 });
+  const pagesMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#d9caae'), roughness: 0.93, metalness: 0.0, envMapIntensity: 0.12 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#c9a25c'), metalness: 1.0, roughness: 0.24, envMapIntensity: 1.25 });
+  const goldDarkMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#8f6c3a'), metalness: 0.95, roughness: 0.36, envMapIntensity: 1.0 });
+  const leatherMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#3d2116'), roughness: 0.72, metalness: 0.04, envMapIntensity: 0.28 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#b58a4a'), metalness: 0.95, roughness: 0.3, envMapIntensity: 1.1 });
+  const corridorFloorMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#0b0c11'), roughness: 0.22, metalness: 0.58, envMapIntensity: 0.9 });
+  const chartMat = new THREE.MeshStandardMaterial({ map: chartTex, roughness: 0.84, metalness: 0.0, envMapIntensity: 0.14 });
+  const windowMat = new THREE.MeshBasicMaterial({ map: windowTex, color: new THREE.Color().setRGB(2.1, 1.68, 1.15), fog: false });
+  const dialMat = new THREE.MeshStandardMaterial({
+    map: dialTex, roughness: 0.42, metalness: 0.22, envMapIntensity: 0.7,
+    emissive: new THREE.Color('#ffd9a8'), emissiveMap: dialTex, emissiveIntensity: 0.09
+  });
+
+  const BOOK_HEX = ['#5d2428', '#1f2b47', '#223b2f', '#8f602e', '#6f3324', '#2b343c', '#bba98b', '#1d3c44', '#3f2339', '#4d4d2f', '#7e3e26', '#28375d', '#9c7c52', '#4e1f21', '#344a35', '#26292e', '#a87635', '#d2c1a2'];
+  const BOOK_PALETTE = BOOK_HEX.map(c => new THREE.Color(c));
+  const heroCoverMats = BOOK_HEX.map(hex => new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), map: spineTex, roughness: 0.58, metalness: 0.05, envMapIntensity: 0.34 }));
+
+  /* ============================================================
+     通用网格 / 实例化工具
+     ============================================================ */
+  function addPanel(parent, mat, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0, cast = true, receive = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.position.set(x, y, z); m.scale.set(w, h, d); m.rotation.set(rx, ry, rz);
+    m.castShadow = cast; m.receiveShadow = receive;
+    parent.add(m);
+    return m;
+  }
+
+  const _dummy = new THREE.Object3D();
+  function instancedFromList(list, material, cast, receive) {
+    if (!list || !list.length) return null;
+    const mesh = new THREE.InstancedMesh(unitBox, material, list.length);
+    let hasColor = false;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      _dummy.position.set(b.x, b.y, b.z);
+      _dummy.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
+      _dummy.scale.set(b.sx, b.sy, b.sz);
+      _dummy.updateMatrix();
+      mesh.setMatrixAt(i, _dummy.matrix);
+      if (b.color) { mesh.setColorAt(i, b.color); hasColor = true; }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (hasColor && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = !!cast;
+    mesh.receiveShadow = !!receive;
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+
+  function pickBookColor(rnd) {
+    return BOOK_PALETTE[Math.floor(rnd() * BOOK_PALETTE.length)].clone().multiplyScalar(0.8 + rnd() * 0.36);
+  }
+
+  /* ============================================================
+     书柜墙生成器：木框 + 背板 + 逐层书籍（InstancedMesh）
+     局部坐标：x ∈ [0, width]，y ∈ [0, height]，z ∈ [0, depth]（+z 为正面）
+     ============================================================ */
+  function buildBookshelfWall(cfg) {
+    const {
+      width, height, depth, bays, rows, seed = 1,
+      portalBay = -1, portalRows = 0, cast = false, receive = false
+    } = cfg;
+    const rnd = mulberry32(seed);
+    const group = new THREE.Group();
+    const bayW = width / bays, rowH = height / rows;
+    const tUp = 0.07, boardT = 0.055;
+    const portalH = portalRows * rowH;
+    const wood = [], covers = [], pages = [];
+
+    const addW = (x, y, z, sx, sy, sz, tint) => {
+      const v = clamp(tint === undefined ? 0.86 : tint, 0.35, 1.1);
+      wood.push({ x, y, z, sx, sy, sz, color: new THREE.Color().setScalar(v) });
+    };
+    const addPair = (x, y, z, w, h, d, rz, ry, color) => {
+      covers.push({ x, y, z, sx: w, sy: h, sz: d, rz, ry, color });
+      pages.push({ x, y, z: z - d * 0.03, sx: w * 1.02, sy: h * 0.985, sz: d * 0.92, rz, ry: ry * 0.5 });
+    };
+
+    // 背板（逐格，避免大面贴图拉伸；暗门所在列的下方留空）
+    for (let b = 0; b < bays; b++) {
+      const cx = (b + 0.5) * bayW;
+      if (b === portalBay) {
+        const topH = height - portalH;
+        if (topH > 0.02) addW(cx, portalH + topH / 2, 0.03, bayW - 0.005, topH, 0.06, 0.66);
+      } else {
+        addW(cx, height / 2, 0.03, bayW - 0.005, height, 0.06, 0.64 + rnd() * 0.06);
+      }
+    }
+
+    // 竖向隔板
+    for (let i = 0; i <= bays; i++) {
+      const x = clamp(i * bayW, tUp / 2, width - tUp / 2);
+      addW(x, height / 2, 0.06 + (depth - 0.06) / 2, tUp, height, depth - 0.06, 0.87 + rnd() * 0.07);
+    }
+
+    // 层板 + 顶板
+    for (let b = 0; b < bays; b++) {
+      const cx = (b + 0.5) * bayW;
+      for (let r = 0; r < rows; r++) {
+        if (b === portalBay && r < portalRows) continue;
+        addW(cx, r * rowH + boardT / 2, 0.06 + (depth - 0.14) / 2, bayW - tUp + 0.004, boardT, depth - 0.14, 0.88 + rnd() * 0.07);
+      }
+      addW(cx, height - boardT / 2, 0.06 + (depth - 0.14) / 2, bayW - tUp + 0.004, boardT, depth - 0.14, 0.9);
+    }
+
+    // 逐层摆书
+    for (let b = 0; b < bays; b++) {
+      for (let r = 0; r < rows; r++) {
+        if (b === portalBay && r < portalRows) continue;
+        const innerL = b * bayW + tUp * 0.5 + 0.045;
+        const innerR = (b + 1) * bayW - tUp * 0.5 - 0.045;
+        if (innerR - innerL < 0.12) continue;
+        const shelfY = r * rowH + boardT + 0.004;
+        const topLimit = (r === rows - 1) ? (height - boardT - 0.018) : ((r + 1) * rowH - 0.012);
+        const maxH = Math.min(topLimit - shelfY - 0.05, rowH * 0.92);
+        if (maxH < 0.22) continue;
+        let cursor = innerL + rnd() * 0.02;
+
+        while (cursor < innerR - 0.03) {
+          const roll = rnd();
+          // 留白
+          if (roll < 0.065) { cursor += 0.055 + rnd() * 0.14; continue; }
+          // 平放的一摞书
+          if (roll < 0.12 && innerR - cursor > 0.5) {
+            const bw = Math.min(0.52, innerR - cursor - 0.03) * (0.82 + rnd() * 0.16);
+            const bd = (depth - 0.16) * (0.72 + rnd() * 0.12);
+            const n = 2 + Math.floor(rnd() * 3);
+            let sy = shelfY;
+            const cx0 = cursor + 0.02 + bw / 2;
+            for (let k = 0; k < n; k++) {
+              const th = 0.042 + rnd() * 0.038;
+              if (sy + th > topLimit) break;
+              const ww = bw * (0.9 + rnd() * 0.1);
+              const cx2 = cx0 + (rnd() - 0.5) * 0.035;
+              const zC = depth - 0.085 - bd / 2 - (rnd() - 0.5) * 0.022;
+              const col = pickBookColor(rnd);
+              covers.push({ x: cx2, y: sy + th / 2, z: zC, sx: ww, sy: th, sz: bd, rz: 0, ry: (rnd() - 0.5) * 0.045, color: col });
+              pages.push({ x: cx2, y: sy + th / 2, z: zC - bd * 0.03, sx: ww * 1.02, sy: th, sz: bd * 0.92, rz: 0, ry: 0 });
+              sy += th + 0.003;
+            }
+            cursor = cx0 + bw / 2 + 0.016;
+            continue;
+          }
+          // 竖放的书
+          const w = 0.04 + rnd() * 0.064;
+          if (cursor + w > innerR) break;
+          const h = maxH * (0.76 + rnd() * 0.21);
+          const d = (depth - 0.14) * (0.68 + rnd() * 0.24);
+          let lean = 0;
+          if (rnd() < 0.07 && cursor > innerL + 0.22) lean = (rnd() < 0.5 ? -1 : 1) * (0.045 + rnd() * 0.06);
+          const yC = shelfY + (h / 2) * Math.cos(lean) + (w / 2) * Math.abs(Math.sin(lean));
+          const xC = cursor + w / 2 + (w / 2) * Math.abs(Math.sin(lean));
+          const zC = depth - 0.085 - d / 2 - rnd() * 0.022;
+          const col = pickBookColor(rnd);
+          addPair(xC, yC, zC, w, h, d, lean, (rnd() - 0.5) * 0.03, col);
+          cursor += w + 0.003 + rnd() * 0.008;
+        }
+      }
+    }
+
+    const wm = instancedFromList(wood, woodInstMat, cast, receive);
+    const cm = instancedFromList(covers, bookCoverMat, cast, receive);
+    const pm = instancedFromList(pages, pagesMat, cast, receive);
+    if (wm) group.add(wm);
+    if (cm) group.add(cm);
+    if (pm) group.add(pm);
+    group.userData.counts = { wood: wood.length, covers: covers.length };
+    return group;
+  }
+
+  function makeHeroBook(w, h, d, colorIdx) {
+    const g = new THREE.Group();
+    const idx = ((colorIdx % heroCoverMats.length) + heroCoverMats.length) % heroCoverMats.length;
+    const cover = new THREE.Mesh(unitBox, heroCoverMats[idx]);
+    cover.scale.set(w, h, d); cover.castShadow = true; cover.receiveShadow = true;
+    const pg = new THREE.Mesh(unitBox, pagesMat);
+    pg.scale.set(w * 1.02, h * 0.985, d * 0.92); pg.position.z = -d * 0.03; pg.castShadow = false; pg.receiveShadow = true;
+    g.add(cover, pg);
+    g.userData = { w, h, d, cover, pages: pg };
+    return g;
+  }
+
+  /* ============================================================
+     书房：书柜黑墙 + 暗门
+     ============================================================ */
+  const STUDY = { W: 11.6, H: 5.65, D: 0.74, bays: 9, rows: 7, portalBay: 4, portalRows: 6, baseY: 0.22, zBack: -3.30 };
+  const bayW = STUDY.W / STUDY.bays, rowH = STUDY.H / STUDY.rows;
+  const portalCX = STUDY.W / 2, portalH = STUDY.portalRows * rowH, doorW = bayW / 2;
+
+  const studyWall = buildBookshelfWall({
+    width: STUDY.W, height: STUDY.H, depth: STUDY.D, bays: STUDY.bays, rows: STUDY.rows,
+    seed: 1107, portalBay: STUDY.portalBay, portalRows: STUDY.portalRows, cast: true, receive: true
+  });
+  studyWall.position.set(-STUDY.W / 2, STUDY.baseY, STUDY.zBack);
+  scene.add(studyWall);
+
+  const woodTrimMat = woodMat.clone();
+  woodTrimMat.color.setRGB(1.18, 1.08, 0.96);
+
+  // 顶冠线脚
+  addPanel(studyWall, woodTrimMat, STUDY.W + 0.46, 0.24, STUDY.D + 0.22, STUDY.W / 2, STUDY.H + 0.10, STUDY.D / 2 + 0.01);
+  addPanel(studyWall, woodTrimMat, STUDY.W + 0.72, 0.075, STUDY.D + 0.36, STUDY.W / 2, STUDY.H + 0.255, STUDY.D / 2 + 0.03);
+  addPanel(studyWall, woodMat, STUDY.W + 0.26, 0.05, 0.055, STUDY.W / 2, STUDY.H + 0.012, STUDY.D + 0.085);
+  // 踢脚与底座
+  addPanel(studyWall, woodMat, STUDY.W + 0.24, 0.26, STUDY.D + 0.08, STUDY.W / 2, -0.13, STUDY.D / 2 + 0.02);
+  addPanel(studyWall, woodTrimMat, STUDY.W + 0.3, 0.055, 0.095, STUDY.W / 2, -0.012, STUDY.D + 0.05);
+  // 两侧壁柱
+  [-0.095, STUDY.W + 0.095].forEach((x) => {
+    addPanel(studyWall, woodTrimMat, 0.25, STUDY.H + 0.2, STUDY.D + 0.1, x, STUDY.H / 2, STUDY.D / 2 + 0.02);
+    addPanel(studyWall, woodMat, 0.07, STUDY.H + 0.04, 0.05, x, STUDY.H / 2, STUDY.D + 0.085);
+    addPanel(studyWall, woodTrimMat, 0.31, 0.12, STUDY.D + 0.15, x, STUDY.H + 0.04, STUDY.D / 2 + 0.02);
+    addPanel(studyWall, woodTrimMat, 0.31, 0.15, STUDY.D + 0.15, x, 0.09, STUDY.D / 2 + 0.02);
+  });
+  // 顶冠下的黄铜嵌线
+  const brassInlayMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#a37a42'), metalness: 0.9, roughness: 0.32, envMapIntensity: 1.0 });
+  addPanel(studyWall, brassInlayMat, STUDY.W - 1.1, 0.016, 0.024, STUDY.W / 2, STUDY.H + 0.105, STUDY.D + 0.125, 0, 0, 0, false, false);
+
+  // 暗门门框
+  const jambX = bayW / 2 - 0.035;
+  addPanel(studyWall, woodTrimMat, 0.088, portalH + 0.05, 0.09, portalCX - jambX, portalH / 2, STUDY.D + 0.025);
+  addPanel(studyWall, woodTrimMat, 0.088, portalH + 0.05, 0.09, portalCX + jambX, portalH / 2, STUDY.D + 0.025);
+  addPanel(studyWall, woodTrimMat, bayW + 0.02, 0.086, 0.095, portalCX, portalH + 0.022, STUDY.D + 0.025);
+
+  // 两扇伪装成书格的暗门
+  const DOOR_DEPTH = 0.54;
+  const doorZ0 = STUDY.D - DOOR_DEPTH + 0.012;
+  const doorLX0 = portalCX - doorW, doorRX0 = portalCX;
+  const doorL = buildBookshelfWall({ width: doorW, height: portalH, depth: DOOR_DEPTH, bays: 1, rows: STUDY.portalRows, seed: 311, cast: true, receive: true });
+  const doorR = buildBookshelfWall({ width: doorW, height: portalH, depth: DOOR_DEPTH, bays: 1, rows: STUDY.portalRows, seed: 412, cast: true, receive: true });
+  doorL.position.set(doorLX0, 0, doorZ0);
+  doorR.position.set(doorRX0, 0, doorZ0);
+  studyWall.add(doorL, doorR);
+
+  /* ============================================================
+     五维书廊：左 / 右 / 顶 三面书墙
+     ============================================================ */
+  const CORR = { L: 66, H: 5.28, D: 0.5, bays: 30, rows: 6, xWall: 3.0, topY: 5.32, floorY: 0.04, zStart: -3.2, zEnd: -69.2 };
+  const corrBase = { width: CORR.L, height: CORR.H, depth: CORR.D, bays: CORR.bays, rows: CORR.rows, cast: false, receive: false };
+  const corrLeft = buildBookshelfWall({ ...corrBase, seed: 5101 });
+  corrLeft.position.set(-CORR.xWall, CORR.floorY, CORR.zStart);
+  corrLeft.rotation.y = Math.PI / 2;
+  const corrRight = buildBookshelfWall({ ...corrBase, seed: 6101 });
+  corrRight.position.set(CORR.xWall, CORR.floorY, CORR.zEnd);
+  corrRight.rotation.y = -Math.PI / 2;
+  const corrCeil = buildBookshelfWall({ ...corrBase, seed: 7101 });
+  corrCeil.matrixAutoUpdate = false;
+  corrCeil.matrix.makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0));
+  corrCeil.matrix.setPosition(-CORR.H / 2, CORR.topY, CORR.zStart);
+  corrCeil.matrixWorldNeedsUpdate = true;
+  scene.add(corrLeft, corrRight, corrCeil);
+
+  // 入口封板（从书廊回望时的门洞背板）
+  const bulkZ = -3.265;
+  addPanel(scene, woodMat, 2.52, 5.42, 0.1, -1.86, 2.71, bulkZ);
+  addPanel(scene, woodMat, 2.52, 5.42, 0.1, 1.86, 2.71, bulkZ);
+  addPanel(scene, woodMat, 1.22, 0.24, 0.1, 0, 0.12, bulkZ);
+  addPanel(scene, woodMat, 1.22, 0.62, 0.1, 0, 5.11, bulkZ);
+  const portalEdgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.75, 1.12, 0.54), fog: false });
+  addPanel(scene, portalEdgeMat, 0.026, 4.32, 0.012, -0.615, 2.52, bulkZ - 0.058, 0, 0, 0, false, false);
+  addPanel(scene, portalEdgeMat, 0.026, 4.32, 0.012, 0.615, 2.52, bulkZ - 0.058, 0, 0, 0, false, false);
+  addPanel(scene, portalEdgeMat, 1.256, 0.026, 0.012, 0, 4.68, bulkZ - 0.058, 0, 0, 0, false, false);
+
+  // 书廊地面
+  const corrFloor = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 66.2), corridorFloorMat);
+  corrFloor.rotation.x = -Math.PI / 2;
+  corrFloor.position.set(0, CORR.floorY, -36.2);
+  scene.add(corrFloor);
+
+  // 两侧发光灯带
+  const stripWarmMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.85, 1.05, 0.46), fog: false });
+  const stripCoolMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.42, 1.0, 1.85), fog: false });
+  addPanel(scene, stripWarmMat, 0.028, 0.02, 64.6, -2.38, CORR.floorY + 0.03, -36.0, 0, 0, 0, false, false);
+  addPanel(scene, stripCoolMat, 0.028, 0.02, 64.6, 2.38, CORR.floorY + 0.03, -36.0, 0, 0, 0, false, false);
+
+  // 地面上的柔光反射（假反射）
+  const stripTexLong = stripTex.clone();
+  stripTexLong.wrapS = stripTexLong.wrapT = THREE.RepeatWrapping;
+  stripTexLong.repeat.set(1, 9);
+  stripTexLong.needsUpdate = true;
+  function addFloorGlow(x, z, len, width, rgb, opacity) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: stripTexLong, color: new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2]),
+      transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, len), mat);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, CORR.floorY + 0.008, z); m.renderOrder = 2;
+    scene.add(m); return m;
+  }
+  addFloorGlow(-2.03, -35.9, 64.4, 1.0, [0.95, 0.58, 0.28], 0.13);
+  addFloorGlow(2.03, -35.9, 64.4, 1.0, [0.28, 0.58, 0.95], 0.115);
+  // 地面横向光缝
+  const seamZs = [-10.5, -21.5, -33.5, -46.0, -58.0];
+  seamZs.forEach((z, i) => {
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(i % 2 ? 0.3 : 0.72, i % 2 ? 0.6 : 0.48, i % 2 ? 1.0 : 0.3), fog: false });
+    addPanel(scene, mat, 4.72, 0.012, 0.022, 0, CORR.floorY + 0.012, z, 0, 0, 0, false, false);
+  });
+
+  /* ============================================================
+     书房硬装：地板、墙、窗、挂画、地毯、梁
+     ============================================================ */
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 13.8), floorMat);
+  floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.set(0, 0, 1.85); floorMesh.receiveShadow = true;
+  scene.add(floorMesh);
+
+  const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 6.8), wallMat);
+  leftWall.position.set(-7.15, 3.4, 1.85); leftWall.rotation.y = Math.PI / 2; leftWall.receiveShadow = true;
+  const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 6.8), wallMat);
+  rightWall.position.set(7.15, 3.4, 1.85); rightWall.rotation.y = -Math.PI / 2; rightWall.receiveShadow = true;
+  const ceilMesh = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 13.8), ceilMat);
+  ceilMesh.rotation.x = Math.PI / 2; ceilMesh.position.set(0, 6.72, 1.85);
+  const backWallL = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 6.8), wallMat);
+  backWallL.position.set(-5.1, 3.4, -3.53);
+  const backWallR = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 6.8), wallMat);
+  backWallR.position.set(5.1, 3.4, -3.53);
+  const backHeader = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 0.66), wallMat);
+  backHeader.position.set(0, 6.4, -3.53);
+  scene.add(leftWall, rightWall, ceilMesh, backWallL, backWallR, backHeader);
+
+  // 顶梁
+  [0.1, 2.55, 5.0, 7.35].forEach((z) => addPanel(scene, woodMat, 14.3, 0.26, 0.28, 0, 6.58, z, 0, 0, 0, false, false));
+
+  // 侧墙踢脚与腰线
+  [-7.07, 7.07].forEach((x) => {
+    addPanel(scene, woodMat, 0.1, 0.32, 13.6, x, 0.16, 1.85, 0, 0, 0, false, true);
+    addPanel(scene, woodTrimMat, 0.055, 0.085, 13.6, x - Math.sign(x) * 0.02, 1.17, 1.85, 0, 0, 0, false, true);
+  });
+
+  // 左墙大窗
+  const winGroup = new THREE.Group();
+  winGroup.position.set(-7.07, 3.28, 1.35); winGroup.rotation.y = Math.PI / 2;
+  scene.add(winGroup);
+  const winPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.95, 4.5), windowMat);
+  winPlane.position.z = 0.025; winGroup.add(winPlane);
+  addPanel(winGroup, woodMat, 0.15, 4.8, 0.18, -1.53, 0, 0.09, 0, 0, 0, false, false);
+  addPanel(winGroup, woodMat, 0.15, 4.8, 0.18, 1.53, 0, 0.09, 0, 0, 0, false, false);
+  addPanel(winGroup, woodMat, 3.21, 0.15, 0.18, 0, 2.33, 0.09, 0, 0, 0, false, false);
+  addPanel(winGroup, woodMat, 3.21, 0.15, 0.18, 0, -2.33, 0.09, 0, 0, 0, false, false);
+  addPanel(winGroup, woodTrimMat, 3.4, 0.11, 0.38, 0, -2.42, 0.17, 0, 0, 0, false, true);
+  addPanel(winGroup, woodMat, 0.055, 4.5, 0.08, 0, 0, 0.087, 0, 0, 0, false, false);
+  [-1.12, 0, 1.12].forEach((y) => addPanel(winGroup, woodMat, 2.95, 0.055, 0.08, 0, y, 0.087, 0, 0, 0, false, false));
+
+  // 右墙星图挂画
+  const chartGroup = new THREE.Group();
+  chartGroup.position.set(7.08, 3.38, 0.55); chartGroup.rotation.y = -Math.PI / 2;
+  scene.add(chartGroup);
+  const chartPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 1.94), chartMat);
+  chartPlane.position.z = 0.02; chartGroup.add(chartPlane);
+  addPanel(chartGroup, woodTrimMat, 1.64, 0.075, 0.075, 0, 1.01, 0.04);
+  addPanel(chartGroup, woodTrimMat, 1.64, 0.075, 0.075, 0, -1.01, 0.04);
+  addPanel(chartGroup, woodTrimMat, 0.075, 2.1, 0.075, -0.785, 0, 0.04);
+  addPanel(chartGroup, woodTrimMat, 0.075, 2.1, 0.075, 0.785, 0, 0.04);
+  const pictureBar = new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(2.2, 1.5, 0.75), fog: false }));
+  pictureBar.position.set(0, 1.13, 0.14); pictureBar.scale.set(0.62, 0.03, 0.07); chartGroup.add(pictureBar);
+
+  // 地毯
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 3.95), rugMat);
+  rug.rotation.x = -Math.PI / 2; rug.position.set(0.1, 0.018, 2.86); rug.receiveShadow = true;
+  scene.add(rug);
+
+  // 斜靠的滑轮梯
+  const ladder = new THREE.Group();
+  ladder.position.set(3.58, 0, -1.56); ladder.rotation.x = -0.172;
+  scene.add(ladder);
+  const ladderMat = woodMat.clone();
+  ladderMat.color.setRGB(1.14, 1.04, 0.92);
+  [-0.3, 0.3].forEach((lx) => {
+    addPanel(ladder, ladderMat, 0.058, 5.12, 0.078, lx, 2.56, 0);
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.056, 18), goldDarkMat);
+    wheel.rotation.z = Math.PI / 2; wheel.position.set(lx, 0.072, 0.045); wheel.castShadow = true; ladder.add(wheel);
+  });
+  for (let k = 0; k < 11; k++) addPanel(ladder, ladderMat, 0.6, 0.042, 0.068, 0, 0.36 + k * 0.44, 0);
+
+  // 边桌 + 铜灯 + 书
+  const table = new THREE.Group();
+  table.position.set(2.82, 0, 2.74);
+  scene.add(table);
+  const tableMat = woodMat.clone();
+  tableMat.color.setRGB(1.12, 1.03, 0.92);
+  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.058, 48), tableMat);
+  tableTop.position.y = 0.79; tableTop.castShadow = true; tableTop.receiveShadow = true; table.add(tableTop);
+  const tableApron = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.51, 0.09, 40), tableMat);
+  tableApron.position.y = 0.715; tableApron.castShadow = true; table.add(tableApron);
+  const tableColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.64, 24), tableMat);
+  tableColumn.position.y = 0.37; tableColumn.castShadow = true; table.add(tableColumn);
+  const tableHub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.1, 24), woodTrimMat);
+  tableHub.position.y = 0.085; tableHub.castShadow = true; table.add(tableHub);
+  for (let k = 0; k < 3; k++) {
+    const legGroup = new THREE.Group();
+    legGroup.rotation.y = k * Math.PI * 2 / 3 + 0.42;
+    table.add(legGroup);
+    addPanel(legGroup, tableMat, 0.06, 0.062, 0.5, 0, 0.062, 0.25);
+  }
+  // 桌面上的书
+  const tableBooks = [
+    { x: -0.22, z: -0.1, w: 0.47, th: 0.07, d: 0.34, ry: -0.34, col: 3 },
+    { x: -0.205, z: -0.085, w: 0.45, th: 0.064, d: 0.33, ry: -0.12, col: 0 },
+    { x: -0.235, z: -0.105, w: 0.4, th: 0.056, d: 0.3, ry: -0.5, col: 6 }
+  ];
+  let stackY = 0.819;
+  tableBooks.forEach((b) => {
+    const bk = makeHeroBook(b.w, b.th, b.d, b.col);
+    bk.position.set(b.x, stackY + b.th / 2, b.z); bk.rotation.y = b.ry;
+    table.add(bk); stackY += b.th + 0.004;
+  });
+  // 铜灯
+  const lampGroup = new THREE.Group();
+  lampGroup.position.set(0.23, 0.82, 0.1);
+  table.add(lampGroup);
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.14, 0.055, 28), goldDarkMat);
+  lampBase.position.y = 0.027; lampBase.castShadow = true; lampGroup.add(lampBase);
+  const lampCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.045, 20), brassMat);
+  lampCollar.position.y = 0.078; lampGroup.add(lampCollar);
+  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.22, 16), brassMat);
+  lampStem.position.y = 0.2; lampStem.castShadow = true; lampGroup.add(lampStem);
+  const lampGlassMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.85, 1.12, 0.56), fog: false });
+  const lampGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.162, 28, 20), lampGlassMat);
+  lampGlobe.position.y = 0.4; lampGroup.add(lampGlobe);
+  const lampCap = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.085, 20), goldDarkMat);
+  lampCap.position.y = 0.585; lampGroup.add(lampCap);
+  const lampFinial = new THREE.Mesh(new THREE.SphereGeometry(0.026, 14, 10), goldMat);
+  lampFinial.position.y = 0.64; lampGroup.add(lampFinial);
+  const lampLight = new THREE.PointLight('#ffb163', 6.0, 6.8, 2);
+  lampLight.position.set(0.23, 0.4, 0.1); table.add(lampLight);
+  const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowWarmTex, color: new THREE.Color().setRGB(1.0, 0.78, 0.5), transparent: true, opacity: 0.4,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  }));
+  lampGlow.scale.set(1.7, 1.7, 1); lampGlow.position.set(0.23, 0.4, 0.02); lampGlow.renderOrder = 3; table.add(lampGlow);
+
+  // 地毯边散落的书堆
+  const floorStack = new THREE.Group();
+  floorStack.position.set(1.62, 0.02, 2.22);
+  scene.add(floorStack);
+  const floorBooks = [
+    { w: 0.5, th: 0.085, d: 0.36, ry: 0.25, col: 1 },
+    { w: 0.47, th: 0.075, d: 0.34, ry: -0.12, col: 10 },
+    { w: 0.45, th: 0.07, d: 0.33, ry: 0.42, col: 8 },
+    { w: 0.4, th: 0.06, d: 0.3, ry: 0.08, col: 6 }
+  ];
+  let fY = 0.004;
+  floorBooks.forEach((b) => {
+    const bk = makeHeroBook(b.w, b.th, b.d, b.col);
+    bk.position.set((Math.random() - 0.5) * 0.025, fY + b.th / 2, (Math.random() - 0.5) * 0.025); bk.rotation.y = b.ry;
+    floorStack.add(bk); fY += b.th + 0.006;
+  });
+
+  /* ============================================================
+     灯光
+     ============================================================ */
+  const hemi = new THREE.HemisphereLight('#ffdcb2', '#0b1218', 0.24);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight('#ffbe76', 2.55);
+  sun.position.set(-8.4, 7.2, 4.6);
+  sun.target.position.set(2.0, 1.2, -2.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+  sun.shadow.camera.left = -10; sun.shadow.camera.right = 10;
+  sun.shadow.camera.top = 10; sun.shadow.camera.bottom = -9;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 32;
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+
+  const windowLight = new THREE.RectAreaLight('#ffd3a2', 3.1, 2.8, 4.3);
+  windowLight.position.set(-6.9, 3.28, 1.35);
+  windowLight.lookAt(0.6, 2.0, 1.9);
+  scene.add(windowLight);
+
+  const shelfL = new THREE.PointLight('#ffb26b', 6.0, 6.5, 2);
+  shelfL.position.set(-3.1, 5.25, -1.55); scene.add(shelfL);
+  const shelfR = new THREE.PointLight('#ffb26b', 6.0, 6.5, 2);
+  shelfR.position.set(3.1, 5.25, -1.55); scene.add(shelfR);
+
+  const portalLight = new THREE.PointLight('#86c5ff', 0, 18, 2);
+  portalLight.position.set(0, 2.55, -4.8); scene.add(portalLight);
+
+  const corrLights = [
+    { z: -9.0, x: 0.5, y: 4.0, color: '#ffb266', int: 7.2, dist: 16 },
+    { z: -20.5, x: -0.6, y: 3.9, color: '#8bc9ff', int: 5.8, dist: 16 },
+    { z: -33.0, x: 0.4, y: 4.0, color: '#ffb266', int: 6.8, dist: 17 },
+    { z: -47.5, x: -0.3, y: 3.9, color: '#8bc9ff', int: 7.2, dist: 19 },
+    { z: -63.0, x: 0.0, y: 2.5, color: '#9fd4ff', int: 14, dist: 24 }
+  ];
+  corrLights.forEach((l) => {
+    const pl = new THREE.PointLight(l.color, l.int, l.dist, 2);
+    pl.position.set(l.x, l.y, l.z); scene.add(pl);
+  });
+
+  /* ============================================================
+     光柱（体积光模拟）
+     ============================================================ */
+  function createBeamMesh(src, tgt, topW, botW, rgb, opacity, viewPoint, spin = 0) {
+    const S = new THREE.Vector3(src[0], src[1], src[2]);
+    const E = new THREE.Vector3(tgt[0], tgt[1], tgt[2]);
+    const dir = E.clone().sub(S).normalize();
+    const mid = S.clone().add(E).multiplyScalar(0.5);
+    const view = new THREE.Vector3(viewPoint[0], viewPoint[1], viewPoint[2]).sub(mid).normalize();
+    const side = new THREE.Vector3().crossVectors(dir, view);
+    if (side.lengthSq() < 1e-4) side.set(1, 0, 0); else side.normalize();
+    if (spin) side.applyAxisAngle(dir, spin);
+    const sL = S.clone().addScaledVector(side, -topW / 2), sR = S.clone().addScaledVector(side, topW / 2);
+    const eL = E.clone().addScaledVector(side, -botW / 2), eR = E.clone().addScaledVector(side, botW / 2);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([
+      sL.x, sL.y, sL.z, sR.x, sR.y, sR.z, eR.x, eR.y, eR.z, eL.x, eL.y, eL.z
+    ], 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    const mat = new THREE.MeshBasicMaterial({
+      map: beamTex, color: new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2]), transparent: true, opacity,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 2; mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  }
+  const studyView = [2.2, 1.8, 6.6];
+  // 主光束 + 交叉面，让它在转动视角时仍有体积感
+  createBeamMesh([-6.85, 4.78, 1.0], [0.5, 0.04, 2.35], 0.95, 4.6, [1.38, 0.96, 0.52], 0.105, studyView, 0);
+  createBeamMesh([-6.85, 4.78, 1.0], [0.5, 0.04, 2.35], 0.95, 4.6, [1.2, 0.82, 0.44], 0.058, studyView, 0.65);
+  createBeamMesh([-6.85, 4.25, 1.9], [-1.7, 0.04, 3.1], 0.6, 2.9, [1.15, 0.78, 0.42], 0.06, studyView, 0);
+  createBeamMesh([-6.85, 4.25, 1.9], [-1.7, 0.04, 3.1], 0.6, 2.9, [1.05, 0.72, 0.38], 0.035, studyView, 0.7);
+  createBeamMesh([-6.85, 3.95, 0.35], [-0.4, 0.55, -2.45], 0.55, 2.6, [1.05, 0.72, 0.38], 0.05, studyView, 0);
+  createBeamMesh([-6.85, 4.85, 2.6], [2.6, 0.04, 2.2], 0.5, 2.4, [1.0, 0.68, 0.36], 0.04, studyView, 0);
+
+  // 书廊里的冷暖光柱
+  createBeamMesh([1.55, 4.8, -10.4], [-1.75, 0.05, -11.7], 0.4, 2.3, [1.25, 0.8, 0.4], 0.09, [0, 2.4, -4.5], 0);
+  createBeamMesh([-1.55, 4.8, -17.3], [1.6, 0.05, -18.6], 0.4, 2.2, [0.34, 0.68, 1.3], 0.065, [0, 2.4, -11], 0);
+  createBeamMesh([1.55, 4.8, -26.8], [-1.7, 0.05, -28.0], 0.38, 2.2, [1.2, 0.76, 0.38], 0.078, [0, 2.4, -19], 0);
+  createBeamMesh([-1.55, 4.8, -39.5], [1.6, 0.05, -40.8], 0.38, 2.3, [0.32, 0.66, 1.25], 0.066, [0, 2.4, -30], 0);
+  createBeamMesh([1.5, 4.8, -53.0], [-1.5, 0.05, -54.0], 0.36, 2.2, [1.12, 0.7, 0.36], 0.06, [0, 2.4, -44], 0);
+
+  // 窗边与灯下的柔光晕
+  const winGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowWarmTex, color: new THREE.Color().setRGB(1.0, 0.84, 0.62), transparent: true, opacity: 0.34,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  }));
+  winGlow.position.set(-6.8, 3.3, 1.35); winGlow.scale.set(4.8, 5.6, 1); winGlow.renderOrder = 3; scene.add(winGlow);
+
+  /* ============================================================
+     尘埃粒子
+     ============================================================ */
+  function makeParticleField(opts) {
+    const { count, xr, yr, zr, colors, sizeMin, sizeMax, speedMin, speedMax, drift, opacity, seed } = opts;
+    const rnd = mulberry32(seed);
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const aSize = new Float32Array(count), aPhase = new Float32Array(count), aSpeed = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = lerp(xr[0], xr[1], rnd());
+      pos[i * 3 + 1] = lerp(yr[0], yr[1], rnd());
+      pos[i * 3 + 2] = lerp(zr[0], zr[1], rnd());
+      const c = new THREE.Color(colors[Math.floor(rnd() * colors.length)]).multiplyScalar(0.75 + rnd() * 0.75);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      aSize[i] = lerp(sizeMin, sizeMax, Math.pow(rnd(), 1.4));
+      aPhase[i] = rnd() * Math.PI * 2;
+      aSpeed[i] = lerp(speedMin, speedMax, rnd());
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(aSize, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(aPhase, 1));
+    geo.setAttribute('aSpeed', new THREE.BufferAttribute(aSpeed, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uPixelRatio: { value: renderer.getPixelRatio() },
+        uOpacity: { value: opacity }, uDrift: { value: drift }
+      },
+      vertexShader: `
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uDrift;
+        attribute float aSize;
+        attribute float aPhase;
+        attribute float aSpeed;
+        attribute vec3 aColor;
+        varying vec3 vColor;
+        varying float vTw;
+        void main() {
+          vec3 p = position;
+          float t = uTime;
+          p.x += sin(t * 0.11 * aSpeed + aPhase) * uDrift;
+          p.y += sin(t * 0.09 * aSpeed + aPhase * 1.7) * uDrift * 0.8 + sin(t * 0.027 + aPhase * 0.7) * uDrift * 0.5;
+          p.z += cos(t * 0.08 * aSpeed + aPhase * 0.6) * uDrift;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(aSize * (27.0 / max(0.8, -mv.z)), 1.0, 46.0) * uPixelRatio;
+          vColor = aColor;
+          vTw = 0.42 + 0.58 * (0.5 + 0.5 * sin(t * 1.25 * aSpeed + aPhase * 9.0));
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        varying vec3 vColor;
+        varying float vTw;
+        void main() {
+          vec2 q = gl_PointCoord - 0.5;
+          float d = length(q);
+          if (d > 0.5) discard;
+          float halo = smoothstep(0.5, 0.02, d);
+          float core = smoothstep(0.16, 0.0, d);
+          float a = (halo * halo * 0.55 + core * 0.9) * vTw * uOpacity;
+          gl_FragColor = vec4(vColor * (1.0 + core * 1.7), a);
+        }
+      `,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false; pts.renderOrder = 4;
+    return pts;
+  }
+  const dustStudy = makeParticleField({
+    count: isMobile ? 360 : 640, xr: [-6.5, 3.4], yr: [0.35, 6.05], zr: [-2.35, 6.0],
+    colors: ['#ffd9a6', '#ffc37a', '#fff0d2', '#ffb56a'], sizeMin: 0.8, sizeMax: 2.5,
+    speedMin: 0.6, speedMax: 1.6, drift: 0.3, opacity: 0.82, seed: 901
+  });
+  scene.add(dustStudy);
+  const dustCorr = makeParticleField({
+    count: isMobile ? 460 : 820, xr: [-2.35, 2.35], yr: [0.3, 4.65], zr: [-66, -4],
+    colors: ['#ffd39a', '#ffbd78', '#bfe2ff', '#8fc4ff', '#fff2dc'], sizeMin: 0.9, sizeMax: 2.8,
+    speedMin: 0.5, speedMax: 1.5, drift: 0.36, opacity: 0.95, seed: 902
+  });
+  scene.add(dustCorr);
+  // 怀表周围的光尘
+  const watchDust = makeParticleField({
+    count: isMobile ? 30 : 56, xr: [-1.1, 1.1], yr: [-0.95, 0.95], zr: [-0.95, 0.95],
+    colors: ['#ffe0b0', '#ffcf8f', '#d8ecff'], sizeMin: 0.7, sizeMax: 1.8,
+    speedMin: 0.8, speedMax: 1.5, drift: 0.22, opacity: 0.85, seed: 903
+  });
+  watchDust.position.copy(new THREE.Vector3(0.92, 2.56, -18.8));
+  scene.add(watchDust);
+
+  /* ============================================================
+     悬浮怀表
+     ============================================================ */
+  const watchHost = new THREE.Group();
+  watchHost.position.set(0.92, 2.56, -18.8);
+  scene.add(watchHost);
+  const watchGroup = new THREE.Group();
+  watchHost.add(watchGroup);
+
+  const watchCase = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.11, 64), goldMat);
+  watchCase.rotation.x = Math.PI / 2; watchGroup.add(watchCase);
+  const watchBezel = new THREE.Mesh(new THREE.TorusGeometry(0.338, 0.026, 16, 96), goldMat);
+  watchBezel.position.z = 0.063; watchGroup.add(watchBezel);
+  const watchInnerBezel = new THREE.Mesh(new THREE.TorusGeometry(0.306, 0.012, 12, 96), goldDarkMat);
+  watchInnerBezel.position.z = 0.072; watchGroup.add(watchInnerBezel);
+  const watchDial = new THREE.Mesh(new THREE.CircleGeometry(0.303, 96), dialMat);
+  watchDial.position.z = 0.062; watchGroup.add(watchDial);
+  // 12 个立体时标
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    const major = i % 3 === 0;
+    const m = new THREE.Mesh(unitBox, major ? goldMat : goldDarkMat);
+    m.scale.set(major ? 0.022 : 0.013, major ? 0.05 : 0.033, 0.015);
+    m.position.set(Math.sin(a) * 0.252, Math.cos(a) * 0.252, 0.074);
+    m.rotation.z = -a; watchGroup.add(m);
+  }
+  // 表冠与表耳
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.06, 20), goldMat);
+  crown.rotation.z = Math.PI / 2; crown.position.set(0.365, 0, 0); watchGroup.add(crown);
+  const crownCap = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 12), goldMat);
+  crownCap.position.set(0.398, 0, 0); watchGroup.add(crownCap);
+  [[-0.175, 0.355], [0.175, 0.355], [-0.175, -0.355], [0.175, -0.355]].forEach(([x, y]) => {
+    addPanel(watchGroup, goldMat, 0.055, 0.115, 0.08, x, y, 0, 0, 0, 0, false, false);
+  });
+  // 指针
+  function makeHand(len, wid, mat, tail) {
+    const pivot = new THREE.Group();
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(wid, len, 0.007); m.position.y = len / 2 - tail; pivot.add(m);
+    if (tail > 0.035) {
+      const c = new THREE.Mesh(unitBox, mat);
+      c.scale.set(wid * 2.5, tail * 0.85, 0.007); c.position.y = -tail * 0.45; pivot.add(c);
+    }
+    return pivot;
+  }
+  const hourHand = makeHand(0.16, 0.024, goldMat, 0.028); hourHand.position.z = 0.08; watchGroup.add(hourHand);
+  const minuteHand = makeHand(0.236, 0.016, goldMat, 0.028); minuteHand.position.z = 0.086; watchGroup.add(minuteHand);
+  const secondMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#ffd193'), metalness: 0.85, roughness: 0.25,
+    emissive: new THREE.Color('#ffae55'), emissiveIntensity: 1.6, envMapIntensity: 1.0
+  });
+  const secondHand = makeHand(0.262, 0.0075, secondMat, 0.075); secondHand.position.z = 0.092; watchGroup.add(secondHand);
+  const handCap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.024, 24), goldMat);
+  handCap.rotation.x = Math.PI / 2; handCap.position.z = 0.095; watchGroup.add(handCap);
+  const watchGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.04, metalness: 0,
+    clearcoat: 1, clearcoatRoughness: 0.03, depthWrite: false, envMapIntensity: 1.2
+  });
+  const watchGlass = new THREE.Mesh(new THREE.CircleGeometry(0.30, 64), watchGlassMat);
+  watchGlass.position.z = 0.102; watchGlass.renderOrder = 5; watchGroup.add(watchGlass);
+  // 皮表带
+  function buildStrap(sign) {
+    for (let k = 0; k < 6; k++) {
+      const a = 0.46 + k * 0.165, rad = 0.85;
+      const y = sign * (0.4 + rad * (Math.sin(a) - Math.sin(0.46)));
+      const z = -0.018 - rad * (Math.cos(0.46) - Math.cos(a));
+      const seg = new THREE.Mesh(unitBox, leatherMat);
+      seg.scale.set(0.235, 0.155, 0.038); seg.position.set(0, y, z);
+      seg.rotation.x = -sign * a;
+      watchGroup.add(seg);
+    }
+  }
+  buildStrap(1); buildStrap(-1);
+  // 表带扣
+  const buckle = addPanel(watchGroup, goldMat, 0.25, 0.036, 0.05, 0, 0.67, -0.155, -0.75, 0, 0, false, false);
+  // 辉光与表盘补光
+  const watchGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowWarmTex, color: new THREE.Color().setRGB(1.0, 0.78, 0.52), transparent: true, opacity: 0.14,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  }));
+  watchGlow.scale.set(1.75, 1.75, 1); watchGlow.position.set(0, 0, -0.25); watchGlow.renderOrder = 3; watchHost.add(watchGlow);
+  const watchLight = new THREE.PointLight('#ffd09a', 1.15, 4.4, 2);
+  watchLight.position.set(0.28, 0.22, 1.05); watchHost.add(watchLight);
+
+  /* ============================================================
+     引力弦与沿弦流动的光点
+     ============================================================ */
+  const pulseGeo = new THREE.SphereGeometry(1, 10, 8);
+  const pulseWarmMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3.4, 2.15, 0.9), fog: false });
+  const pulseCoolMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.9, 1.85, 3.4), fog: false });
+  const pulses = [];
+  function addString(points, kind, opacity, radius = 0.011) {
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+    const mat = new THREE.MeshBasicMaterial({
+      color: kind === 'cool' ? new THREE.Color().setRGB(0.42, 0.8, 1.45) : new THREE.Color().setRGB(1.45, 0.88, 0.42),
+      transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, radius, 5, false), mat);
+    tube.renderOrder = 2; tube.frustumCulled = false; scene.add(tube);
+    return curve;
+  }
+  function addPulse(curve, kind, size, speed, offset) {
+    const m = new THREE.Mesh(pulseGeo, kind === 'cool' ? pulseCoolMat : pulseWarmMat);
+    m.scale.setScalar(size); m.renderOrder = 4; scene.add(m);
+    pulses.push({ curve, mesh: m, kind, size, speed, offset });
+  }
+  const strZ = [-7.0, -11.7, -15.3, -23.4, -29.8, -37.4, -46.6, -57.0];
+  const strDefs = [
+    { pts: [[-2.45, 4.0, -6.8], [0, 3.24, -7.0], [2.45, 3.9, -7.25]], kind: 'warm' },
+    { pts: [[-2.45, 3.5, -11.5], [0, 2.98, -11.7], [2.45, 3.58, -11.95]], kind: 'cool' },
+    { pts: [[-2.45, 4.05, -15.1], [0.1, 3.16, -15.35], [2.45, 3.95, -15.6]], kind: 'warm' },
+    { pts: [[-2.45, 3.95, -23.0], [0, 3.2, -23.4], [2.45, 3.82, -23.85]], kind: 'cool' },
+    { pts: [[-2.45, 3.58, -29.4], [0, 3.02, -29.8], [2.45, 3.68, -30.2]], kind: 'warm' },
+    { pts: [[-2.45, 3.9, -37.0], [0.05, 3.1, -37.45], [2.45, 3.84, -37.9]], kind: 'cool' },
+    { pts: [[-2.45, 3.6, -46.2], [0, 3.04, -46.6], [2.45, 3.66, -47.0]], kind: 'warm' },
+    { pts: [[-2.45, 3.95, -56.6], [0, 3.18, -57.0], [2.45, 3.9, -57.4]], kind: 'cool' }
+  ];
+  strDefs.forEach((d, i) => {
+    const c = addString(d.pts, d.kind, 0.78, 0.011);
+    addPulse(c, d.kind, 0.055, 0.055 + (i % 3) * 0.012, (i * 0.37) % 1);
+    addPulse(c, d.kind, 0.036, 0.04 + (i % 2) * 0.015, (i * 0.37 + 0.52) % 1);
+  });
+  // 悬挂怀表的两根弦
+  const watchStringA = addString([[-2.45, 3.55, -19.55], [-0.8, 3.06, -19.15], [0.92, 3.38, -18.84], [2.45, 3.32, -19.35]], 'warm', 0.82, 0.012);
+  const watchStringB = addString([[-2.45, 3.98, -18.15], [-0.5, 3.25, -18.55], [0.92, 3.4, -18.8], [2.45, 3.7, -18.2]], 'cool', 0.62, 0.009);
+  addPulse(watchStringA, 'warm', 0.05, 0.045, 0.15);
+  addPulse(watchStringA, 'warm', 0.036, 0.038, 0.63);
+  addPulse(watchStringB, 'cool', 0.044, 0.05, 0.41);
+  // 两侧竖直的细弦（靠近书墙，避开镜头）
+  const vertStrings = [
+    { pts: [[-2.42, 4.78, -13.3], [-2.22, 3.1, -13.45], [-2.44, 0.35, -13.6]], kind: 'cool' },
+    { pts: [[2.42, 4.78, -25.4], [2.2, 3.0, -25.55], [2.44, 0.35, -25.7]], kind: 'warm' },
+    { pts: [[-2.42, 4.78, -35.0], [-2.25, 2.9, -35.15], [-2.44, 0.35, -35.3]], kind: 'warm' },
+    { pts: [[2.42, 4.78, -44.0], [2.2, 3.0, -44.15], [2.44, 0.35, -44.3]], kind: 'cool' }
+  ];
+  vertStrings.forEach((d, i) => {
+    const c = addString(d.pts, d.kind, 0.5, 0.009);
+    addPulse(c, d.kind, 0.04, 0.07, (i * 0.31 + 0.2) % 1);
+  });
+
+  /* ============================================================
+     书廊里漂浮的书与散页
+     ============================================================ */
+  const floaters = [];
+  (function makeFloaters() {
+    const rnd = mulberry32(909);
+    const want = isMobile ? 14 : 26;
+    let tries = 0;
+    while (floaters.length < want && tries < 600) {
+      tries++;
+      const z = -6.2 - rnd() * 44;
+      if (z < -15.2 && z > -22.6) continue; // 给怀表特写留出干净空间
+      const side = rnd() < 0.5 ? -1 : 1;
+      const x = side * (1.24 + rnd() * 0.72);
+      const y = 1.12 + rnd() * 3.12;
+      const w = 0.052 + rnd() * 0.05, h = 0.4 + rnd() * 0.22, d = 0.3 + rnd() * 0.12;
+      const bk = makeHeroBook(w, h, d, Math.floor(rnd() * BOOK_HEX.length));
+      bk.position.set(x, y, z);
+      scene.add(bk);
+      floaters.push({
+        obj: bk, base: new THREE.Vector3(x, y, z), amp: 0.1 + rnd() * 0.17,
+        ph: rnd() * 6.283, sp: 0.2 + rnd() * 0.16,
+        rot0: new THREE.Euler((rnd() - 0.5) * 0.8, rnd() * 6.283, (rnd() - 0.5) * 0.7)
+      });
+    }
+  })();
+
+  // 散页（InstancedMesh）
+  const flyPageCount = isMobile ? 20 : 36;
+  const flyPageMat = new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.18, side: THREE.DoubleSide });
+  const flyPages = new THREE.InstancedMesh(unitBox, flyPageMat, flyPageCount);
+  flyPages.frustumCulled = false; flyPages.castShadow = false; flyPages.receiveShadow = false;
+  scene.add(flyPages);
+  const flyPageData = [];
+  (function initFlyPages() {
+    const rnd = mulberry32(1414);
+    for (let i = 0; i < flyPageCount; i++) {
+      let z = -6.5 - rnd() * 46;
+      if (z < -15.8 && z > -21.9) z -= 8.5;
+      const side = rnd() < 0.5 ? -1 : 1;
+      flyPageData.push({
+        base: new THREE.Vector3(side * (1.42 + rnd() * 0.55), 1.15 + rnd() * 3.0, z),
+        radius: 0.18 + rnd() * 0.22, ph: rnd() * 6.283, sp: 0.12 + rnd() * 0.16,
+        tumble: new THREE.Vector3(0.35 + rnd() * 0.7, 0.25 + rnd() * 0.55, 0.3 + rnd() * 0.6),
+        scale: 0.82 + rnd() * 0.36
+      });
+    }
+  })();
+
+  /* ============================================================
+     书廊尽头的光环
+     ============================================================ */
+  const gateMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform float uTime;
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+        float ring = smoothstep(0.50, 0.58, r) * smoothstep(0.82, 0.68, r);
+        float ring2 = smoothstep(0.36, 0.40, r) * smoothstep(0.46, 0.42, r);
+        float swirl = 0.55 + 0.45 * sin(ang * 5.0 + r * 14.0 - uTime * 1.5);
+        float inner = smoothstep(0.62, 0.0, r) * (0.10 + 0.12 * sin(ang * 3.0 + uTime * 0.8 + r * 10.0));
+        float core = smoothstep(0.16, 0.0, r) * 2.6;
+        float rays = pow(max(0.0, sin(ang * 8.0 + uTime * 0.32 + r * 5.0)), 14.0) * smoothstep(1.0, 0.35, r) * smoothstep(0.55, 0.7, r) * 0.7;
+        vec3 col = vec3(0.30, 0.58, 1.0) * (ring * (0.65 + swirl) * 2.2 + ring2 * 1.15 + inner + rays * 0.5);
+        col += vec3(1.0, 0.76, 0.42) * ring * 0.55 * swirl * swirl;
+        col += vec3(0.82, 0.94, 1.0) * core;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const gate = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), gateMat);
+  gate.position.set(0, 2.43, -68.9); gate.renderOrder = 2; scene.add(gate);
+  const gateGlowMat = new THREE.SpriteMaterial({
+    map: glowCoolTex, color: new THREE.Color().setRGB(0.9, 0.95, 1.1), transparent: true, opacity: 0.72,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  });
+  const gateGlow = new THREE.Sprite(gateGlowMat);
+  gateGlow.position.set(0, 2.43, -69.0); gateGlow.scale.set(11, 11, 1); gateGlow.renderOrder = 1; scene.add(gateGlow);
+  const gateGlowWarmMat = new THREE.SpriteMaterial({
+    map: glowWarmTex, color: new THREE.Color().setRGB(1.0, 0.78, 0.5), transparent: true, opacity: 0.36,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  });
+  const gateGlowWarm = new THREE.Sprite(gateGlowWarmMat);
+  gateGlowWarm.position.set(0, 2.43, -68.8); gateGlowWarm.scale.set(5.5, 5.5, 1); gateGlowWarm.renderOrder = 3; scene.add(gateGlowWarm);
+
+  /* ============================================================
+     后期处理：Bloom + 色调映射 + 电影调色
+     ============================================================ */
+  const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(window.innerWidth, window.innerHeight);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), isMobile ? 0.34 : 0.42, 0.66, 0.88);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const GradeShader = {
+    uniforms: {
+      tDiffuse: { value: null }, uTime: { value: 0 },
+      uRes: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+      uGrain: { value: 0.02 }, uVignette: { value: 1.0 }
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform float uGrain;
+      uniform float uVignette;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+      void main() {
+        vec2 uv = vUv;
+        vec2 c = uv - 0.5;
+        float r2 = dot(c, c);
+        // 轻微色散（画面边缘更明显）
+        vec2 dir = c * (0.00045 + r2 * 0.0016);
+        float cr = texture2D(tDiffuse, uv + dir).r;
+        float cg = texture2D(tDiffuse, uv).g;
+        float cb = texture2D(tDiffuse, uv - dir).b;
+        vec3 col = vec3(cr, cg, cb);
+        // 分离色调：暗部偏青蓝，高光偏暖金
+        float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        vec3 shadowTint = vec3(0.93, 1.0, 1.065);
+        vec3 highTint = vec3(1.055, 1.012, 0.942);
+        col *= mix(shadowTint, highTint, smoothstep(0.0, 0.72, l));
+        // 轻微 S 曲线
+        col = clamp(col, 0.0, 1.0);
+        col = mix(col, col * col * (3.0 - 2.0 * col), 0.22);
+        // 暗角
+        float vig = smoothstep(0.94, 0.26, length(c * vec2(1.04, 1.16)));
+        col *= mix(1.0 - 0.56 * uVignette, 1.0, vig);
+        // 胶片颗粒
+        float g = hash(uv * uRes + fract(uTime * 1.37) * 91.7) - 0.5;
+        col += g * uGrain * (1.0 - 0.45 * l);
+        // 极轻微的暖色提亮
+        col = pow(max(col, 0.0), vec3(0.984));
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `
+  };
+  const gradePass = new ShaderPass(GradeShader);
+  composer.addPass(gradePass);
+
+  const fogColorNow = new THREE.Color();
+  const _v = new THREE.Vector3();
+
+  /* ============================================================
+     字幕 / 章节 / 界面
+     ============================================================ */
+  const TOTAL = 56.0;
+  const CHAPTERS = [
+    {
+      t: 0.0, no: '01', zh: '尘光', index: '01 / 04 — DUST & LIGHT',
+      en: 'Some things pass through time.',
+      line: '有些东西能穿过书架、穿过时间，落进另一双手里。'
+    },
+    {
+      t: 10.8, no: '02', zh: '书后', index: '02 / 04 — BEHIND THE SHELVES',
+      en: 'She thought it was only a wall.',
+      line: '她以为那只是一面墙。直到尘埃开始逆着重力上升。'
+    },
+    {
+      t: 24.2, no: '03', zh: '五维', index: '03 / 04 — THE TESSERACT',
+      en: 'Here, time is a library you can walk through.',
+      line: '在这里，时间不是河流，而是一座可以穿行的图书馆。'
+    },
+    {
+      t: 35.2, no: '04', zh: '表针', index: '04 / 04 — THE WATCH',
+      en: 'Every second is a heartbeat of some world.',
+      line: '秒针每走一格，都是某个世界的一次心跳。'
+    }
+  ];
+  const chapterForTime = (t) => (t < 10.8 ? 0 : t < 24 ? 1 : t < 35 ? 2 : 3);
+  const autoPortal = (t) => smoothstep(8.0, 15.2, t);
+
+  const KEYS = [
+    { t: 0.0,  pos: [3.05, 2.08, 8.22],  tgt: [-0.85, 2.38, -2.75], fov: 46 },
+    { t: 6.5,  pos: [2.05, 1.95, 6.25],  tgt: [-0.35, 2.55, -2.75], fov: 43 },
+    { t: 13.5, pos: [0.30, 2.20, 2.75],  tgt: [0.00, 2.64, -3.00],  fov: 34 },
+    { t: 18.5, pos: [0.00, 2.63, 0.15],  tgt: [0.00, 2.50, -7.00],  fov: 37 },
+    { t: 22.5, pos: [0.00, 2.56, -3.50], tgt: [0.00, 2.42, -12.0],  fov: 46 },
+    { t: 27.5, pos: [-0.50, 2.44, -8.30], tgt: [0.25, 2.48, -15.0], fov: 48 },
+    { t: 32.5, pos: [-0.72, 2.52, -13.0], tgt: [0.72, 2.52, -18.2], fov: 43 },
+    { t: 37.5, pos: [-0.55, 2.55, -16.05], tgt: [0.84, 2.56, -18.8], fov: 36 },
+    { t: 42.5, pos: [-0.38, 2.56, -21.9], tgt: [0.10, 2.48, -34.0], fov: 48 },
+    { t: 48.5, pos: [0.06, 2.52, -27.2], tgt: [0.00, 2.43, -50.0], fov: 52 },
+    { t: 55.0, pos: [0.00, 2.48, -31.2], tgt: [0.00, 2.42, -68.9], fov: 54 },
+    { t: 56.0, pos: [0.00, 2.48, -32.0], tgt: [0.00, 2.42, -68.9], fov: 55 }
+  ];
+  function hermite(v0, v1, m0, m1, dt, u) {
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * dt * m0 + (-2 * u3 + 3 * u2) * v1 + (u3 - u2) * dt * m1;
+  }
+  function samplePose(t) {
+    t = clamp(t, KEYS[0].t, KEYS[KEYS.length - 1].t);
+    let i = 0;
+    while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++;
+    const k0 = KEYS[i], k1 = KEYS[i + 1];
+    const kp = KEYS[Math.max(0, i - 1)], kn = KEYS[Math.min(KEYS.length - 1, i + 2)];
+    const dt = k1.t - k0.t, u = clamp((t - k0.t) / dt, 0, 1);
+    const comp = (get) => {
+      const v0 = get(k0), v1 = get(k1);
+      const m0 = (i === 0) ? (v1 - v0) / dt : (v1 - get(kp)) / (k1.t - kp.t);
+      const m1 = (i === KEYS.length - 2) ? (v1 - v0) / dt : (get(kn) - v0) / (kn.t - k0.t);
+      return hermite(v0, v1, m0, m1, dt, u);
+    };
+    return {
+      pos: new THREE.Vector3(comp(k => k.pos[0]), comp(k => k.pos[1]), comp(k => k.pos[2])),
+      tgt: new THREE.Vector3(comp(k => k.tgt[0]), comp(k => k.tgt[1]), comp(k => k.tgt[2])),
+      fov: comp(k => k.fov)
+    };
+  }
+
+  const caption = $('#caption'), capIndex = $('#capIndex'), capTitle = $('#capTitle'), capEn = $('#capEn'), capLine = $('#capLine');
+  const titleCard = $('#titleCard'), cycleVeil = $('#cycleVeil'), cutVeil = $('#cutVeil');
+  const btnPlay = $('#btnPlay'), btnMode = $('#btnMode'), btnSound = $('#btnSound'), btnFull = $('#btnFull');
+  const chapterBtns = Array.from(document.querySelectorAll('.chapter'));
+  const progressFill = $('#progressFill');
+  const hintMain = $('#hintMain'), hintSub = $('#hintSub');
+  const toastEl = $('#toast'), toastText = $('#toastText');
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.8" width="4.2" height="14.4" rx="1.1"/><rect x="13.8" y="4.8" width="4.2" height="14.4" rx="1.1"/></svg>';
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5.1v13.8L19 12z"/></svg>';
+
+  let toastTimer = 0;
+  function toast(msg, ms = 2300) {
+    toastText.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+
+  const normalStart = !hasDebugT && !reduceMotion;
+  const initialMode = hasDebugT ? (debugStill ? 'still' : 'auto') : (reduceMotion ? 'free' : 'auto');
+  const state = {
+    mode: initialMode,
+    t: hasDebugT ? debugT : 0,
+    chapter: -1,
+    portal: 0,
+    justLooped: false,
+    cutting: false
+  };
+
+  let titleHidden = false;
+  let captionSwitchTimer = 0;
+  function hideTitleCard() {
+    if (titleHidden) return;
+    titleHidden = true;
+    titleCard.classList.add('hidden');
+    caption.classList.add('visible');
+  }
+  if (!normalStart) hideTitleCard();
+
+  function renderCaptionText(i) {
+    const c = CHAPTERS[i];
+    capIndex.textContent = c.index;
+    capTitle.textContent = c.zh;
+    capEn.textContent = c.en;
+    capLine.textContent = c.line;
+  }
+  function updateChapterButtons() {
+    chapterBtns.forEach((b) => {
+      const on = Number(b.dataset.ch) === state.chapter;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-current', on ? 'true' : 'false');
+    });
+  }
+  function setChapterImmediate(i) {
+    clearTimeout(captionSwitchTimer);
+    state.chapter = i;
+    renderCaptionText(i);
+    updateChapterButtons();
+    caption.classList.remove('switching');
+  }
+  function setChapter(i) {
+    if (state.chapter === i) return;
+    state.chapter = i;
+    updateChapterButtons();
+    caption.classList.add('switching');
+    clearTimeout(captionSwitchTimer);
+    captionSwitchTimer = window.setTimeout(() => {
+      renderCaptionText(i);
+      window.requestAnimationFrame(() => caption.classList.remove('switching'));
+    }, 320);
+  }
+  function updateProgress() {
+    progressFill.style.width = (clamp(state.t / TOTAL, 0, 1) * 100).toFixed(2) + '%';
+  }
+  function updateModeUI() {
+    const auto = state.mode === 'auto';
+    btnMode.querySelector('.label').textContent = auto ? '自由视角' : '电影导览';
+    btnMode.setAttribute('aria-label', auto ? '切换到自由视角' : '继续电影导览');
+    btnPlay.innerHTML = auto ? ICON_PAUSE : ICON_PLAY;
+    btnPlay.setAttribute('aria-label', auto ? '暂停导览' : '继续电影导览');
+    btnPlay.title = auto ? '暂停导览' : '继续电影导览';
+    document.body.classList.toggle('is-free', !auto);
+    if (auto) {
+      hintMain.textContent = '拖动画面接管镜头';
+      hintSub.textContent = 'DRAG TO TAKE OVER THE CAMERA';
+    } else {
+      hintMain.textContent = '拖动旋转 · 滚轮推进 · 右键平移';
+      hintSub.textContent = 'ORBIT · DOLLY · PAN · CHAPTERS BELOW';
+    }
+  }
+
+  /* ============================================================
+     相机与模式
+     ============================================================ */
+  function applyAutoPose(t, breath) {
+    const pose = samplePose(t);
+    camera.position.copy(pose.pos);
+    if (breath && !reduceMotion) {
+      camera.position.x += Math.sin(t * 0.37) * 0.022 + Math.sin(t * 0.91) * 0.007;
+      camera.position.y += Math.sin(t * 0.29 + 1.2) * 0.014;
+      _v.copy(pose.tgt);
+      _v.x += Math.sin(t * 0.23 + 0.5) * 0.034;
+      _v.y += Math.cos(t * 0.31) * 0.024;
+      camera.lookAt(_v);
+      camera.rotateZ(Math.sin(t * 0.17) * 0.006 + Math.sin(t * 0.41 + 0.8) * 0.0025);
+    } else {
+      camera.lookAt(pose.tgt);
+    }
+    if (Math.abs(camera.fov - pose.fov) > 0.002) {
+      camera.fov = pose.fov;
+      camera.updateProjectionMatrix();
+    }
+    return pose;
+  }
+
+  function flashCut(fn, half = 230) {
+    if (state.cutting) return;
+    state.cutting = true;
+    cutVeil.style.opacity = '1';
+    window.setTimeout(() => {
+      fn();
+      window.requestAnimationFrame(() => {
+        cutVeil.style.opacity = '0';
+        window.setTimeout(() => { state.cutting = false; }, 270);
+      });
+    }, half);
+  }
+
+  function enterFreeMode(notify) {
+    if (state.mode === 'free') return;
+    const pose = samplePose(state.t);
+    camera.position.copy(pose.pos);
+    camera.fov = pose.fov; camera.updateProjectionMatrix();
+    camera.lookAt(pose.tgt);
+    controls.target.copy(pose.tgt);
+    controls.enabled = true;
+    controls.update();
+    state.mode = 'free';
+    state.justLooped = false;
+    cycleVeil.style.opacity = '0';
+    updateModeUI();
+    hideTitleCard();
+    if (notify) toast('已接管镜头 · 拖动旋转，滚轮推进');
+  }
+
+  function resumeAuto() {
+    if (state.mode === 'auto') return;
+    const doResume = () => {
+      state.mode = 'auto';
+      controls.enabled = false;
+      state.justLooped = false;
+      cycleVeil.style.opacity = '0';
+      updateModeUI();
+      hideTitleCard();
+      applyAutoPose(state.t, false);
+    };
+    if (state.mode === 'free') flashCut(doResume, 190); else doResume();
+    toast('继续电影导览');
+  }
+
+  function toggleMode() {
+    if (state.mode === 'auto') enterFreeMode(true);
+    else if (state.mode === 'still') enterFreeMode(true);
+    else resumeAuto();
+  }
+
+  function goToChapter(i) {
+    i = clamp(i, 0, 3);
+    if (state.cutting) return;
+    hideTitleCard();
+    const targetT = CHAPTERS[i].t;
+    flashCut(() => {
+      state.t = targetT;
+      state.justLooped = false;
+      cycleVeil.style.opacity = '0';
+      state.portal = autoPortal(targetT);
+      if (state.mode === 'free' || state.mode === 'still') {
+        state.mode = 'free';
+        const pose = samplePose(targetT);
+        camera.position.copy(pose.pos);
+        camera.fov = pose.fov; camera.updateProjectionMatrix();
+        camera.lookAt(pose.tgt);
+        controls.target.copy(pose.tgt);
+        controls.enabled = true;
+        controls.update();
+        updateModeUI();
+      } else {
+        applyAutoPose(targetT, false);
+      }
+      setChapterImmediate(i);
+      updateProgress();
+    });
+  }
+
+  /* ============================================================
+     事件绑定
+     ============================================================ */
+  chapterBtns.forEach((btn) => btn.addEventListener('click', () => goToChapter(Number(btn.dataset.ch))));
+  btnMode.addEventListener('click', toggleMode);
+  btnPlay.addEventListener('click', toggleMode);
+
+  const ambience = new Ambience();
+  async function toggleSound() {
+    try {
+      const on = await ambience.toggle();
+      btnSound.classList.toggle('is-on', on);
+      btnSound.classList.toggle('is-off', !on);
+      btnSound.querySelector('.label').textContent = on ? '关闭声音' : '开启声音';
+      btnSound.setAttribute('aria-pressed', String(on));
+      btnSound.setAttribute('aria-label', on ? '关闭声音' : '开启声音');
+      toast(on ? '环境声已开启 · 建议佩戴耳机' : '环境声已关闭');
+    } catch (err) {
+      console.warn('audio unavailable', err);
+      toast('当前环境无法启用音频');
+    }
+  }
+  btnSound.addEventListener('click', toggleSound);
+
+  async function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (err) {
+      toast('当前环境不支持全屏');
+    }
+  }
+  btnFull.addEventListener('click', toggleFullscreen);
+
+  // 自动导览中，第一次按下鼠标 / 触摸 / 滚轮即无缝接管镜头（捕获阶段先于 OrbitControls 执行）
+  window.addEventListener('pointerdown', (e) => {
+    if (state.mode === 'auto' && e.target === canvas) enterFreeMode(true);
+  }, { capture: true, passive: true });
+  window.addEventListener('wheel', (e) => {
+    if (state.mode === 'auto' && e.target === canvas) enterFreeMode(true);
+  }, { capture: true, passive: true });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    if (e.code === 'Digit1' || e.code === 'Numpad1') goToChapter(0);
+    else if (e.code === 'Digit2' || e.code === 'Numpad2') goToChapter(1);
+    else if (e.code === 'Digit3' || e.code === 'Numpad3') goToChapter(2);
+    else if (e.code === 'Digit4' || e.code === 'Numpad4') goToChapter(3);
+    else if (e.code === 'Space') {
+      if (tag === 'button') return;
+      e.preventDefault(); toggleMode();
+    } else if (e.key === 's' || e.key === 'S') toggleSound();
+    else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    else if (e.key === 'ArrowRight') goToChapter((Math.max(0, state.chapter) + 1) % 4);
+    else if (e.key === 'ArrowLeft') goToChapter((Math.max(0, state.chapter) + 3) % 4);
+  });
+
+  document.addEventListener('visibilitychange', () => ambience.pauseForTab(document.hidden));
+
+  function onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h, false);
+    composer.setPixelRatio(dpr);
+    composer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    gradePass.uniforms.uRes.value.set(w * dpr, h * dpr);
+    [dustStudy, dustCorr, watchDust].forEach((p) => { p.material.uniforms.uPixelRatio.value = dpr; });
+  }
+  window.addEventListener('resize', onResize);
+  onResize();
+
+  /* ============================================================
+     动态元素（怀表、弦上光点、浮书、散页、暗门、雾）
+     ============================================================ */
+  function updateDynamics(elapsed, dt) {
+    gradePass.uniforms.uTime.value = elapsed;
+    gateMat.uniforms.uTime.value = elapsed;
+    dustStudy.material.uniforms.uTime.value = elapsed;
+    dustCorr.material.uniforms.uTime.value = elapsed;
+    watchDust.material.uniforms.uTime.value = elapsed;
+
+    // 暗门
+    const p = clamp(state.portal, 0, 1);
+    const p1 = smoothstep(0.0, 0.52, p);
+    const p2 = smoothstep(0.16, 0.82, p);
+    doorL.position.set(doorLX0 - 3.16 * p2, 0, doorZ0 - 0.97 * p1);
+    doorR.position.set(doorRX0 + 3.16 * p2, 0, doorZ0 - 0.97 * p1);
+    portalLight.intensity = 22 * p;
+
+    // 怀表：悬浮 + 真实时间走动
+    watchHost.position.set(
+      0.92 + Math.sin(elapsed * 0.31) * 0.035,
+      2.56 + Math.sin(elapsed * 0.52) * 0.055,
+      -18.8 + Math.sin(elapsed * 0.23) * 0.04
+    );
+    watchGroup.rotation.set(
+      0.07 + Math.sin(elapsed * 0.33) * 0.05,
+      -0.44 + Math.sin(elapsed * 0.27) * 0.22,
+      0.12 + Math.sin(elapsed * 0.41) * 0.07
+    );
+    const now = new Date();
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const mins = now.getMinutes() + sec / 60;
+    const hrs = (now.getHours() % 12) + mins / 60;
+    hourHand.rotation.z = -hrs / 12 * Math.PI * 2;
+    minuteHand.rotation.z = -mins / 60 * Math.PI * 2;
+    secondHand.rotation.z = -sec / 60 * Math.PI * 2;
+
+    // 光晕呼吸
+    watchGlow.material.opacity = 0.14 + Math.sin(elapsed * 0.9) * 0.025;
+    watchDust.position.copy(watchHost.position);
+    lampGlow.material.opacity = 0.38 + Math.sin(elapsed * 2.1) * 0.018 + Math.sin(elapsed * 5.3) * 0.01;
+    gateGlowMat.opacity = 0.58 + Math.sin(elapsed * 0.8) * 0.045;
+    gateGlowWarmMat.opacity = 0.26 + Math.sin(elapsed * 1.1 + 1.0) * 0.035;
+    winGlow.material.opacity = 0.25 + Math.sin(elapsed * 0.6) * 0.02;
+
+    // 弦上光点
+    for (let i = 0; i < pulses.length; i++) {
+      const pl = pulses[i];
+      const u = (elapsed * pl.speed + pl.offset) % 1;
+      pl.curve.getPoint(u, _v);
+      pl.mesh.position.copy(_v);
+      const tw = 0.72 + 0.28 * Math.sin(elapsed * 4.2 + pl.offset * 31.0);
+      pl.mesh.scale.setScalar(pl.size * (0.75 + 0.45 * tw));
+    }
+
+    // 漂浮的书
+    for (let i = 0; i < floaters.length; i++) {
+      const f = floaters[i];
+      const s = elapsed * f.sp;
+      f.obj.position.set(
+        f.base.x + Math.sin(s + f.ph) * f.amp,
+        f.base.y + Math.sin(s * 0.77 + f.ph * 1.7) * f.amp * 0.8,
+        f.base.z + Math.cos(s * 0.61 + f.ph) * f.amp * 0.55
+      );
+      f.obj.rotation.set(
+        f.rot0.x + Math.sin(s * 0.9 + f.ph) * 0.5,
+        f.rot0.y + Math.sin(s * 0.53 + f.ph * 1.3) * 0.65,
+        f.rot0.z + Math.cos(s * 0.7 + f.ph) * 0.45
+      );
+    }
+
+    // 散页
+    for (let i = 0; i < flyPageCount; i++) {
+      const d = flyPageData[i];
+      const a = elapsed * d.sp + d.ph;
+      _dummy.position.set(
+        d.base.x + Math.cos(a) * d.radius,
+        d.base.y + Math.sin(elapsed * d.sp * 0.8 + d.ph * 1.6) * 0.35,
+        d.base.z + Math.sin(a) * d.radius * 1.55
+      );
+      _dummy.rotation.set(
+        elapsed * d.tumble.x + d.ph,
+        elapsed * d.tumble.y + d.ph * 0.5,
+        elapsed * d.tumble.z
+      );
+      _dummy.scale.set(0.235 * d.scale, 0.33 * d.scale, 0.008);
+      _dummy.updateMatrix();
+      flyPages.setMatrixAt(i, _dummy.matrix);
+    }
+    flyPages.instanceMatrix.needsUpdate = true;
+
+    // 雾与粒子随空间切换
+    const inside = 1 - smoothstep(-5.5, -1.5, camera.position.z);
+    fogColorNow.copy(STUDY_FOG).lerp(CORR_FOG, inside);
+    scene.fog.color.copy(fogColorNow);
+    scene.fog.density = lerp(0.0135, 0.019, inside);
+    dustStudy.material.uniforms.uOpacity.value = lerp(0.76, 0.24, inside);
+    dustCorr.material.uniforms.uOpacity.value = lerp(0.26, 0.9, inside);
+    bloom.strength = lerp(isMobile ? 0.34 : 0.42, isMobile ? 0.42 : 0.5, inside);
+  }
+
+  /* ============================================================
+     初始化初始状态
+     ============================================================ */
+  if (state.mode === 'free') {
+    const pose = samplePose(state.t);
+    camera.position.copy(pose.pos); camera.fov = pose.fov; camera.updateProjectionMatrix(); camera.lookAt(pose.tgt);
+    controls.target.copy(pose.tgt); controls.enabled = true; controls.update();
+    state.portal = 0;
+  } else {
+    state.portal = autoPortal(state.t);
+    applyAutoPose(state.t, false);
+  }
+  setChapterImmediate(state.mode === 'free' ? 0 : chapterForTime(state.t));
+  updateProgress();
+  updateModeUI();
+  if (normalStart) {
+    window.setTimeout(() => { caption.classList.add('visible'); }, 2950);
+    window.setTimeout(() => { hideTitleCard(); }, 3350);
+  }
+
+  /* ============================================================
+     主循环
+     ============================================================ */
+  let lastNow = performance.now();
+  let elapsed = 0;
+  let firstFrame = true;
+
+  function animate(nowMs) {
+    window.requestAnimationFrame(animate);
+    const now = (typeof nowMs === 'number') ? nowMs : performance.now();
+    const dt = Math.min(0.05, Math.max(0.0001, (now - lastNow) / 1000));
+    lastNow = now;
+    elapsed += dt;
+
+    if (state.mode === 'auto') {
+      state.t += dt;
+      if (state.t >= TOTAL) {
+        state.t = 0;
+        state.justLooped = true;
+      }
+      state.portal = autoPortal(state.t);
+      applyAutoPose(state.t, true);
+      const ci = chapterForTime(state.t);
+      if (ci !== state.chapter) setChapter(ci);
+      updateProgress();
+
+      let veil = 0;
+      if (state.t > TOTAL - 1.9) veil = smoothstep(TOTAL - 1.9, TOTAL - 0.03, state.t);
+      if (state.justLooped) {
+        if (state.t < 1.7) veil = 1 - smoothstep(0.0, 1.7, state.t);
+        else state.justLooped = false;
+      }
+      if (!state.cutting) cycleVeil.style.opacity = veil.toFixed(3);
+    } else if (state.mode === 'still') {
+      state.portal = autoPortal(state.t);
+      applyAutoPose(state.t, false);
+    } else {
+      // 自由视角：推近书柜时暗门会自动打开
+      const targetPortal = camera.position.z < 3.15 ? 1 : 0;
+      state.portal += (targetPortal - state.portal) * (1 - Math.exp(-dt * 2.4));
+      if (Math.abs(targetPortal - state.portal) < 0.0008) state.portal = targetPortal;
+      controls.update();
+      if (camera.position.y < 0.24) camera.position.y = 0.24;
+      if (camera.position.y > 6.35) camera.position.y = 6.35;
+    }
+
+    updateDynamics(elapsed, dt);
+    composer.render();
+
+    if (firstFrame) {
+      firstFrame = false;
+      if (debugStill) {
+        bootEl.style.display = 'none';
+      } else {
+        window.requestAnimationFrame(() => {
+          bootEl.classList.add('is-done');
+          window.setTimeout(() => { if (bootEl.parentNode) bootEl.parentNode.removeChild(bootEl); }, 1300);
+        });
+      }
+    }
+  }
+  window.requestAnimationFrame(animate);
+
+  // 调试 / 分享指定镜头：?t=37.5&still=1
+  window.__TESSERACT__ = {
+    state,
+    samplePose,
+    goToChapter,
+    jump(t) {
+      state.t = clamp(t, 0, TOTAL - 0.01);
+      state.portal = autoPortal(state.t);
+      setChapterImmediate(chapterForTime(state.t));
+      updateProgress();
+    }
+  };
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+try {
+  initApp();
+} catch (err) {
+  console.error(err);
+  const boot = document.getElementById('boot');
+  if (boot) {
+    boot.classList.add('error');
+    const sub = boot.querySelector('.boot-sub');
+    if (sub) sub.textContent = '无法启动 3D 场景';
+    const errEl = document.getElementById('bootErr');
+    if (errEl) {
+      errEl.textContent = (err && err.message === 'WEBGL_UNAVAILABLE')
+        ? '当前浏览器或设备无法创建 WebGL 画面。请开启硬件加速，或换用最新版 Chrome / Edge / Safari 后再试。'
+        : '场景初始化时遇到问题：' + (err && err.message ? err.message : '未知错误') + '。请刷新页面重试。';
+    }
+  }
+}
+  </script>
+</body>
+</html>
