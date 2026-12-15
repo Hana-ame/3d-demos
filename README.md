@@ -1,6 +1,6 @@
 # 3D 交互场景合集
 
-六个基于 Three.js 的纯静态 3D 场景，通过 GitHub Pages 发布。
+七个基于 Three.js 的纯静态 3D 场景，通过 GitHub Pages 发布。
 
 在线访问：https://hana-ame.github.io/3d-demos/
 
@@ -14,10 +14,13 @@
 | `aurora-station/` | 极光观测站 · AURORA-7 极夜冰原观测前哨 | WASD 移动，鼠标环顾，Shift 奔跑，F 手电，H 隐藏界面，M 风声 |
 | `neon-alley/` | 不夜巷 · NEON ALLEY 雨夜霓虹街区 | WASD 移动，鼠标环顾，Shift 疾走，T 自动漫游，R 雨，H 隐藏界面，M 声音 |
 | `aether-gate/` | 星渊之门 · AETHER GATE 星海电影级特效场景 | 拖拽环绕，滚轮缩放，Space 启动星门，双击画面释放脉冲，R 重置视角，A 自动巡航，音效/全屏按钮 |
+| `sunlit-park/` | 晴翠公园 · SUNLIT PARK 写实风格公园（手机姿态 / 触摸） | 手机：开启姿态视角后转动手机环顾，或触摸拖动、双击归零；桌面：鼠标拖动 / 方向键，R 归零，H 隐藏界面 |
 
 ## 技术
 
 每个场景都是自包含的单文件 HTML，通过 CDN 加载 Three.js（多数场景为 r128，星渊之门为 r0.160.0 importmap 版本；部分场景还使用 Tailwind CSS / Lucide 图标）。无需构建步骤，无需 npm 依赖。页面需要联网以加载 CDN 资源，建议使用桌面浏览器。
+
+`sunlit-park/` 额外支持手机姿态控制：使用 DeviceOrientation（iOS 13+ 会请求「动作与方向」授权，Android Chrome 直接可用），需在 HTTPS（GitHub Pages）下用系统浏览器打开；无传感器时自动降级为触摸拖动。场景采用 PBR 材质、方向光阴影、程序化贴图与实例化植被，所有资源在本地生成，无外部模型 / 贴图依赖。
 
 ## 发布
 

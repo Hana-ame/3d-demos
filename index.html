@@ -33,7 +33,7 @@
         3D <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-fuchsia-400">交互场景</span>合集
       </h1>
       <p class="mt-5 text-slate-400 text-base md:text-lg max-w-2xl leading-relaxed">
-        六个可探索的三维场景。点击进入，用键盘漫游或拖拽环绕，沉浸式探索。
+七个可探索的三维场景。点击进入：键鼠漫游、拖拽环绕，或用手机开启姿态视角，转动手机环顾四周。
       </p>
     </header>
 
@@ -180,7 +180,7 @@
         </div>
       </a>
 
-      <!-- 星渊之门 -->
+<!-- 星渊之门 -->
       <a href="./aether-gate/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-cyan-400/50 hover:shadow-2xl hover:shadow-cyan-500/10 focus:outline-none focus:ring-2 focus:ring-cyan-400">
         <div class="relative h-48 overflow-hidden bg-gradient-to-b from-slate-950 via-blue-950 to-cyan-950">
           <div class="absolute inset-0 opacity-80" style="background-image:radial-gradient(circle at 50% 42%,rgba(56,189,248,.30) 0,transparent 42%),radial-gradient(circle at 50% 42%,rgba(251,191,36,.16) 0,transparent 24%);"></div>
@@ -220,10 +220,86 @@
         </div>
       </a>
 
+      <!-- 晴翠公园 -->
+      <a href="./sunlit-park/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-lime-400/50 hover:shadow-2xl hover:shadow-lime-500/10 focus:outline-none focus:ring-2 focus:ring-lime-400">
+        <div class="relative h-48 overflow-hidden bg-gradient-to-b from-sky-500 via-sky-300 to-amber-100">
+          <svg class="absolute inset-0 w-full h-full" viewBox="0 0 320 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="pkLawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a8f37"/><stop offset="1" stop-color="#2f5a22"/></linearGradient>
+              <linearGradient id="pkPath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1cf"/><stop offset="1" stop-color="#b3aa97"/></linearGradient>
+              <radialGradient id="pkSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe8"/><stop offset=".45" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle cx="248" cy="52" r="56" fill="url(#pkSun)"/>
+            <circle cx="248" cy="52" r="15" fill="#fff8dc"/>
+            <g fill="rgba(255,255,255,.55)">
+              <ellipse cx="82" cy="46" rx="34" ry="10"/><ellipse cx="102" cy="38" rx="22" ry="9"/>
+              <ellipse cx="190" cy="30" rx="28" ry="8"/><ellipse cx="176" cy="24" rx="16" ry="6"/>
+            </g>
+            <!-- 远处树林 -->
+            <g fill="#1f4d28" opacity=".85">
+              <ellipse cx="30" cy="128" rx="26" ry="24"/><ellipse cx="66" cy="120" rx="22" ry="22"/><ellipse cx="104" cy="126" rx="20" ry="19"/>
+              <ellipse cx="150" cy="122" rx="20" ry="18"/><ellipse cx="212" cy="122" rx="24" ry="21"/><ellipse cx="252" cy="126" rx="22" ry="20"/><ellipse cx="292" cy="122" rx="26" ry="24"/>
+              <ellipse cx="128" cy="132" rx="16" ry="14"/><ellipse cx="182" cy="132" rx="16" ry="14"/>
+            </g>
+            <!-- 草坪 -->
+            <path d="M0 192V138q80-14 160-6t160 4v56z" fill="url(#pkLawn)"/>
+            <!-- 步道 -->
+            <path d="M118 192l22-44h24l40 44z" fill="url(#pkPath)"/>
+            <path d="M130 176h66M137 164h54M144 154h42" stroke="rgba(90,80,64,.35)" stroke-width="2" fill="none"/>
+            <!-- 喷泉广场 -->
+            <ellipse cx="160" cy="152" rx="66" ry="11" fill="#d9d1c0"/>
+            <ellipse cx="160" cy="152" rx="52" ry="8" fill="none" stroke="rgba(110,100,84,.45)" stroke-width="1.6"/>
+            <ellipse cx="160" cy="149" rx="27" ry="6" fill="#f4f0e4"/>
+            <rect x="152" y="128" width="16" height="18" fill="#f4f0e4"/>
+            <ellipse cx="160" cy="128" rx="21" ry="4.5" fill="#fbf8ef"/>
+            <rect x="156" y="112" width="8" height="14" fill="#f4f0e4"/>
+            <ellipse cx="160" cy="112" rx="13" ry="3.2" fill="#fbf8ef"/>
+            <path d="M160 122v-16M152 126q-6-12-10-6M168 126q6-12 10-6" stroke="#bfe8ff" stroke-width="1.8" fill="none" opacity=".9"/>
+            <g fill="#d7f1ff"><circle cx="146" cy="132" r="1.6"/><circle cx="173" cy="126" r="1.5"/><circle cx="164" cy="140" r="1.4"/><circle cx="153" cy="143" r="1.3"/></g>
+            <!-- 凉亭 -->
+            <g>
+              <path d="M236 122l26-20 26 20z" fill="#2f5d4c"/>
+              <rect x="241" y="122" width="4" height="24" fill="#f1eee4"/><rect x="253" y="122" width="4" height="24" fill="#f1eee4"/><rect x="268" y="122" width="4" height="24" fill="#f1eee4"/><rect x="279" y="122" width="4" height="24" fill="#f1eee4"/>
+              <rect x="238" y="144" width="48" height="4" fill="#cfc7b4"/>
+            </g>
+            <!-- 树 -->
+            <g>
+              <rect x="60" y="118" width="8" height="40" rx="2" fill="#5d4631"/>
+              <circle cx="52" cy="100" r="22" fill="#2f7a3a"/><circle cx="78" cy="94" r="24" fill="#3a8a41"/><circle cx="64" cy="76" r="21" fill="#4c9b4d"/><circle cx="82" cy="112" r="17" fill="#357f3c"/><circle cx="48" cy="114" r="16" fill="#3f8f45"/>
+              <rect x="206" y="122" width="5" height="30" rx="2" fill="#e6e1d3"/>
+              <circle cx="200" cy="108" r="16" fill="#6ea844"/><circle cx="216" cy="104" r="17" fill="#7db64e"/><circle cx="208" cy="92" r="15" fill="#8cc257"/>
+            </g>
+            <!-- 长椅 -->
+            <g fill="#9a6234"><rect x="92" y="142" width="28" height="4" rx="1"/><rect x="92" y="134" width="28" height="3.5" rx="1"/><rect x="95" y="146" width="3" height="8" fill="#263029"/><rect x="114" y="146" width="3" height="8" fill="#263029"/></g>
+            <!-- 花丛 -->
+            <g>
+              <circle cx="122" cy="182" r="3" fill="#e2414f"/><circle cx="130" cy="186" r="3" fill="#ff8fb1"/><circle cx="110" cy="187" r="3" fill="#ffd43b"/><circle cx="212" cy="182" r="3" fill="#a678ff"/><circle cx="222" cy="187" r="3" fill="#e2414f"/><circle cx="232" cy="181" r="3" fill="#ffd43b"/><circle cx="204" cy="188" r="3" fill="#ff8fb1"/>
+              <g fill="#3f7a2a"><ellipse cx="122" cy="189" rx="8" ry="3"/><ellipse cx="216" cy="189" rx="14" ry="3.5"/></g>
+            </g>
+            <!-- 手机姿态提示 -->
+            <g transform="translate(22 18)">
+              <rect x="0" y="0" width="30" height="50" rx="6" fill="rgba(8,14,10,.5)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+              <rect x="4" y="6" width="22" height="38" rx="3" fill="rgba(168,224,106,.28)"/>
+              <path d="M40 12a16 16 0 0 1 6 12M48 6a24 24 0 0 1 9 18" stroke="rgba(255,255,255,.75)" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <div class="absolute top-3 left-3 tag px-2.5 py-1 rounded-md bg-black/40 border border-white/10 text-[11px] text-lime-200">写实公园 · 手机姿态</div>
+        </div>
+        <div class="p-6">
+          <h2 class="text-xl font-semibold group-hover:text-lime-300 transition-colors">晴翠公园 · SUNLIT PARK</h2>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">午后四点的写实风格公园。喷泉广场、林荫步道、花坛长椅、湖面与凉亭；手机开启姿态视角，抬起手机环顾四周。</p>
+          <div class="mt-5 flex items-center justify-between">
+            <span class="text-xs text-slate-500">手机陀螺仪环顾 · 触摸拖动 · 归零</span>
+            <span class="text-lime-400 group-hover:translate-x-1 transition-transform">进入 →</span>
+          </div>
+        </div>
+      </a>
+
     </section>
 
     <footer class="mt-20 pt-8 border-t border-white/10 text-sm text-slate-600">
       <p>纯静态页面 · Three.js r128 / r160 · 需联网加载 CDN 资源 · 建议使用桌面浏览器获得最佳体验</p>
+      <p class="mt-2">晴翠公园支持手机姿态（陀螺仪 / 方向传感器）与触摸拖动，需在 HTTPS 下用系统浏览器（Safari / Chrome）打开。</p>
     </footer>
 
   </main>
