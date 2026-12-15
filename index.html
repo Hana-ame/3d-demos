@@ -27,13 +27,13 @@
     <header class="mb-14">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-sky-400/30 bg-sky-400/10 text-sky-300 text-xs font-medium tracking-wide mb-6">
         <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
-        WEBGL · THREE.JS · 第一人称漫游
+        WEBGL · THREE.JS · 实时 3D 场景
       </div>
       <h1 class="text-4xl md:text-6xl font-bold tracking-tight leading-tight">
         3D <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-fuchsia-400">交互场景</span>合集
       </h1>
       <p class="mt-5 text-slate-400 text-base md:text-lg max-w-2xl leading-relaxed">
-        五个可自由漫游的三维场景。点击进入，用键盘移动、鼠标环顾，沉浸式探索。
+        六个可探索的三维场景。点击进入，用键盘漫游或拖拽环绕，沉浸式探索。
       </p>
     </header>
 
@@ -180,10 +180,50 @@
         </div>
       </a>
 
+      <!-- 星渊之门 -->
+      <a href="./aether-gate/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-cyan-400/50 hover:shadow-2xl hover:shadow-cyan-500/10 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+        <div class="relative h-48 overflow-hidden bg-gradient-to-b from-slate-950 via-blue-950 to-cyan-950">
+          <div class="absolute inset-0 opacity-80" style="background-image:radial-gradient(circle at 50% 42%,rgba(56,189,248,.30) 0,transparent 42%),radial-gradient(circle at 50% 42%,rgba(251,191,36,.16) 0,transparent 24%);"></div>
+          <!-- 星门与海面倒影 -->
+          <svg class="absolute inset-0 w-full h-full" viewBox="0 0 320 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="gateRefl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".55"/><stop offset="1" stop-color="#0f172a" stop-opacity="0"/></linearGradient>
+              <radialGradient id="gateCore" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e0f2fe"/><stop offset=".45" stop-color="#38bdf8"/><stop offset="1" stop-color="#1e3a8a" stop-opacity="0"/></radialGradient>
+            </defs>
+            <g transform="translate(160 82)">
+              <circle r="56" fill="none" stroke="#0e7490" stroke-width="11" opacity=".55"/>
+              <circle r="56" fill="none" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="3 9" opacity=".8"/>
+              <circle r="46" fill="url(#gateCore)"/>
+              <ellipse rx="68" ry="20" fill="none" stroke="#7dd3fc" stroke-width="1.2" opacity=".5" transform="rotate(-18)"/>
+              <circle cx="-64" cy="-40" r="2.2" fill="#bae6fd"/><circle cx="66" cy="-34" r="2" fill="#fbbf24"/><circle cx="72" cy="26" r="2" fill="#bae6fd"/>
+            </g>
+            <!-- 海面与倒影 -->
+            <rect x="112" y="138" width="96" height="54" fill="url(#gateRefl)" opacity=".6"/>
+            <g stroke="#7dd3fc" stroke-width="1.2" opacity=".45">
+              <path d="M120 146h80M128 154h64M136 162h48M142 170h36"/>
+            </g>
+            <g stroke="#60a5fa" stroke-width="1" opacity=".5">
+              <path d="M0 140h108M212 140h108M24 152h72M224 152h72"/>
+            </g>
+            <!-- 方尖碑 -->
+            <path d="M84 140l6-52 6 52z" fill="#020617"/><path d="M226 140l6-46 6 46z" fill="#020617"/>
+          </svg>
+          <div class="absolute top-3 left-3 tag px-2.5 py-1 rounded-md bg-black/40 border border-white/10 text-[11px] text-cyan-200">星海 · 电影级后处理</div>
+        </div>
+        <div class="p-6">
+          <h2 class="text-xl font-semibold group-hover:text-cyan-300 transition-colors">星渊之门 · AETHER GATE</h2>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">程序化星海上的巨型星门。HDR 泛光、体积光、海面实时倒影、电弧闪电与粒子风暴，双击画面释放能量脉冲。</p>
+          <div class="mt-5 flex items-center justify-between">
+            <span class="text-xs text-slate-500">拖拽环绕 · 滚轮缩放 · 空格启动星门</span>
+            <span class="text-cyan-400 group-hover:translate-x-1 transition-transform">进入 →</span>
+          </div>
+        </div>
+      </a>
+
     </section>
 
     <footer class="mt-20 pt-8 border-t border-white/10 text-sm text-slate-600">
-      <p>纯静态页面 · Three.js r128 · 需联网加载 CDN 资源 · 建议使用桌面浏览器获得最佳体验</p>
+      <p>纯静态页面 · Three.js r128 / r160 · 需联网加载 CDN 资源 · 建议使用桌面浏览器获得最佳体验</p>
     </footer>
 
   </main>

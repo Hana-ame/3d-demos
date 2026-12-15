@@ -1,6 +1,6 @@
 # 3D 交互场景合集
 
-五个基于 Three.js 的纯静态 3D 漫游场景，通过 GitHub Pages 发布。
+六个基于 Three.js 的纯静态 3D 场景，通过 GitHub Pages 发布。
 
 在线访问：https://hana-ame.github.io/3d-demos/
 
@@ -13,10 +13,11 @@
 | `ocean-planet/` | 水世界 · 气态巨星的海洋卫星 | WASD 移动，Space 上升，Shift/C 下潜，滚轮调速，H 切换 HUD |
 | `aurora-station/` | 极光观测站 · AURORA-7 极夜冰原观测前哨 | WASD 移动，鼠标环顾，Shift 奔跑，F 手电，H 隐藏界面，M 风声 |
 | `neon-alley/` | 不夜巷 · NEON ALLEY 雨夜霓虹街区 | WASD 移动，鼠标环顾，Shift 疾走，T 自动漫游，R 雨，H 隐藏界面，M 声音 |
+| `aether-gate/` | 星渊之门 · AETHER GATE 星海电影级特效场景 | 拖拽环绕，滚轮缩放，Space 启动星门，双击画面释放脉冲，R 重置视角，A 自动巡航，音效/全屏按钮 |
 
 ## 技术
 
-每个场景都是自包含的单文件 HTML，通过 CDN 加载 Three.js r128（部分场景还使用 Tailwind CSS / Lucide 图标）。无需构建步骤，无需 npm 依赖。页面需要联网以加载 CDN 资源，建议使用桌面浏览器。
+每个场景都是自包含的单文件 HTML，通过 CDN 加载 Three.js（多数场景为 r128，星渊之门为 r0.160.0 importmap 版本；部分场景还使用 Tailwind CSS / Lucide 图标）。无需构建步骤，无需 npm 依赖。页面需要联网以加载 CDN 资源，建议使用桌面浏览器。
 
 ## 发布
 
