@@ -1634,8 +1634,11 @@
   // ============================================================
   function screenAngle() {
     var a = 0;
-    if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
-    else if (typeof window.orientation === 'number') a = window.orientation;
+    // window.orientation is the convention the classic three.js DeviceOrientationControls
+    // was proven against on mobile (90 = landscape-left). Prefer it when present and only
+    // fall back to screen.orientation.angle on browsers that dropped the legacy property.
+    if (typeof window.orientation === 'number') a = window.orientation;
+    else if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
     a = ((Math.round(a) % 360) + 360) % 360;
     return a;
   }
@@ -1663,9 +1666,11 @@
     source: null,          // 'deviceorientation' | 'deviceorientationabsolute' | null
     listening: false,
     rawAlpha: null, rawBeta: null, rawGamma: null,
-    prevRawAlpha: null,
-    yawRel: 0, targetYaw: 0, targetBeta: 90, targetGamma: 0,
-    smYaw: 0, smBeta: 90, smGamma: 0,
+    anchored: false,       // true once yawOffset / smoothQuat are seeded from a real sample
+    orientUsed: null,      // screen angle (deg) the current target quaternion was built with
+    yawOffset: 0,          // horizontal recenter offset (radians, rotation about world Y)
+    targetQuat: new THREE.Quaternion(),
+    smoothQuat: new THREE.Quaternion(),
     hasData: false, lastEvent: 0, evCount: 0, rate: 0,
     pendingTimer: null, rateTimer: 0
   };
@@ -1684,25 +1689,21 @@
     orient.rawAlpha = a; orient.rawBeta = b; orient.rawGamma = g;
     orient.evCount++; orient.lastEvent = performance.now();
 
-    if (orient.prevRawAlpha === null) {
-      orient.prevRawAlpha = a; orient.yawRel = 0;
-    } else {
-      var d = a - orient.prevRawAlpha;
-      if (d > 180) d -= 360; else if (d < -180) d += 360;
-      orient.yawRel += d;
-      orient.prevRawAlpha = a;
-    }
-    orient.targetYaw = orient.yawRel;
-    orient.targetBeta = b;
-    orient.targetGamma = g;
-
     if (!orient.hasData) {
       orient.hasData = true;
+      orient.anchored = false;
       if (orient.mode === 'pending') {
         if (orient.pendingTimer) { clearTimeout(orient.pendingTimer); orient.pendingTimer = null; }
         enterGyroMode();
       }
     }
+    // Rebuild the camera quaternion from the raw pose on every sample.
+    // Alpha / beta / gamma must NOT be smoothed independently: in landscape the gamma
+    // angle sits on its ±90° branch boundary, and the sensor representation flips
+    // (beta 0 <-> 180, alpha +180, gamma sign flip) for the very same physical pose.
+    // Interpolating Euler angles across that flip made the camera tumble. All smoothing
+    // now happens in quaternion space (see applyGyro).
+    updateGyroTarget();
   }
   function attachOrientation() {
     if (orient.listening) return;
@@ -1711,24 +1712,61 @@
     window.addEventListener('deviceorientation', function (e) { onOrient(e, 'deviceorientation'); });
   }
 
-  var eulerTmp = new THREE.Euler();
   var q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
   var zAxis = new THREE.Vector3(0, 0, 1);
-  var qTmp = new THREE.Quaternion();
-  var q0 = new THREE.Quaternion();
+  var yAxis = new THREE.Vector3(0, 1, 0);
+  var eTmp = new THREE.Euler();
+  var qRaw = new THREE.Quaternion();
+  var qAxis = new THREE.Quaternion();
+  var qYawOff = new THREE.Quaternion();
+  var viewTmp = new THREE.Vector3();
   var touchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
+  // device orientation (deg) -> camera quaternion (three world), with screen-orientation
+  // compensation. Same construction as three.js DeviceOrientationControls.
+  function rawCameraQuat(alphaDeg, betaDeg, gammaDeg, orientDeg, out) {
+    eTmp.set(deg(betaDeg), deg(alphaDeg), -deg(gammaDeg), 'YXZ');
+    out.setFromEuler(eTmp);
+    out.multiply(q1);                                   // camera looks out the back of the device
+    qAxis.setFromAxisAngle(zAxis, -deg(orientDeg));     // compensate for screen rotation
+    out.multiply(qAxis);
+    return out;
+  }
+
+  function updateGyroTarget() {
+    if (orient.rawAlpha === null) return;
+    var screenDeg = screenAngle();
+    rawCameraQuat(orient.rawAlpha, orient.rawBeta, orient.rawGamma, screenDeg, qRaw);
+
+    if (!orient.anchored) {
+      // anchor: make the current horizontal facing direction the scene front (-Z)
+      viewTmp.set(0, 0, -1).applyQuaternion(qRaw);
+      if (Math.hypot(viewTmp.x, viewTmp.z) > 0.12) {
+        orient.yawOffset = -Math.atan2(-viewTmp.x, -viewTmp.z);
+      } else {
+        orient.yawOffset = 0;
+      }
+      orient.anchored = true;
+      orient.targetQuat.copy(qRaw).premultiply(qYawOff.setFromAxisAngle(yAxis, orient.yawOffset));
+      orient.smoothQuat.copy(orient.targetQuat);      // snap: no sweep from a stale pose
+      orient.orientUsed = screenDeg;
+      return;
+    }
+    qYawOff.setFromAxisAngle(yAxis, orient.yawOffset);
+    orient.targetQuat.copy(qRaw).premultiply(qYawOff);
+    orient.orientUsed = screenDeg;
+  }
+
   function applyGyro(dt) {
-    var k = 1 - Math.exp(-dt * 15);
-    orient.smYaw += (orient.targetYaw - orient.smYaw) * k;
-    orient.smBeta += (orient.targetBeta - orient.smBeta) * k;
-    orient.smGamma += (orient.targetGamma - orient.smGamma) * k;
-    eulerTmp.set(deg(orient.smBeta), deg(orient.smYaw), -deg(orient.smGamma), 'YXZ');
-    qTmp.setFromEuler(eulerTmp);
-    qTmp.multiply(q1);
-    q0.setFromAxisAngle(zAxis, -deg(screenAngle()));
-    qTmp.multiply(q0);
-    camera.quaternion.copy(qTmp);
+    // screen orientation can change between sensor samples: rebuild target with the new angle
+    if (orient.anchored && screenAngle() !== orient.orientUsed) updateGyroTarget();
+    var k = Math.min(1, 1 - Math.exp(-dt * 16));
+    if (orient.smoothQuat.dot(orient.targetQuat) < 0) {
+      // keep the slerp on the short arc
+      orient.targetQuat.set(-orient.targetQuat.x, -orient.targetQuat.y, -orient.targetQuat.z, -orient.targetQuat.w);
+    }
+    orient.smoothQuat.slerp(orient.targetQuat, k);
+    camera.quaternion.copy(orient.smoothQuat);
   }
   function applyTouch(dt) {
     // arrow keys (desktop convenience)
@@ -1776,8 +1814,9 @@
 
   function enterGyroMode() {
     orient.mode = 'gyro';
-    // first sample: snap smoothing targets so view doesn't sweep from a stale pose
-    orient.smYaw = orient.targetYaw; orient.smBeta = orient.targetBeta; orient.smGamma = orient.targetGamma;
+    // first sample: snap straight to the current pose so the view doesn't sweep from a stale one
+    orient.anchored = false;
+    if (orient.rawAlpha !== null) updateGyroTarget();
     setPill('gyro', '姿态控制中 · 转动手机环顾');
     hintText.textContent = '转动手机环顾四周 · 抬头看树影天空 · 低头看石板路';
     toast('姿态视角已开启 · 转动手机环顾公园', 2400);
@@ -1791,8 +1830,8 @@
   }
   function resetOrientation(msg) {
     if (orient.mode === 'gyro') {
-      orient.prevRawAlpha = orient.rawAlpha;
-      orient.yawRel = 0; orient.targetYaw = 0; orient.smYaw = 0;
+      orient.anchored = false;
+      updateGyroTarget();   // re-anchor: current facing -> scene front, snap upright
     } else {
       touch.yaw = 0; touch.pitch = 0.03;
     }
