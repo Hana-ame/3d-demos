@@ -1,6 +1,6 @@
 # 3D 交互场景合集
 
-八个基于 Three.js 的纯静态 3D 场景，通过 GitHub Pages 发布。
+九个基于 Three.js 的纯静态 3D 场景，通过 GitHub Pages 发布。
 
 在线访问：https://hana-ame.github.io/3d-demos/
 
@@ -16,6 +16,7 @@
 | `aether-gate/` | 星渊之门 · AETHER GATE 星海电影级特效场景 | 拖拽环绕，滚轮缩放，Space 启动星门，双击画面释放脉冲，R 重置视角，A 自动巡航，音效/全屏按钮 |
 | `sunlit-park/` | 晴翠公园 · SUNLIT PARK 写实风格公园（手机姿态 / 触摸） | 手机：开启姿态视角后转动手机环顾，或触摸拖动、双击归零；桌面：鼠标拖动 / 方向键，R 归零，H 隐藏界面 |
 | `tesseract-bookshelf/` | TESSERACT · 星际穿越书柜 | 自动电影导览，拖拽环绕，滚轮缩放，Space 切换导览/自由视角，1–4 / ←→ 切章，S 声音，F 全屏 |
+| `genshin-style/` | 风起原野 · WINDRISE VALE 动漫风开放世界（卡通渲染） | WASD 移动，鼠标环顾，Space 跳跃 / 空中展开风之翼滑翔，Shift 冲刺，E 风涡，Q 元素爆发，滚轮缩放，H 隐藏界面，M 风声 |
 
 ## 技术
 
