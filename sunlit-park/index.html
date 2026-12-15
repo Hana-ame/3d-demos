@@ -471,58 +471,128 @@
   birchTex.repeat.set(2, 2);
 
   // ---- leaf cluster textures ----
+  function shadeHex(hex, k) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = Math.min(255, Math.round(((n >> 16) & 255) * k));
+    var g2 = Math.min(255, Math.round(((n >> 8) & 255) * k));
+    var b = Math.min(255, Math.round((n & 255) * k));
+    return 'rgb(' + r + ',' + g2 + ',' + b + ')';
+  }
+  // pointed ovate leaf silhouette: base at (0,0), tip at (L,0)
+  function leafPath(g, L, W) {
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.bezierCurveTo(L * 0.16, -W * 0.68, L * 0.66, -W * 0.60, L, 0);
+    g.bezierCurveTo(L * 0.66, W * 0.60, L * 0.16, W * 0.68, 0, 0);
+    g.closePath();
+  }
+  function drawLeafDetail(g, L, W) {
+    // midrib
+    g.strokeStyle = 'rgba(16, 32, 10, 0.34)';
+    g.lineWidth = Math.max(1, L * 0.032);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(L * 0.95, 0); g.stroke();
+    // side veins
+    g.strokeStyle = 'rgba(16, 32, 10, 0.20)';
+    g.lineWidth = Math.max(0.8, L * 0.02);
+    for (var k = 1; k <= 4; k++) {
+      var x = L * (0.10 + k * 0.17);
+      g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + L * 0.07, -W * 0.20, x + L * 0.15, -W * 0.38); g.stroke();
+      g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + L * 0.07, W * 0.20, x + L * 0.15, W * 0.38); g.stroke();
+    }
+    // subtle top sheen
+    g.strokeStyle = 'rgba(255, 255, 225, 0.16)';
+    g.lineWidth = Math.max(1, L * 0.045);
+    g.beginPath(); g.moveTo(L * 0.08, -W * 0.20); g.quadraticCurveTo(L * 0.5, -W * 0.30, L * 0.86, -W * 0.08); g.stroke();
+  }
   function makeLeafClusterTex(palette, leafCount, leafSize, spread, aspect) {
     aspect = aspect || 1;
-    return makeTex(512, 512, function (g, W, H) {
-      var cx = 256, cy = 256;
-      for (var pass = 0; pass < 3; pass++) {
-        var n = Math.round(leafCount * (pass === 0 ? 0.34 : (pass === 1 ? 0.5 : 0.5)));
+    var S = 1024, k = S / 512;
+    return makeTex(S, S, function (g, W, H) {
+      var cx = W / 2, cy = H / 2;
+      // a few twigs so the spray reads as a real branch cluster
+      g.lineCap = 'round';
+      for (var t = 0; t < 5; t++) {
+        var ta = rand() * Math.PI * 2, tr = spread * k * rr(0.5, 0.92);
+        g.strokeStyle = 'rgba(52, 42, 24, 0.5)';
+        g.lineWidth = rr(2, 4.5);
+        g.beginPath(); g.moveTo(cx, cy);
+        g.quadraticCurveTo(cx + Math.cos(ta) * tr * 0.5 + rr(-34, 34), cy + Math.sin(ta) * tr * 0.5 / aspect + rr(-34, 34), cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr / aspect);
+        g.stroke();
+      }
+      // three depth layers: shadowed back leaves, dense main body, sun-touched front leaves
+      var passes = [
+        { frac: 0.36, size: 1.16, mode: 'dark' },
+        { frac: 0.42, size: 1.0, mode: 'mid' },
+        { frac: 0.22, size: 0.82, mode: 'bright' }
+      ];
+      passes.forEach(function (pass) {
+        var n = Math.round(leafCount * pass.frac);
         for (var i = 0; i < n; i++) {
-          var ang = rand() * Math.PI * 2, rad = Math.pow(rand(), 0.58) * spread;
+          var ang = rand() * Math.PI * 2, rad = Math.pow(rand(), 0.62) * spread * k * 0.92;
           var x = cx + Math.cos(ang) * rad, y = cy + Math.sin(ang) * rad / aspect;
-          var a = rand() * Math.PI * 2;
-          var l = leafSize * rr(0.7, 1.3), w = l * rr(0.4, 0.6);
-          g.save(); g.translate(x, y); g.rotate(a);
-          g.fillStyle = pick(palette);
-          g.globalAlpha = pass === 0 ? rr(0.88, 1) : rr(0.92, 1);
-          g.beginPath(); g.ellipse(0, 0, l / 2, w / 2, 0, 0, Math.PI * 2); g.fill();
-          g.globalAlpha = pass === 0 ? 0.35 : 0.42;
-          g.strokeStyle = pass === 0 ? 'rgba(0,0,0,.45)' : 'rgba(255,255,220,.38)';
-          g.lineWidth = 1.1;
-          g.beginPath(); g.moveTo(-l / 2, 0); g.lineTo(l / 2, 0); g.stroke();
+          var L = leafSize * k * rr(0.72, 1.26) * pass.size;
+          var Wd = L * rr(0.42, 0.56);
+          // outer rim leaves point outward (natural spray edge), inner leaves fill in every direction
+          var rot = rad > spread * k * 0.62 ? ang + rr(-1.4, 1.4) : rand() * Math.PI * 2;
+          g.save();
+          g.translate(x, y);
+          g.rotate(rot);
+          var col = pick(palette);
+          var grad = g.createLinearGradient(L * 0.5, -Wd * 0.55, L * 0.55, Wd * 0.55);
+          grad.addColorStop(0, shadeHex(col, pass.mode === 'bright' ? 1.26 : (pass.mode === 'dark' ? 0.88 : 1.03)));
+          grad.addColorStop(1, shadeHex(col, pass.mode === 'bright' ? 1.0 : (pass.mode === 'dark' ? 0.66 : 0.82)));
+          g.fillStyle = grad;
+          g.globalAlpha = 1;
+          leafPath(g, L, Wd);
+          g.fill();
+          g.strokeStyle = 'rgba(12, 26, 8, 0.30)';
+          g.lineWidth = Math.max(1, L * 0.022);
+          g.stroke();
+          drawLeafDetail(g, L, Wd);
           g.restore();
         }
-      }
-      g.globalAlpha = 1;
+      });
     });
   }
-  var leafTexA = makeLeafClusterTex(['#28501f', '#335f27', '#3d6e2e', '#487d35', '#528a3b', '#2d5824', '#5c9645', '#417431', '#36662b'], 150, 26, 226);
-  var leafTexB = makeLeafClusterTex(['#5f8535', '#74993f', '#88ab4c', '#54772d', '#9bbb5b', '#7ba243', '#678d39'], 190, 19, 222);
+  var leafTexA = makeLeafClusterTex(['#28501f', '#335f27', '#3d6e2e', '#487d35', '#528a3b', '#2d5824', '#5c9645', '#417431', '#36662b'], 300, 26, 222);
+  var leafTexB = makeLeafClusterTex(['#5f8535', '#74993f', '#88ab4c', '#54772d', '#9bbb5b', '#7ba243', '#678d39'], 360, 18, 220);
 
   // ---- willow frond (tall) ----
-  var frondTex = makeTex(128, 512, function (g, W, H) {
-    for (var s = 0; s < 12; s++) {
-      var bx = rr(14, W - 14), sway = rr(-22, 22);
-      var endY = rr(360, 505);
-      g.strokeStyle = '#77853f'; g.lineWidth = 2; g.globalAlpha = 0.85;
+  var frondTex = makeTex(256, 1024, function (g, W, H) {
+    g.lineCap = 'round';
+    var strands = 15;
+    for (var s = 0; s < strands; s++) {
+      var bx = rr(18, W - 18), sway = rr(-34, 34);
+      var endY = rr(H * 0.70, H * 0.995);
+      g.strokeStyle = 'rgba(104, 116, 58, 0.9)';
+      g.lineWidth = rr(1.6, 2.8);
       g.beginPath(); g.moveTo(bx, 0);
       g.bezierCurveTo(bx + sway, endY * 0.35, bx - sway * 0.6, endY * 0.7, bx + sway * 0.4, endY);
       g.stroke();
-      for (var k = 0; k < 26; k++) {
-        var t = k / 26, y = Math.pow(t, 0.9) * endY;
-        var x = bx + sway * Math.sin(t * 2.6 + s) * 0.8;
-        var a = (rand() - 0.5) * 1.9 + (k % 2 ? 0.5 : -0.5) + 0.15;
-        var l = rr(15, 25), w = rr(3.2, 5);
-        g.save(); g.translate(x + (k % 2 ? 1 : -1) * rr(0, 4), y); g.rotate(a + Math.PI / 2 * (k % 2 ? 1 : -1) * 0.9);
-        g.fillStyle = pick(['#7f9a45', '#8fae4f', '#6b8738', '#9dbb5c', '#7a9642']);
-        g.globalAlpha = rr(0.85, 1);
-        g.beginPath(); g.ellipse(0, l / 2, w / 2, l / 2, 0, 0, 7); g.fill();
+      var n = Math.round(endY / 17);
+      for (var k = 0; k < n; k++) {
+        var t = (k + 0.5) / n;
+        var mt = 1 - t;
+        var y = Math.pow(t, 0.92) * endY;
+        var x = mt * mt * mt * bx + 3 * mt * mt * t * (bx + sway) + 3 * mt * t * t * (bx - sway * 0.6) + t * t * t * (bx + sway * 0.4);
+        var side = (k % 2 ? 1 : -1);
+        var ang = side > 0 ? rr(0.55, 1.15) : Math.PI - rr(0.55, 1.15);
+        var L = rr(26, 44) * (1 - 0.28 * t), Wd = L * rr(0.17, 0.24);
+        g.save(); g.translate(x, y); g.rotate(ang);
+        var col = pick(['#7f9a45', '#8fae4f', '#6b8738', '#9dbb5c', '#7a9642', '#86a348', '#657f33']);
+        var grad = g.createLinearGradient(0, 0, L, 0);
+        grad.addColorStop(0, shadeHex(col, 0.78));
+        grad.addColorStop(0.6, shadeHex(col, 1.06));
+        grad.addColorStop(1, shadeHex(col, 0.90));
+        g.fillStyle = grad;
+        leafPath(g, L, Wd); g.fill();
+        g.strokeStyle = 'rgba(20, 40, 12, 0.22)'; g.lineWidth = 1; g.stroke();
+        g.strokeStyle = 'rgba(20, 40, 12, 0.26)'; g.lineWidth = Math.max(0.8, L * 0.03);
+        g.beginPath(); g.moveTo(L * 0.04, 0); g.lineTo(L * 0.94, 0); g.stroke();
         g.restore();
       }
     }
-    g.globalAlpha = 1;
   });
-
   // ---- grass tuft ----
   function drawBezierBlade(g, x0, y0, cx, cy, x1, y1, w, color, alpha) {
     g.strokeStyle = color; g.globalAlpha = alpha; g.lineCap = 'round';
@@ -1102,7 +1172,7 @@
   // ============================================================
   //  trees (instanced foliage cards)
   // ============================================================
-  var cardsA = [], cardsB = [], fronds = [], bgTrunks = [];
+  var cardsA = [], cardsB = [], bgCardsA = [], bgCardsB = [], bgTrunks = [];
   var _dummy = new THREE.Object3D();
   function pushCard(list, p, s, tint) {
     _dummy.position.copy(p);
@@ -1127,7 +1197,7 @@
       bgTrunks.push({ x: x, z: z, h: h, r: r0 });
     } else {
       var rz = rr(-0.04, 0.04), rx = rr(-0.03, 0.03);
-      trunk = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 10, 1), isBirch ? matBirch : matBark);
+      trunk = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 12, 2), isBirch ? matBirch : matBark);
       trunk.position.set(x, h / 2, z);
       trunk.rotation.z = rz;
       trunk.rotation.x = rx;
@@ -1158,8 +1228,9 @@
     var cr = (isBirch ? rr(2.1, 2.7) : rr(3.2, 4.1)) * scale * (bg ? 1.5 : 1);
     var cy = h + cr * (bg ? 0.26 : 0.34);
     var cry = cr * (bg ? 0.85 : 0.82);
-    var list = isBirch ? cardsB : cardsA;
+    var list = bg ? (isBirch ? bgCardsB : bgCardsA) : (isBirch ? cardsB : cardsA);
     var tints = bg ? TINTS_BG : (isBirch ? TINTS_B : TINTS_A);
+    // foreground crowns use crossed 3-plane "puffs"; the distant ring stays single cards
     var n = bg ? 17 : (isBirch ? 30 : 38);
     for (var i = 0; i < n; i++) {
       var u = rand() * Math.PI * 2, v = Math.acos(rr(-1, 1));
@@ -1167,8 +1238,17 @@
       var px = x + Math.sin(v) * Math.cos(u) * cr * rad;
       var py = cy + Math.cos(v) * cry * rad;
       var pz = z + Math.sin(v) * Math.sin(u) * cr * rad;
-      var s = (isBirch ? rr(1.3, 1.85) : rr(1.7, 2.45)) * scale * (bg ? 1.35 : 1);
-      pushCard(list, new THREE.Vector3(px, py, pz), s, pick(tints));
+      var s = (isBirch ? rr(1.35, 1.9) : rr(1.85, 2.5)) * scale * (bg ? 1.5 : 1);
+      var tint;
+      if (bg) {
+        tint = pick(tints);
+      } else {
+        // shading gradient: darker inside / underneath, sunlit on top
+        var ny = clamp((py - (cy - cry)) / (2 * cry), 0, 1);
+        var shade = (0.68 + 0.40 * ny) * (0.86 + 0.18 * Math.min(1, rad)) * rr(0.94, 1.06);
+        tint = new THREE.Color(pick(tints)).multiplyScalar(clamp(shade, 0.55, 1.22));
+      }
+      pushCard(list, new THREE.Vector3(px, py, pz), s, tint);
     }
     return { x: x, z: z, h: h, cr: cr, cy: cy };
   }
@@ -1231,12 +1311,13 @@
       scene.add(trunk);
       var cx = x + (x < -18 ? 1.5 : 0.3), cy = h + 1.8 * sc, cz = z + (x < -18 ? -0.4 : 0.3);
       var cr = 4.3 * sc;
-      // crown dome
-      for (var i = 0; i < 26; i++) {
+      // crown dome (crossed puffs, shaded from dark underside to lit top)
+      for (var i = 0; i < 22; i++) {
         var u = rand() * Math.PI * 2, v = Math.acos(rr(-0.15, 1));
         var rad = rr(0.3, 1);
         var p = new THREE.Vector3(cx + Math.sin(v) * Math.cos(u) * cr * rad, cy + Math.cos(v) * 1.7 * sc * rad + 0.3, cz + Math.sin(v) * Math.sin(u) * cr * rad);
-        pushCard(cardsA, p, rr(1.5, 2.2) * sc, pick(['#eef6d8', '#e2efcc', '#f6ffe4']));
+        var wny = clamp((p.y - (cy - 1.7 * sc)) / (3.4 * sc), 0, 1);
+        pushCard(cardsA, p, rr(1.45, 2.05) * sc, new THREE.Color(pick(['#eef6d8', '#e2efcc', '#f6ffe4'])).multiplyScalar(0.70 + 0.38 * wny));
       }
       // hanging fronds around the crown rim are added in the instanced block below
     });
@@ -1251,19 +1332,41 @@
       var x = Math.sin(a) * r, z = -5 - Math.cos(a) * r * 0.92;
       if (spotBlocked(x, z)) continue;
       var sc = rr(0.85, 1.45);
-      var n = 6;
+      var n = 5;
       for (var i = 0; i < n; i++) {
-        var p = new THREE.Vector3(x + rr(-0.75, 0.75) * sc, rr(0.3, 1.15) * sc, z + rr(-0.75, 0.75) * sc);
-        pushCard(cardsA, p, rr(0.95, 1.55) * sc, pick(tints));
+        var p = new THREE.Vector3(x + rr(-0.75, 0.75) * sc, rr(0.3, 1.1) * sc, z + rr(-0.75, 0.75) * sc);
+        var sny = clamp((p.y - 0.3 * sc) / (0.8 * sc), 0, 1);
+        pushCard(cardsA, p, rr(0.95, 1.5) * sc, new THREE.Color(pick(tints)).multiplyScalar(0.74 + 0.34 * sny));
       }
       placed++;
     }
   })();
 
-  function buildCardInstanced(list, tex) {
+  // crossed "puff" geometry: nPlanes quads around the vertical axis -> volumetric foliage cluster
+  function makePuffGeometry(nPlanes) {
+    var pos = [], norm = [], uv = [], idx = [], base = 0;
+    for (var i = 0; i < nPlanes; i++) {
+      var g = new THREE.PlaneGeometry(1, 1);
+      g.rotateY((Math.PI / nPlanes) * i);
+      var p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array, ix = g.index.array;
+      for (var a = 0; a < p.length; a++) { pos.push(p[a]); norm.push(n[a]); }
+      for (var b = 0; b < u.length; b++) uv.push(u[b]);
+      for (var c = 0; c < ix.length; c++) idx.push(ix[c] + base);
+      base += p.length / 3;
+      g.dispose();
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    return geo;
+  }
+
+  function buildCardInstanced(list, tex, geo) {
     if (!list.length) return null;
-    var geo = new THREE.PlaneGeometry(1, 1);
-    var mat = std({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.86, metalness: 0.0 });
+    geo = geo || new THREE.PlaneGeometry(1, 1);
+    var mat = std({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.84, metalness: 0.0 });
     var mesh = new THREE.InstancedMesh(geo, mat, list.length);
     var dummy = new THREE.Object3D(); var col = new THREE.Color();
     list.forEach(function (it, i) {
@@ -1280,8 +1383,11 @@
     scene.add(mesh);
     return mesh;
   }
-  buildCardInstanced(cardsA, leafTexA);
-  buildCardInstanced(cardsB, leafTexB);
+  var puffGeo = makePuffGeometry(3);
+  buildCardInstanced(cardsA, leafTexA, puffGeo);
+  buildCardInstanced(cardsB, leafTexB, puffGeo);
+  buildCardInstanced(bgCardsA, leafTexA);
+  buildCardInstanced(bgCardsB, leafTexB);
 
   // background trunks instanced
   (function () {
@@ -1327,8 +1433,8 @@
         list.push({ m: _dummy.matrix.clone(), tint: pick(['#ffffff', '#eef6da', '#e0efc8', '#f6ffe6']) });
       }
     });
-    var base = new THREE.PlaneGeometry(1, 1); base.translate(0, -0.5, 0);
-    var mat = std({ map: frondTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
+    var base = makePuffGeometry(2); base.translate(0, -0.5, 0);
+    var mat = std({ map: frondTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.88 });
     var mesh = new THREE.InstancedMesh(base, mat, list.length);
     var col = new THREE.Color();
     for (var i = 0; i < list.length; i++) {
