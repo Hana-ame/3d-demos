@@ -248,7 +248,9 @@
   //  renderer / scene / camera
   // ============================================================
   var canvas = document.getElementById('scene');
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+  // MSAA ("antialias: true") is disabled: edges are resolved by the temporal anti-aliasing
+  // pipeline below (sub-pixel jitter + reprojected history + neighbourhood clamp).
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -258,7 +260,9 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xbcd3e6);
+  // linear value: the TAA present pass sRGB-encodes the final image (sky dome covers the
+  // clear colour anyway, this just keeps the fallback colour consistent)
+  scene.background = new THREE.Color(0xbcd3e6).convertSRGBToLinear();
   scene.fog = new THREE.Fog(0xd9e2e3, 55, 300);
 
   var VIEWPOINT = new THREE.Vector3(0, 1.62, 10.2);
@@ -1630,6 +1634,188 @@
   renderer.shadowMap.needsUpdate = true;
 
   // ============================================================
+  //  temporal anti-aliasing (TAA) pipeline — replaces MSAA
+  //  - scene renders into an offscreen target with sub-pixel camera jitter
+  //    (Halton 2,3). ACES tone mapping stays baked into the materials,
+  //    the target holds tone-mapped linear colour; the present pass only
+  //    applies the sRGB encode.
+  //  - history is reprojected with the camera rotation delta only. The
+  //    viewpoint never translates (pure gyro/touch look-around), so that
+  //    reprojection is exact for every static pixel.
+  //  - a 3x3 neighbourhood clamp on the current frame removes ghosting
+  //    from the few moving things (fountain, ducks, butterflies, water).
+  // ============================================================
+  var taa = (function () {
+    var gl = renderer.getContext();
+    var halfOK = false;
+    try {
+      if (renderer.capabilities.isWebGL2) {
+        halfOK = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+      } else {
+        halfOK = !!(gl.getExtension('OES_texture_half_float') && gl.getExtension('OES_texture_half_float_linear') && gl.getExtension('EXT_color_buffer_half_float'));
+      }
+    } catch (err) { halfOK = false; }
+
+    var JITTER_N = 8;
+    var jitter = [];
+    (function () {
+      function halton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+      for (var i = 0; i < JITTER_N; i++) jitter.push([halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+    })();
+
+    var quadScene = new THREE.Scene();
+    var quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    var quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
+    quadMesh.frustumCulled = false;
+    quadScene.add(quadMesh);
+    var QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+    var resolveMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tCurr: { value: null }, tHist: { value: null },
+        uReproj: { value: new THREE.Matrix3() },
+        uTexel: { value: new THREE.Vector2() },
+        uTanFov: { value: new THREE.Vector2() },
+        uBlend: { value: 0.15 }, uValid: { value: 0 }
+      },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tCurr; uniform sampler2D tHist;',
+        'uniform mat3 uReproj; uniform vec2 uTexel; uniform vec2 uTanFov;',
+        'uniform float uBlend; uniform float uValid;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec3 curr = texture2D(tCurr, vUv).rgb;',
+        '  if (uValid < 0.5) { gl_FragColor = vec4(curr, 1.0); return; }',
+        '  vec2 ndc = vUv * 2.0 - 1.0;',
+        '  vec3 d = vec3(ndc.x * uTanFov.x, ndc.y * uTanFov.y, -1.0);',
+        '  vec3 dp = uReproj * d;',            // current view dir -> previous frame's view dir
+        '  vec3 outc = curr;',
+        '  if (dp.z < -1e-4) {',
+        '    vec2 puv = (dp.xy / (-dp.z * uTanFov)) * 0.5 + 0.5;',
+        '    if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0) {',
+        '      vec3 hist = texture2D(tHist, puv).rgb;',
+        '      vec3 mn = curr, mx = curr;',
+        '      for (int j = -1; j <= 1; j++) {',
+        '        for (int i = -1; i <= 1; i++) {',
+        '          vec3 c = texture2D(tCurr, vUv + vec2(float(i), float(j)) * uTexel).rgb;',
+        '          mn = min(mn, c); mx = max(mx, c);',
+        '        }',
+        '      }',
+        '      hist = clamp(hist, mn, mx);',
+        '      outc = mix(hist, curr, uBlend);',
+        '    }',
+        '  }',
+        '  gl_FragColor = vec4(outc, 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+    var presentMat = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null } },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tSrc; varying vec2 vUv;',
+        'vec3 lin2srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }',
+        'void main(){',
+        '  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 1.0);',
+        // tiny dither hides 8-bit banding when the half-float target is unavailable
+        '  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;',
+        '  c = clamp(c + n / 255.0, 0.0, 1.0);',
+        '  gl_FragColor = vec4(lin2srgb(c), 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+
+    var state = {
+      hdr: halfOK, w: 0, h: 0, frame: 0, valid: false,
+      sceneRT: null, histA: null, histB: null, histIdx: 0,
+      baseProj: new THREE.Matrix4(), prevQuat: new THREE.Quaternion(),
+      qTmp: new THREE.Quaternion(), m4: new THREE.Matrix4(), m3: new THREE.Matrix3(),
+      tmpSize: new THREE.Vector2()
+    };
+    function makeRT(w, h, depth) {
+      var rt = new THREE.WebGLRenderTarget(w, h, {
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat, type: halfOK ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        depthBuffer: depth, stencilBuffer: false
+      });
+      rt.texture.generateMipmaps = false;
+      rt.texture.encoding = THREE.LinearEncoding;
+      return rt;
+    }
+    function disposeRTs() {
+      if (state.sceneRT) state.sceneRT.dispose();
+      if (state.histA) state.histA.dispose();
+      if (state.histB) state.histB.dispose();
+      state.sceneRT = state.histA = state.histB = null;
+    }
+    function reset() {
+      state.valid = false; state.frame = 0;
+      state.baseProj.copy(camera.projectionMatrix);
+    }
+    function resize() {
+      var s = renderer.getDrawingBufferSize(state.tmpSize);
+      var W = Math.max(1, Math.floor(s.x)), H = Math.max(1, Math.floor(s.y));
+      if (W === state.w && H === state.h && state.sceneRT) { reset(); return; }
+      disposeRTs();
+      state.w = W; state.h = H;
+      state.sceneRT = makeRT(W, H, true);
+      state.histA = makeRT(W, H, false);
+      state.histB = makeRT(W, H, false);
+      reset();
+    }
+    function render() {
+      if (!state.sceneRT) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      camera.updateMatrixWorld();
+      var j = jitter[state.frame % JITTER_N];
+      camera.projectionMatrix.copy(state.baseProj);
+      camera.projectionMatrix.elements[8] -= j[0] * 2 / state.w;  // sub-pixel NDC jitter
+      camera.projectionMatrix.elements[9] -= j[1] * 2 / state.h;
+
+      renderer.setRenderTarget(state.sceneRT);
+      renderer.render(scene, camera);
+      camera.projectionMatrix.copy(state.baseProj);
+
+      var readHist = state.histIdx === 0 ? state.histA : state.histB;
+      var writeHist = state.histIdx === 0 ? state.histB : state.histA;
+
+      state.qTmp.copy(state.prevQuat).conjugate().multiply(camera.quaternion); // q_prev^-1 * q_curr
+      state.m4.makeRotationFromQuaternion(state.qTmp);
+      state.m3.setFromMatrix4(state.m4);
+
+      var tf = Math.tan(camera.fov * Math.PI / 360);
+      resolveMat.uniforms.tCurr.value = state.sceneRT.texture;
+      resolveMat.uniforms.tHist.value = readHist.texture;
+      resolveMat.uniforms.uReproj.value.copy(state.m3);
+      resolveMat.uniforms.uTexel.value.set(1 / state.w, 1 / state.h);
+      resolveMat.uniforms.uTanFov.value.set(tf * camera.aspect, tf);
+      resolveMat.uniforms.uBlend.value = state.valid ? 0.15 : 1.0;
+      resolveMat.uniforms.uValid.value = state.valid ? 1 : 0;
+
+      var prevAuto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(writeHist);
+      quadMesh.material = resolveMat;
+      renderer.render(quadScene, quadCam);
+
+      presentMat.uniforms.tSrc.value = writeHist.texture;
+      renderer.setRenderTarget(null);
+      quadMesh.material = presentMat;
+      renderer.render(quadScene, quadCam);
+      renderer.autoClear = prevAuto;
+
+      state.histIdx = 1 - state.histIdx;
+      state.valid = true;
+      state.frame++;
+      state.prevQuat.copy(camera.quaternion);
+    }
+    return { state: state, resize: resize, reset: reset, render: render };
+  })();
+  window.__taaInfo = function () { return { hdr: taa.state.hdr, w: taa.state.w, h: taa.state.h, frame: taa.state.frame, valid: taa.state.valid }; };
+
+  // ============================================================
   //  viewport / resize
   // ============================================================
   function screenAngle() {
@@ -1649,6 +1835,7 @@
     camera.aspect = w / h;
     camera.fov = (w / h < 0.8) ? 76 : 64;
     camera.updateProjectionMatrix();
+    taa.resize();
     updateScreenLabel();
   }
   window.addEventListener('resize', updateViewport);
@@ -1848,7 +2035,7 @@
     } catch (err) {}
   }
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && state.started) requestWakeLock();
+    if (document.visibilityState === 'visible' && state.started) { requestWakeLock(); taa.reset(); }
   });
   var btnFs = el('btnFs');
   if (!document.documentElement.requestFullscreen) { btnFs.style.display = 'none'; }
@@ -2031,7 +2218,7 @@
     }
     pollen.geometry.attributes.position.needsUpdate = true;
 
-    renderer.render(scene, camera);
+    taa.render();
 
     // ---- HUD / stats ----
     frameCount++; fpsTimer += dt; uiTimer += dt; orient.rateTimer += dt;
