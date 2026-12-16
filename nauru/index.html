@@ -256,7 +256,7 @@ var SCENE = {
     viewpoint: [0, 1.65, 0],
     fov: [88, 70],
     pitch: 0.07,
-    exposure: 0.96,
+    exposure: 0.9,
     vignette: 0.3,
     taaBlend: 0.12,
     idle: { yaw: 0.03, pitch: 0.01, speed: 0.7 },
@@ -502,10 +502,16 @@ var texRunway = ctx.makeTex(256, 2048, function (g, W, H) {
 });
 // 混凝土
 var texConcrete = ctx.makeTex(256, 256, function (g, W, H) {
-  g.fillStyle = '#b3b0a6'; g.fillRect(0, 0, W, H);
-  for (var i = 0; i < 70; i++) { var x = rnd() * W, y = rnd() * H, r = 10 + rnd() * 36; wrapDraw(g, W, H, function (ox, oy) { g.fillStyle = rnd() < 0.5 ? 'rgba(206,204,194,.3)' : 'rgba(120,116,104,.26)'; g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.6, 0, 0, 6.283); g.fill(); }); }
-  g.strokeStyle = 'rgba(70,68,60,.5)'; g.lineWidth = 2.4; g.strokeRect(1, 1, W - 2, H - 2); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
-  for (var s = 0; s < 16; s++) { var sx = rnd() * W, sy = rnd() * H * 0.6, sh = 30 + rnd() * 100; var gr = g.createLinearGradient(0, sy, 0, sy + sh); gr.addColorStop(0, 'rgba(80,74,62,.26)'); gr.addColorStop(1, 'rgba(80,74,62,0)'); g.fillStyle = gr; g.fillRect(sx, sy, 2 + rnd() * 5, sh); }
+  g.fillStyle = '#b6b2a8'; g.fillRect(0, 0, W, H);
+  // fine aggregate speckle (no big blotches — they read as camo at distance)
+  for (var i = 0; i < 2600; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(214,212,204,.22)' : 'rgba(110,106,96,.18)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); }
+  // soft horizontal pour bands
+  for (var b = 0; b < 4; b++) { var by = rnd() * H; g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, by, W, 10 + rnd() * 14); g.fillStyle = 'rgba(70,66,58,.08)'; g.fillRect(0, by + 14, W, 3); }
+  // formwork joint lines
+  g.strokeStyle = 'rgba(70,68,60,.42)'; g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, H / 2 + 2); g.lineTo(W, H / 2 + 2); g.stroke();
+  // rain streaks running down from the top
+  for (var s = 0; s < 26; s++) { var sx = rnd() * W, sy = rnd() * H * 0.25, sh = 50 + rnd() * 150; var gr = g.createLinearGradient(0, sy, 0, sy + sh); gr.addColorStop(0, 'rgba(84,78,66,' + (0.1 + rnd() * 0.14) + ')'); gr.addColorStop(1, 'rgba(84,78,66,0)'); g.fillStyle = gr; g.fillRect(sx, sy, 1.5 + rnd() * 3, sh); }
 });
 // 墩柱（带潮线 / 海藻）
 var texPier = ctx.makeTex(128, 512, function (g, W, H) {
@@ -520,10 +526,14 @@ var texPier = ctx.makeTex(128, 512, function (g, W, H) {
 });
 // 波纹铁皮（屋顶 / 板房）
 var texCorrugated = ctx.makeTex(256, 256, function (g, W, H) {
-  g.fillStyle = '#d2d6d6'; g.fillRect(0, 0, W, H);
-  for (var x = 0; x < W; x += 16) { g.fillStyle = 'rgba(60,66,70,.30)'; g.fillRect(x, 0, 3, H); g.fillStyle = 'rgba(255,255,255,.42)'; g.fillRect(x + 3, 0, 4, H); }
-  for (var i = 0; i < 26; i++) { var sx = rnd() * W, sy = rnd() * H * 0.7, sh = 20 + rnd() * 90; var gr = g.createLinearGradient(0, sy, 0, sy + sh); gr.addColorStop(0, 'rgba(140,86,48,' + (0.2 + rnd() * 0.25) + ')'); gr.addColorStop(1, 'rgba(140,86,48,0)'); g.fillStyle = gr; g.fillRect(sx, sy, 3 + rnd() * 7, sh); }
-  for (var p = 0; p < 12; p++) { g.fillStyle = 'rgba(90,94,96,.25)'; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 10 + rnd() * 30, 6 + rnd() * 14, 0, 0, 6.283); g.fill(); }
+  g.fillStyle = '#d4d8d8'; g.fillRect(0, 0, W, H);
+  // subtle vertical sheen so long sheets don't look flat
+  var vg = g.createLinearGradient(0, 0, W, 0); vg.addColorStop(0, 'rgba(0,0,0,.05)'); vg.addColorStop(0.5, 'rgba(255,255,255,.06)'); vg.addColorStop(1, 'rgba(0,0,0,.05)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  for (var x = 0; x < W; x += 16) { g.fillStyle = 'rgba(60,66,70,.26)'; g.fillRect(x, 0, 3, H); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + 3, 0, 4, H); g.fillStyle = 'rgba(40,46,50,.10)'; g.fillRect(x + 11, 0, 2, H); }
+  // rust runs bleeding down from sheet edges / fasteners (kept thin — no blotches)
+  for (var i = 0; i < 30; i++) { var sx = rnd() * W, sy = rnd() * H * 0.55, sh = 20 + rnd() * 80; var gr = g.createLinearGradient(0, sy, 0, sy + sh); gr.addColorStop(0, 'rgba(140,86,48,' + (0.16 + rnd() * 0.2) + ')'); gr.addColorStop(1, 'rgba(140,86,48,0)'); g.fillStyle = gr; g.fillRect(sx, sy, 1.5 + rnd() * 3.5, sh); }
+  // seam bands every quarter sheet
+  for (var y = 0; y < H; y += 64) { g.fillStyle = 'rgba(70,76,80,.16)'; g.fillRect(0, y, W, 2); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, y + 2, W, 1); }
 });
 // 白墙（带雨痕）
 var texWhiteWall = ctx.makeTex(256, 256, function (g, W, H) {
@@ -728,7 +738,7 @@ var matRoofTeal = ctx.std({ map: ctx.rep(texCorrugated, 2, 1), color: C(0x3a8a8e
 var matWhiteWall = ctx.std({ map: ctx.rep(texWhiteWall, 2, 1), roughness: 0.86, metalness: 0.02, envMapIntensity: 0.34 });
 var matCream = cmat(0xe9e3d0, 0.86, 0.02, 0.3);
 var matCorrugated = ctx.std({ map: ctx.rep(texCorrugated, 3, 1), roughness: 0.58, metalness: 0.42, envMapIntensity: 0.58 });
-var matCorrugatedRed = ctx.std({ map: ctx.rep(texCorrugated, 3, 1), color: C(0xa65a3a), roughness: 0.7, metalness: 0.25, envMapIntensity: 0.42 });
+var matCorrugatedRed = ctx.std({ map: ctx.rep(texCorrugated, 3, 1), color: C(0xa65a3a), roughness: 0.8, metalness: 0.1, envMapIntensity: 0.28 });
 var matSteelWhite = ctx.std({ map: ctx.rep(texCorrugated, 2, 2), color: C(0xd6d4cc), roughness: 0.6, metalness: 0.35, envMapIntensity: 0.62 });
 var matSteelRust = cmat(0x9a6a44, 0.85, 0.25, 0.35);
 var matSteelRust2 = cmat(0x7a4c30, 0.88, 0.2, 0.3);
@@ -756,7 +766,7 @@ var matWaterDeep = ctx.std({ map: ctx.rep(texWaterDeep, 180, 180), color: C(0x0e
 var matLagoonWater = ctx.std({ map: ctx.rep(texWaterLagoon, 46, 40), color: C(0x10a4c2), transparent: true, opacity: 0.74, roughness: 0.2, metalness: 0.08, envMapIntensity: 0.5, depthWrite: false });
 var matReefFloor = ctx.std({ map: ctx.rep(texReefFloor, 44, 32), color: C(0xcdd6c4), roughness: 0.9, envMapIntensity: 0.3 });
 var matReefShallow = ctx.std({ map: ctx.rep(texReefFloor, 30, 20), color: C(0xdcecdd), roughness: 0.9, envMapIntensity: 0.3 });
-var matChannel = ctx.std({ color: C(0x1e6f9e), roughness: 0.15, metalness: 0.3, envMapIntensity: 0.8, transparent: true, opacity: 0.9, depthWrite: false });
+var matChannel = ctx.std({ color: C(0x1f6f93), roughness: 0.2, metalness: 0.25, envMapIntensity: 0.7, transparent: true, opacity: 0.66, depthWrite: false });
 var matBuada = ctx.std({ color: C(0x2f7268), roughness: 0.1, metalness: 0.35, envMapIntensity: 1.05, transparent: true, opacity: 0.92 });
 var matFoam = ctx.std({ map: texFoam, color: C(0xffffff), transparent: true, opacity: 0.85, depthWrite: false, roughness: 0.9, envMapIntensity: 0.4 });
 var matFoamBand = ctx.std({ map: ctx.rep(texFoamBand, 1, 1), color: C(0xffffff), transparent: true, opacity: 0.92, depthWrite: false, roughness: 0.9 });
@@ -776,7 +786,14 @@ var matGunMetal = cmat(0x3c4036, 0.78, 0.45, 0.4);
 var matRustOrange = cmat(0xb5652c, 0.78, 0.3, 0.4);
 var matRustOrangeD = cmat(0x8a4a24, 0.84, 0.25, 0.35);
 var matTruckYellow = cmat(0xd9a51a, 0.68, 0.25, 0.45);
-var matPhos = ctx.std({ color: C(0xbdb5a4), roughness: 0.95, flatShading: true, envMapIntensity: 0.3 });
+var texPhos = (function () {
+  return ctx.makeTex(128, 128, function (g, W, H) {
+    g.fillStyle = '#8f8672'; g.fillRect(0, 0, W, H);
+    for (var i = 0; i < 26; i++) { var y = rnd() * H, hh = 2 + rnd() * 6; g.fillStyle = rnd() < 0.5 ? 'rgba(168,158,136,.22)' : 'rgba(96,88,72,.2)'; g.fillRect(0, y, W, hh); }
+    for (var k = 0; k < 900; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(186,176,152,.4)' : 'rgba(74,68,56,.36)'; var s = 1 + rnd() * 2; g.fillRect(rnd() * W, rnd() * H, s, s); }
+  });
+})();
+var matPhos = ctx.std({ map: ctx.rep(texPhos, 3, 3), color: C(0xcfc8b8), roughness: 1.0, flatShading: false, envMapIntensity: 0.14 });
 var matTank = cmat(0xd2cec0, 0.7, 0.3, 0.45);
 var matQuay = cmat(0xbcb8ac, 0.9, 0.02, 0.3);
 var matFlag = ctx.std({ map: texFlag, side: T.DoubleSide, roughness: 0.82, envMapIntensity: 0.3 });
@@ -1096,9 +1113,12 @@ function ribbonMesh(x0, x1, nx, ns, fn, mat, colFn, uFn, vFn, cast) {
       // 海岸沙化
       var nearShore = 1 - sstep(SEA_Y + 1.2, SEA_Y + 3.2, h);
       if (h > SEA_Y - 0.5) c = mix3(c, cSand, nearShore * 0.8);
-      // 托普赛德红土
+      // 阿尼巴雷沙滩带：主地形直接铺沙色，与沙面网格/礁岩平台衔接处不再露绿
+      var dSh = z - shoreZ(x);
+      if (x > 40 && x < 166 && dSh < 20) c = mix3(c, cSand, 1 - sstep(11.5, 18.5, dSh));
+      // 托普赛德红土（低权重即开始混色，红土覆盖面翘边/缝隙里不会露出绿色）
       var wt = topW(x, z);
-      if (wt > 0.25) c = mix3(c, mix3(cE1, cE2, t), sstep(0.25, 0.8, wt));
+      if (wt > 0.005) c = mix3(c, mix3(cE1, cE2, t), sstep(0.005, 0.4, wt));
       // 指挥岭石灰岩
       var rc = Math.sqrt((x - 52) * (x - 52) + (z - 92) * (z - 92));
       if (rc < 27 && h > 4) c = mix3(c, cRk, 0.55 * sstep(4, 9, h));
@@ -1153,16 +1173,16 @@ function ribbonMesh(x0, x1, nx, ns, fn, mat, colFn, uFn, vFn, cast) {
 (function () {
   // 两条泡沫带（外缘 + 内侧）
   var bandTex1 = ctx.rep(texFoamBand, 26, 1);
-  var b1 = new T.Mesh(new T.PlaneGeometry(660, 10), ctx.std({ map: bandTex1, color: C(0xffffff), transparent: true, opacity: 0.94, depthWrite: false, roughness: 0.9, envMapIntensity: 0.4 }));
-  b1.rotation.x = -Math.PI / 2; b1.position.set(0, SEA_Y + 0.07, -229.5);
+  var b1 = new T.Mesh(new T.PlaneGeometry(660, 5), ctx.std({ map: bandTex1, color: C(0xffffff), transparent: true, opacity: 0.6, depthWrite: false, roughness: 0.9, envMapIntensity: 0.4 }));
+  b1.rotation.x = -Math.PI / 2; b1.position.set(0, SEA_Y + 0.05, -228.5);
   ctx.scene.add(b1);
   scrolls.push({ tex: bandTex1, sx: -0.012, sy: 0 });
   var bandTex2 = ctx.rep(texFoamBand, 22, 1);
-  var b2 = new T.Mesh(new T.PlaneGeometry(660, 7), ctx.std({ map: bandTex2, color: C(0xffffff), transparent: true, opacity: 0.6, depthWrite: false, roughness: 0.9, envMapIntensity: 0.4 }));
-  b2.rotation.x = -Math.PI / 2; b2.position.set(0, SEA_Y + 0.06, -221.5);
+  var b2 = new T.Mesh(new T.PlaneGeometry(660, 3.6), ctx.std({ map: bandTex2, color: C(0xffffff), transparent: true, opacity: 0.38, depthWrite: false, roughness: 0.9, envMapIntensity: 0.4 }));
+  b2.rotation.x = -Math.PI / 2; b2.position.set(0, SEA_Y + 0.045, -222.5);
   ctx.scene.add(b2);
   scrolls.push({ tex: bandTex2, sx: -0.008, sy: 0 });
-  foamMats.push({ mat: b1.material, base: 0.94, spd: 1.3, ph: 0 }, { mat: b2.material, base: 0.6, spd: 1.7, ph: 1.4 });
+  foamMats.push({ mat: b1.material, base: 0.6, spd: 1.3, ph: 0 }, { mat: b2.material, base: 0.38, spd: 1.7, ph: 1.4 });
   // 碎浪 Sprite 群（沿礁缘）
   for (var i = 0; i < 30; i++) {
     var x = -285 + i * 19.5 + (rnd() - 0.5) * 9;
@@ -1189,7 +1209,7 @@ function ribbonMesh(x0, x1, nx, ns, fn, mat, colFn, uFn, vFn, cast) {
 // ---------------- 阿尼巴雷沙滩带 & 岸边礁岩平台 ----------------
 (function () {
   var cA = col3(0xefe6c8), cB = col3(0xcfc29e), cC = col3(0xb8a98a);
-  ribbonMesh(40, 162, 64, 8, function (x, s) { var sz = shoreZ(x); var z = sz - 3.2 + s * 19.5; return [groundH(x, z) + 0.07, z]; },
+  ribbonMesh(40, 162, 64, 8, function (x, s) { var sz = shoreZ(x); var z = sz - 3.2 + s * 19.5; return [groundH(x, z) + 0.15, z]; },
     ctx.std({ map: ctx.rep(texSand, 1, 1), vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.24 }),
     function (x, s, y, z) { var t = fbm(x * 0.12, s * 3.1, 2); return mix3(mix3(cB, cA, sstep(0.2, 0.75, s)), cC, 0.5 * (1 - sstep(0, 0.18, s)) + 0.2 * t); },
     function (x, s) { return x / 7; }, function (x, s) { return s * 2.6; }, false);
@@ -1215,7 +1235,7 @@ function ribbonMesh(x0, x1, nx, ns, fn, mat, colFn, uFn, vFn, cast) {
   var pos = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
   for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
     var x = lerp(x0, x1, i / nx), z = lerp(z0, z1, j / nz), k = j * cols + i, w = topW(x, z);
-    var h = w > 0.3 ? groundH(x, z) + 0.08 : groundH(x, z) - 1.4;
+    var h = w > 0.02 ? groundH(x, z) + 0.16 - 1.7 * (1 - sstep(0.02, 0.22, w)) : groundH(x, z) - 1.4;
     pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
     uv[k * 2] = (x - x0) / 5.2; uv[k * 2 + 1] = (z - z0) / 5.2;
     var t = fbm(x * 0.12 + 4, z * 0.12, 3);
@@ -1350,7 +1370,7 @@ function ribbonMesh(x0, x1, nx, ns, fn, mat, colFn, uFn, vFn, cast) {
   // 实例化岸石
   var gR = new T.IcosahedronGeometry(1, 1);
   var pr = gR.attributes.position;
-  for (i = 0; i < pr.count; i++) { var nr = 0.7 + 0.55 * hash2(pr.getX(i) * 4.3 + i * 1.7, pr.getZ(i) * 3.9 + 0.5); pr.setXYZ(i, pr.getX(i) * nr, pr.getY(i) * nr, pr.getZ(i) * nr); }
+  for (i = 0; i < pr.count; i++) { var nr = 0.86 + 0.2 * hash2(pr.getX(i) * 4.3 + i * 1.7, pr.getZ(i) * 3.9 + 0.5); pr.setXYZ(i, pr.getX(i) * nr, pr.getY(i) * nr * 0.72, pr.getZ(i) * nr); }
   gR.computeVertexNormals();
   var rocks = [], rocksB = [];
   for (i = 0; i < 260; i++) {
@@ -1375,15 +1395,48 @@ var texDust = ctx.makeTex(128, 128, function (g, W, H) {
 var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e2d4', '#1c3a5e', 512, 128, 50, 24);
 
 (function () {
+  // 顺着地形起伏的矿粉料堆（径向网格，边缘按 groundH 下沉 0.35 m，不悬空也不半埋）
+  function mound(cx, cz, r, h, mat, seg) {
+    seg = seg || 24; var rings = 6, pos = [], uv = [], idx = [];
+    var apexY = groundH(cx, cz) + h;
+    pos.push(cx, apexY, cz); uv.push(cx * 0.09, cz * 0.09);
+    for (var ri = 1; ri <= rings; ri++) {
+      var u = ri / rings, rr = r * Math.pow(u, 0.92);
+      for (var ai = 0; ai < seg; ai++) {
+        var a = ai / seg * Math.PI * 2, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+        var edge = Math.pow(1 - u, 1.25);
+        var y = groundH(x, z) + (h + 0.35) * edge - 0.35;
+        if (ri < rings) y += 0.14 * Math.sin(a * 3 + ri * 1.7) * u * (1 - u) * 4;
+        pos.push(x, y, z); uv.push(x * 0.09, z * 0.09);
+      }
+    }
+    for (var t0 = 0; t0 < seg; t0++) idx.push(0, 1 + (t0 + 1) % seg, 1 + t0);
+    for (var r2 = 1; r2 < rings; r2++) for (var a3 = 0; a3 < seg; a3++) {
+      var i0 = 1 + (r2 - 1) * seg + a3, i1 = 1 + (r2 - 1) * seg + (a3 + 1) % seg;
+      var o0 = 1 + r2 * seg + a3, o1 = 1 + r2 * seg + (a3 + 1) % seg;
+      idx.push(i0, i1, o1, i0, o1, o0);
+    }
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    var m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; ctx.scene.add(m); return m;
+  }
   // ---------- 岸上：选矿厂 / 矿仓 / 斜廊 ----------
   var millY = groundH(20, -27);
   var MG = grp(0, 0, 0);
   // 主厂房（波纹铁皮）
-  box(15, 8.5, 11, 21, millY + 4.25, -27, matCorrugated, { p: MG });
-  // 双坡屋顶
+  box(15, 8.2, 11, 21, millY + 4.1, -27, matCorrugated, { p: MG });
+  // 双坡屋顶（檐口压在墙顶之上）
   var rMat = matCorrugatedRed;
   var r1 = box(8.6, 0.35, 11.8, 0, 0, 0, rMat, { p: MG }); r1.position.set(17.1, millY + 10.1, -27); r1.rotation.z = 0.42;
   var r2 = box(8.6, 0.35, 11.8, 0, 0, 0, rMat, { p: MG }); r2.position.set(24.9, millY + 10.1, -27); r2.rotation.z = -0.42;
+  // 山墙三角（封住屋顶下的开口）
+  (function () {
+    var sh = new T.Shape(); sh.moveTo(-5.5, 0); sh.lineTo(5.5, 0); sh.lineTo(0, 3.55); sh.closePath();
+    var gg = new T.ShapeGeometry(sh);
+    var gw = new T.Mesh(gg, matCorrugated); gw.position.set(13.52, millY + 8.18, -27); gw.rotation.y = -Math.PI / 2; MG.add(gw);
+    var ge = new T.Mesh(gg, matCorrugated); ge.position.set(28.48, millY + 8.18, -27); ge.rotation.y = Math.PI / 2; MG.add(ge);
+  })();
   // 矿仓筒
   cyl(2.4, 2.4, 9.5, 16, 30.5, millY + 4.75, -24, matConcrete, { p: MG });
   cyl(2.7, 2.7, 0.5, 16, 30.5, millY + 9.7, -24, matCorrugated, { p: MG });
@@ -1394,13 +1447,12 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   // 厂房标牌
   var ms = new T.Mesh(new T.PlaneGeometry(8.5, 2.0), ctx.std({ map: boardTex('NAURU PHOSPHATE', 'RONPhos · AIWO PROCESSING', '#20466e', '#ffffff', 640, 150, 56, 28), roughness: 0.8 }));
   ms.position.set(21, millY + 2.6, -21.4); MG.add(ms);
-  // 矿粉堆（岸上：圆锥形料堆 + 小堆）
-  var hpY = groundH(8, -22);
-  cone(5.4, 3.6, 22, 8, hpY + 1.7, -22, matPhos, { p: MG, cast: true, receive: true });
-  cone(2.1, 1.5, 16, 14.2, groundH(14.2, -18.6) + 0.7, -18.6, matPhos, { p: MG, cast: true, receive: true });
-  // 人物：厂房前的工人
-  figure(13.4, millY, -20.4, { h: 1.72, mat: matHiVis, pants: matClothDark, hat: 'helmet', ry: 0.4 });
-  figure(6.5, groundH(6.5, -23), -23.5, { h: 1.68, mat: matClothBlue, pants: matClothDark, hat: 'cap' });
+  // 矿粉堆（岸上：贴地料堆 + 小堆）
+  mound(7.5, -22, 5.4, 3.4, matPhos);
+  mound(14.8, -17.2, 2.5, 1.7, matPhos);
+  // 人物：厂房前的工人（脚踩 groundH）
+  figure(13.4, groundH(13.4, -20.4), -20.4, { h: 1.72, mat: matHiVis, pants: matClothDark, hat: 'helmet', ry: 0.4 });
+  figure(11.7, groundH(11.7, -19.2), -19.2, { h: 1.68, mat: matClothBlue, pants: matClothDark, hat: 'cap' });
 
   // ---------- 头部站房（岸边钢架房） ----------
   var HS = grp(0, 0, 0);
@@ -1422,7 +1474,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   box(7.8, 5.4, 7.4, 0, 11.4, -50.3, matCorrugated, { p: HS });
   box(8.8, 0.35, 8.4, 0, 14.35, -50.3, matRoofIron, { p: HS });
   box(3.2, 1.0, 0.12, 0, 12.4, -46.55, matGlass, { p: HS });
-  box(1.4, 1.9, 0.16, -2.6, 10.2, -46.5, matSteelDark, { p: HS });
+  box(1.3, 1.9, 0.16, -3.05, 10.2, -46.5, matSteelDark, { p: HS });
   // 标牌
   var cs = new T.Mesh(new T.PlaneGeometry(5.6, 1.35), ctx.std({ map: texConvSign, roughness: 0.75 }));
   cs.position.set(0.6, 10.3, -46.45); HS.add(cs);
@@ -1430,43 +1482,48 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   figure(1.6, 14.5, -50.0, { h: 1.72, mat: matHiVis, pants: matClothDark, hat: 'helmet', ry: 2.5 });
   figure(-1.9, 14.5, -51.0, { h: 1.7, mat: matHiVis, pants: matClothBlue, hat: 'helmet', ry: 2.9 });
 
-  // 斜廊：厂房 → 头部站房
-  var gal1 = gallery(19, millY + 7.4, -28.5, 2.4, 13.6, -49, 2.4, 1.7, matCorrugated);
-  // 斜廊支腿
-  bone(11, groundH(11, -38) + 0.1, -38, 11, 8.6, -38.6, 0.2, 0.18, matSteelMid, null, 8);
+  // 斜廊：厂房（左山墙出）→ 头部站房（左侧墙入），坡度 25°，进站房处廊顶低于屋面
+  var gal1 = gallery(16, millY + 5.0, -31, 3.2, 12.4, -50, 2.2, 1.7, matCorrugated);
+  // 斜廊支腿（z=-38.6 处廊底）
+  bone(10.88, groundH(10.88, -38.6) + 0.05, -38.6, 10.88, 5.15, -38.6, 0.2, 0.18, matSteelMid, null, 8);
 
-  // ---------- 悬臂主桁架（z-54 → z-222） ----------
-  truss(0, 9.4, -54, 0, 9.4, -222, 3.8, 3.7, 21, matSteelWhite, matSteelMid, null);
+  // ---------- 悬臂主桁架（z-54 → 装料塔前墙 z-213.2） ----------
+  truss(0, 9.4, -54, 0, 9.4, -213.2, 3.8, 3.7, 20, matSteelWhite, matSteelMid, null);
   // 走道板 + 扶手
-  box(3.3, 0.14, 168, 0, 7.62, -138, matSteelDark);
-  box(0.07, 0.07, 168, -1.72, 8.75, -138, matSteelMid, { cast: false });
-  box(0.07, 0.07, 168, 1.72, 8.75, -138, matSteelMid, { cast: false });
-  // 输送带廊（锈红）
-  box(2.1, 1.6, 166, 0, 10.15, -139, matConvRed);
-  box(2.4, 0.16, 166, 0, 11.0, -139, matSteelMid);
+  box(3.3, 0.14, 159, 0, 7.62, -133.9, matSteelDark);
+  box(0.07, 0.07, 159, -1.72, 8.75, -133.9, matSteelMid, { cast: false });
+  box(0.07, 0.07, 159, 1.72, 8.75, -133.9, matSteelMid, { cast: false });
+  // 输送带廊（锈红）—— 末端插入装料塔前墙 0.5 m 作接口
+  box(2.1, 1.6, 158, 0, 10.15, -134, matConvRed);
+  box(2.4, 0.16, 158.4, 0, 11.0, -134.1, matSteelMid);
   // 上部检修栏杆
-  box(2.5, 0.06, 166, 0, 11.55, -139, matSteelMid, { cast: false });
+  box(2.5, 0.06, 158, 0, 11.55, -134, matSteelMid, { cast: false });
 
   // ---------- A 字桅杆 + 拉索 + 配重 ----------
   var apex = [0, 22.2, -59];
-  bone(-2.7, 11.3, -56, apex[0], apex[1], apex[2], 0.27, 0.22, matSteelMid, null, 8);
-  bone(2.7, 11.3, -56, apex[0], apex[1], apex[2], 0.27, 0.22, matSteelMid, null, 8);
-  bone(-1.3, 16.6, -57.3, 1.3, 16.6, -57.3, 0.13, 0.13, matSteelMid, null, 6);
-  bone(0, 11.4, -57.5, 0, 22.2, -59, 0.2, 0.2, matSteelMid, null, 6);
-  // 主拉索（桅顶 → 悬臂上弦）
-  var cableZs = [-78, -112, -150, -186, -214];
-  for (i = 0; i < cableZs.length; i++) bone(apex[0], apex[1], apex[2], 0, 11.35, cableZs[i], 0.055, 0.055, matSteelDark, null, 5);
-  // 后拉索 → 岸上锚固
-  var anchorY = groundH(0, -28) + 0.2;
-  bone(apex[0], apex[1], apex[2], 0, anchorY, -28, 0.075, 0.075, matSteelDark, null, 5);
-  bone(apex[0], apex[1], apex[2], -7, groundH(-7, -29) + 0.2, -29, 0.06, 0.06, matSteelDark, null, 5);
-  bone(apex[0], apex[1], apex[2], 7, groundH(7, -29) + 0.2, -29, 0.06, 0.06, matSteelDark, null, 5);
-  // 锚固混凝土块
-  box(2.6, 1.2, 2.6, 0, anchorY - 0.2, -28, matConcrete);
+  // 桅杆底座横梁 + 检修平台，落在桁架两片上弦（x=±1.9, y≈11.25）上
+  box(6.9, 0.4, 0.56, 0, 11.12, -56.4, matSteelMid);
+  box(6.2, 0.38, 0.56, 0, 11.14, -58.5, matSteelMid);
+  box(6.0, 0.12, 2.8, 0, 11.36, -57.45, matSteelMid, { cast: false });
+  bone(-2.8, 11.32, -56.4, apex[0], apex[1], apex[2], 0.27, 0.22, matSteelMid, null, 8);
+  bone(2.8, 11.32, -56.4, apex[0], apex[1], apex[2], 0.27, 0.22, matSteelMid, null, 8);
+  bone(-1.42, 16.6, -57.66, 1.42, 16.6, -57.66, 0.13, 0.13, matSteelMid, null, 6);
+  bone(0, 11.33, -58.5, 0, 22.2, -59, 0.2, 0.2, matSteelMid, null, 6);
+  // 主拉索（桅顶 → 悬臂上弦检修栏杆顶）
+  var cableZs = [-78, -112, -150, -186, -210];
+  for (i = 0; i < cableZs.length; i++) bone(apex[0], apex[1], apex[2], 0, 11.64, cableZs[i], 0.055, 0.055, matSteelDark, null, 5);
+  // 后拉索 → 岸上锚固（越过站房屋顶，落在站房前的草地上）
+  var anc = [[0, -12], [-17, -8], [17, -8]];
+  for (i = 0; i < anc.length; i++) {
+    var ay = groundH(anc[i][0], anc[i][1]) + 0.25;
+    bone(apex[0], apex[1], apex[2], anc[i][0], ay, anc[i][1], i === 0 ? 0.075 : 0.06, i === 0 ? 0.075 : 0.06, matSteelDark, null, 5);
+    box(2.4, 1.3, 2.4, anc[i][0], ay - 0.55, anc[i][1], matConcrete);
+    box(0.55, 0.5, 0.55, anc[i][0], ay + 0.1, anc[i][1], matSteelMid);
+  }
   // 配重
   box(4.4, 2.9, 3.0, 0, 5.4, -51.2, matConcrete);
-  bone(-1.6, 7.6, -52.2, -1.6, 11.2, -53.5, 0.12, 0.12, matSteelDark, null, 6);
-  bone(1.6, 7.6, -52.2, 1.6, 11.2, -53.5, 0.12, 0.12, matSteelDark, null, 6);
+  bone(-1.6, 6.8, -52.2, -1.7, 8.75, -53.8, 0.12, 0.12, matSteelDark, null, 6);
+  bone(1.6, 6.8, -52.2, 1.7, 8.75, -53.8, 0.12, 0.12, matSteelDark, null, 6);
 
   // ---------- 两座墩柱 + 格构塔架 ----------
   function pierTrestle(zc) {
@@ -1511,9 +1568,28 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   box(1.5, 1.1, 0.12, -2.0, 14.3, 4.34, matGlass, { p: TH });
   box(1.5, 1.1, 0.12, 0.4, 14.3, 4.34, matGlass, { p: TH });
   box(1.5, 1.1, 0.12, 2.4, 14.3, 4.34, matGlass, { p: TH });
-  box(2.0, 2.4, 0.12, -2.2, 10.2, 4.34, matCorrugatedRed, { p: TH });
+  box(2.0, 2.4, 0.12, -2.55, 10.2, 4.34, matCorrugatedRed, { p: TH });
   // 四角立柱
   for (var cx = -1; cx <= 1; cx += 2) for (var cz = -1; cz <= 1; cz += 2) box(0.42, 8.2, 0.42, cx * 3.3, 13.0, cz * 4.2, matSteelMid, { p: TH });
+  // 下部支承：混凝土桩柱入水 + 承台 + 钢立柱与横斜撑（塔体落座其上，不再悬空）
+  for (cx = -1; cx <= 1; cx += 2) for (cz = -1; cz <= 1; cz += 2) cyl(0.95, 1.15, 13.2, 14, cx * 2.9, -5.0, cz * 3.6, matConcretePier, { p: TH });
+  box(8.6, 1.15, 10.4, 0, 0.85, 0, matConcrete, { p: TH });
+  box(9.2, 0.28, 11.0, 0, 1.55, 0, matQuay, { p: TH });
+  for (cx = -1; cx <= 1; cx += 2) for (cz = -1; cz <= 1; cz += 2) box(0.46, 7.7, 0.46, cx * 3.0, 5.5, cz * 3.85, matSteelMid, { p: TH });
+  var lvB = [3.0, 6.6];
+  for (var sb2 = 0; sb2 < lvB.length; sb2++) {
+    var yb = lvB[sb2];
+    box(6.4, 0.2, 0.2, 0, yb, 3.85, matSteelMid, { p: TH, cast: false });
+    box(6.4, 0.2, 0.2, 0, yb, -3.85, matSteelMid, { p: TH, cast: false });
+    box(0.2, 0.2, 8.1, 3.0, yb, 0, matSteelMid, { p: TH, cast: false });
+    box(0.2, 0.2, 8.1, -3.0, yb, 0, matSteelMid, { p: TH, cast: false });
+  }
+  bone(-3.0, 1.9, 3.85, 3.0, 6.5, 3.85, 0.09, 0.09, matSteelDark, TH, 6);
+  bone(3.0, 1.9, 3.85, -3.0, 6.5, 3.85, 0.09, 0.09, matSteelDark, TH, 6);
+  bone(-3.0, 1.9, -3.85, 3.0, 6.5, -3.85, 0.09, 0.09, matSteelDark, TH, 6);
+  bone(3.0, 1.9, -3.85, -3.0, 6.5, -3.85, 0.09, 0.09, matSteelDark, TH, 6);
+  bone(-3.0, 1.9, 3.85, -3.0, 6.5, -3.85, 0.09, 0.09, matSteelDark, TH, 6);
+  bone(3.0, 1.9, 3.85, 3.0, 6.5, -3.85, 0.09, 0.09, matSteelDark, TH, 6);
   // 屋顶 beacon
   cyl(0.06, 0.06, 2.2, 6, 2.4, 18.2, -1.8, matSteelDark, { p: TH });
   sphere(0.24, 2.4, 19.4, -1.8, matEmissiveRed, { p: TH, ws: 10, hs: 8 });
@@ -1714,8 +1790,8 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   sg.position.set(7.75, 5.8, 0); sg.rotation.y = Math.PI / 2; TG.add(sg);
   var sgBack = sg.clone(); sgBack.position.set(7.46, 5.8, 0); sgBack.rotation.y = -Math.PI / 2; TG.add(sgBack);
   // 支架
-  bone(-30.2, AP + 4.9, 20.5, -30.2, AP + 7.4, 20.5, 0.07, 0.07, matSteelDark, null, 5);
-  bone(-30.2, AP + 4.9, 31.5, -30.2, AP + 7.4, 31.5, 0.07, 0.07, matSteelDark, null, 5);
+  bone(-30.6, 3.06, 20.5, -30.6, 5.65, 20.5, 0.07, 0.07, matSteelDark, null, 5);
+  bone(-30.6, 3.06, 31.5, -30.6, 5.65, 31.5, 0.07, 0.07, matSteelDark, null, 5);
 
   // ---------- 塔台 ----------
   var TW = grp(-48, groundH(-48, -22) - 0.35, -22);
@@ -1729,7 +1805,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   var tg2 = ctx.addGlow(-47.2, TW.position.y + 17.4, -22, 4.2, 0xff5030, 0.8); glowsPulse.push({ sp: tg2, base: 0.8, spd: 2.4, ph: 1.2 });
 
   // ---------- 波音 737（瑙鲁航空涂装：白身 · 蓝腰线 · 蓝尾白星） ----------
-  var PG = grp(-55, AP, 10); PG.rotation.y = 1.25; planeG = PG;
+  var PG = grp(-55, AP + 0.9, -2); PG.rotation.y = 1.25; planeG = PG;
   var FY = 3.1;   // 机身轴线高度
   // 机身
   var fus = new T.Mesh(new T.CylinderGeometry(1.9, 1.9, 25, 18), matPlaneWhite);
@@ -1769,22 +1845,25 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
     var hs = box(6.8, 0.22, 2.3, 0, 0, 0, matPlaneWhite, { p: PG });
     hs.position.set(s * 3.3, FY + 1.15, 14.9); hs.rotation.y = -s * 0.32;
   }
-  // 垂直尾翼（蓝）
-  var fin = box(0.42, 6.4, 3.6, 0, 0, 0, matAirlineBlue, { p: PG });
-  fin.position.set(0, FY + 4.6, 13.2); fin.rotation.x = -0.42;
-  var finTop = box(0.44, 1.4, 2.0, 0, 0, 0, matAirlineBlue, { p: PG });
-  finTop.position.set(0, FY + 7.6, 15.0); finTop.rotation.x = -0.55;
+  // 垂直尾翼（蓝，单块后掠梯形，挤出 0.44 厚）
+  (function () {
+    var fs = new T.Shape();
+    fs.moveTo(11.0, FY + 1.0); fs.lineTo(17.5, FY + 1.25); fs.lineTo(18.8, FY + 7.9); fs.lineTo(16.5, FY + 7.9); fs.closePath();
+    var fg = new T.ExtrudeGeometry(fs, { depth: 0.44, bevelEnabled: false });
+    fg.rotateY(-Math.PI / 2); fg.translate(0.22, 0, 0);
+    var fm = new T.Mesh(fg, matAirlineBlue); fm.castShadow = true; PG.add(fm);
+  })();
   // 尾翼白星
   var stMat = ctx.std({ map: texStar, transparent: true, alphaTest: 0.2, roughness: 0.5 });
-  var st1 = new T.Mesh(new T.PlaneGeometry(2.3, 2.3), stMat); st1.position.set(0.24, FY + 5.5, 13.9); st1.rotation.y = Math.PI / 2; st1.rotation.z = 0; PG.add(st1);
-  var st2 = st1.clone(); st2.position.set(-0.24, FY + 5.5, 13.9); st2.rotation.y = -Math.PI / 2; PG.add(st2);
+  var st1 = new T.Mesh(new T.PlaneGeometry(1.8, 1.8), stMat); st1.position.set(0.245, FY + 5.2, 16.25); st1.rotation.y = Math.PI / 2; PG.add(st1);
+  var st2 = st1.clone(); st2.position.set(-0.245, FY + 5.2, 16.25); st2.rotation.y = -Math.PI / 2; PG.add(st2);
   // 起落架
   function gear(z, x, h, r) {
     cyl(0.1, 0.12, h, 8, x, FY - 2.0 - h / 2 + 0.4, z, matSteelDark, { p: PG });
     var wh = cyl(r, r, 0.42, 12, x, FY - 2.0 - h + 0.4 + r, z, matTyre, { p: PG, rz: Math.PI / 2 });
   }
   cyl(0.1, 0.12, 1.9, 8, 0, FY - 2.75, -10.6, matSteelDark, { p: PG });
-  cyl(0.42, 0.42, 0.5, 12, 0, FY - 3.4, -10.6, matTyre, { p: PG, rz: Math.PI / 2 });
+  cyl(0.42, 0.42, 0.5, 12, 0, FY - 3.55, -10.6, matTyre, { p: PG, rz: Math.PI / 2 });
   for (s = -1; s <= 1; s += 2) {
     cyl(0.13, 0.15, 2.1, 8, s * 2.5, FY - 2.6, 1.4, matSteelDark, { p: PG });
     cyl(0.58, 0.58, 0.52, 12, s * 2.55, FY - 3.45, 1.4, matTyre, { p: PG, rz: Math.PI / 2 });
@@ -1792,7 +1871,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   // 机背红色防撞灯（闪）
   var bc = sphere(0.16, 0, FY + 2.06, 0.6, matEmissiveRed, { p: PG, ws: 8, hs: 6, cast: false });
   var bgl = ctx.addGlow(0, 0, 0, 4.0, 0xff3a20, 0.85);
-  bgl.position.set(-54.43, AP + FY + 2.15, 10.19);
+  bgl.position.set(-54.43, AP + 0.9 + FY + 2.15, -1.81);
   glowsPulse.push({ sp: bgl, base: 0.85, spd: 3.4, ph: 0.6, sharp: true });
   // 翼尖航行灯
   sphere(0.14, 13.4, FY + 1.8, 3.3, matEmissiveGreen, { p: PG, ws: 6, hs: 5, cast: false });
@@ -1848,10 +1927,10 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   var px = [[-100, -46, 10], [-92, -50, 12], [-85, -45, 9], [-108, -44, 11], [-118, -47, 9.5], [-126, -42, 12], [-78, -48, 10.5], [-70, -44, 8.5],
     [-112, 12, 11], [-122, 20, 9], [-98, 30, 10.5], [-30, 44, 10], [-24, 36, 8.2], [-47, 40, 8.6], [-21, 10, 9.2], [-124, 40, 10], [-104, 52, 9]];
   for (var p = 0; p < px.length; p++) { var q = px[p]; palm(q[0], q[1], q[2], { lx: (rnd() - 0.5) * 2.4, lz: (rnd() - 0.4) * 2.0, y: groundH(q[0], q[1]) }); }
-  treeBig(-33, 40, 9, 1.25); treeBig(-26, 47, 10, 1.35); treeBig(-115, 26, 9.5, 1.3);
-  bush(-34, 13, 1.8); bush(-30, 16, 1.4); bush(-48, 44, 1.6); bush(-20, 30, 1.7); bush(-58, 44, 1.5);
+  treeBig(-31.5, 41.5, 9, 1.25); treeBig(-26, 47, 10, 1.35); treeBig(-115, 26, 9.5, 1.3);
+  bush(-31.0, 12.0, 1.6); bush(-30.4, 16.6, 1.4); bush(-48, 44, 1.6); bush(-20, 30, 1.7); bush(-58, 44, 1.5);
   // 草坪上的白色 SUV
-  var SV = grp(-30, -0.35, 40); SV.rotation.y = 1.1;
+  var SV = grp(-27.5, -0.35, 38.5); SV.rotation.y = 1.1;
   box(4.2, 0.95, 1.9, 0, 0.85, 0, matPlaneWhite, { p: SV });
   box(2.5, 0.75, 1.75, -0.2, 1.65, 0, matPlaneWhite, { p: SV });
   box(2.3, 0.55, 1.78, -0.2, 1.65, 0, matGlass, { p: SV, cast: false });
@@ -1994,8 +2073,8 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   arms.position.set(0, B + 8.4, 57.8); arms.rotation.y = Math.PI; ctx.scene.add(arms);
   // 山墙双坡屋面
   var slope = Math.sqrt(7.9 * 7.9 + 6.95 * 6.95), ang = Math.atan2(6.95, 7.9);
-  var rs1 = box(slope, 0.36, 12.4, 0, 0, 0, matRoofIron); rs1.position.set(-3.95, B + 8.45, 64.1); rs1.rotation.z = -ang;
-  var rs2 = box(slope, 0.36, 12.4, 0, 0, 0, matRoofIron); rs2.position.set(3.95, B + 8.45, 64.1); rs2.rotation.z = ang;
+  var rs1 = box(slope, 0.36, 12.4, 0, 0, 0, matRoofIron); rs1.position.set(-3.95, B + 8.45, 64.1); rs1.rotation.z = ang;
+  var rs2 = box(slope, 0.36, 12.4, 0, 0, 0, matRoofIron); rs2.position.set(3.95, B + 8.45, 64.1); rs2.rotation.z = -ang;
   box(0.36, 0.36, 12.6, 0, B + 11.95, 64.1, matSteelMid);
   // 屋脊装饰
   cyl(0.05, 0.14, 1.1, 6, 0, B + 12.6, 57.9, matSteelMid);
@@ -2182,6 +2261,32 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
 // ============================================================
 (function () {
   var matTopRoad = cmat(0x8f6e4e, 0.95, 0, 0.2);
+  // 贴地矿粉料堆（边缘沿 groundH 下沉 0.35 m，坡地边缘不会悬空或半埋）
+  function mound(cx, cz, r, h, mat, seg) {
+    seg = seg || 24; var rings = 6, pos = [], uv = [], idx = [];
+    var apexY = groundH(cx, cz) + h;
+    pos.push(cx, apexY, cz); uv.push(cx * 0.09, cz * 0.09);
+    for (var ri = 1; ri <= rings; ri++) {
+      var u = ri / rings, rr = r * Math.pow(u, 0.92);
+      for (var ai = 0; ai < seg; ai++) {
+        var a = ai / seg * Math.PI * 2, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+        var edge = Math.pow(1 - u, 1.25);
+        var y = groundH(x, z) + (h + 0.35) * edge - 0.35;
+        if (ri < rings) y += 0.14 * Math.sin(a * 3 + ri * 1.7) * u * (1 - u) * 4;
+        pos.push(x, y, z); uv.push(x * 0.09, z * 0.09);
+      }
+    }
+    for (var t0 = 0; t0 < seg; t0++) idx.push(0, 1 + (t0 + 1) % seg, 1 + t0);
+    for (var r2 = 1; r2 < rings; r2++) for (var a3 = 0; a3 < seg; a3++) {
+      var i0 = 1 + (r2 - 1) * seg + a3, i1 = 1 + (r2 - 1) * seg + (a3 + 1) % seg;
+      var o0 = 1 + r2 * seg + a3, o1 = 1 + r2 * seg + (a3 + 1) % seg;
+      idx.push(i0, i1, o1, i0, o1, o0);
+    }
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    var m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; ctx.scene.add(m); return m;
+  }
   // ---------- 矿土车路（沿台地北缘绕矿坑） ----------
   var road = [[64, -8], [82, -2], [98, 4], [114, 6], [130, 10], [144, 18], [152, 30], [148, 40]];
   var curve = new T.CatmullRomCurve3(road.map(function (p) { return new T.Vector3(p[0], 0, p[1]); }));
@@ -2217,8 +2322,9 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
     if (topW(x, z) < 0.55) continue;
     if (Math.sqrt((x - 118) * (x - 118) + (z - 30) * (z - 30)) < 7.5) continue;
     if (nearRoad(x, z, 4.4)) continue;
-    if (Math.sqrt((x - 101) * (x - 101) + (z - 14) * (z - 14)) < 9) continue;
     if (Math.sqrt((x - 136) * (x - 136) + (z - 24) * (z - 24)) < 7) continue;
+    if (Math.sqrt((x - 149) * (x - 149) + (z - 10) * (z - 10)) < 7.5) continue;
+    if (Math.sqrt((x - 101) * (x - 101) + (z - 14) * (z - 14)) < 9) continue;
     if (Math.sqrt((x - 150) * (x - 150) + (z - 40) * (z - 40)) < 13) continue;
     if (Math.sqrt((x - 83) * (x - 83) + (z - 59) * (z - 59)) < 8) continue;
     if (x > 94 && x < 118 && z > 42 && z < 57) continue;
@@ -2289,7 +2395,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   glowsPulse.push({ sp: gl, base: 0.8, spd: 2.6, ph: 0.9 });
 
   // ---------- 矿用翻斗车（黄色） ----------
-  var TR = grp(136, groundH(136, 24), 24); TR.rotation.y = -1.05;
+  var TR = grp(149, groundH(149, 10) - 0.03, 10); TR.rotation.y = -1.0;
   for (s = -1; s <= 1; s += 2) {
     cyl(1.35, 1.35, 1.15, 14, s * 1.75, 1.35, 2.1, matTyre, { p: TR, rz: Math.PI / 2 });
     cyl(0.62, 0.62, 1.2, 10, s * 1.75, 1.35, 2.1, matSteelMid, { p: TR, rz: Math.PI / 2, cast: false });
@@ -2317,13 +2423,14 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
 
   // ---------- 矿粉堆 + 输送斜坡 ----------
   var DPX = 150, DPZ = 40, DPY = groundH(DPX, DPZ);
-  var coneA = new T.Mesh(new T.ConeGeometry(9.5, 5.6, 16), matPhos); coneA.position.set(DPX, DPY + 2.6, DPZ); coneA.castShadow = true; coneA.receiveShadow = true; ctx.scene.add(coneA);
-  var coneB = new T.Mesh(new T.ConeGeometry(5.2, 3.2, 12), matPhos); coneB.position.set(DPX + 10.5, DPY + 1.4, DPZ + 4); coneB.castShadow = true; ctx.scene.add(coneB);
-  var coneC = new T.Mesh(new T.ConeGeometry(3.6, 2.2, 10), matPhos); coneC.position.set(DPX - 7, DPY + 1.0, DPZ + 7.5); coneC.castShadow = true; ctx.scene.add(coneC);
+  mound(DPX, DPZ, 9.8, 5.4, matPhos);
+  mound(DPX + 11, DPZ + 5, 5.4, 3.0, matPhos);
+  mound(DPX - 8.2, DPZ + 6.5, 3.4, 2.0, matPhos);
   gallery(DPX + 3, DPY + 4.4, DPZ - 1, DPX + 13, DPY + 1.2, DPZ - 12, 1.8, 1.5, matCorrugated);
+  // 支腿：落在斜廊轴线上、顶到廊底
   for (r = 0; r < 3; r++) {
-    var tz = DPZ - 3 - r * 3.6, tx = DPX + 4 + r * 2.8;
-    bone(tx, groundH(tx, tz), tz, tx, DPY + 4.2 - r * 0.9, tz, 0.1, 0.1, matSteelDark, null, 5);
+    var sg = (3.6 + 3.6 * r) / 11, tx = DPX + 3 + 10 * sg, tz = DPZ - 1 - 11 * sg;
+    bone(tx, groundH(tx, tz), tz, tx, DPY + 4.4 - 3.2 * sg - 0.86, tz, 0.1, 0.1, matSteelDark, null, 5);
   }
 
   // ---------- 矿车 ×3 + 窄轨 ----------
@@ -2339,7 +2446,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   ctx.instanced(new T.BoxGeometry(1, 1, 1), matWoodDark, slp, { cast: false, receive: true });
   for (r = 0; r < 3; r++) {
     var CZ = -6 + r * 6.2;
-    var CG = grp(0, railY + 0.1, CZ, RA);
+    var CG = grp(0, railY - 0.02, CZ, RA);
     box(1.5, 0.22, 2.3, 0, 0.32, 0, matSteelDark, { p: CG });
     cyl(0.32, 0.32, 1.56, 10, 0, 0.36, -0.7, matTyre, { p: CG, rz: Math.PI / 2, cast: false });
     cyl(0.32, 0.32, 1.56, 10, 0, 0.36, 0.7, matTyre, { p: CG, rz: Math.PI / 2, cast: false });
@@ -2384,6 +2491,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   // ---------- 工人 & 零散灌木 ----------
   figure(98.2, groundH(98.2, 17.6), 17.6, { h: 1.72, mat: matHiVis, pants: matClothDark, ry: 0.6, hat: 'helmet' });
   figure(132, groundH(132, 22.5), 22.5, { h: 1.68, mat: matHiVis, pants: matClothDark, ry: -0.8, hat: 'helmet' });
+  figure(144.0, groundH(144.0, 15.0), 15.0, { h: 1.7, mat: matClothBlue, pants: matClothDark, ry: 2.2, hat: 'helmet' });
   [[74, 22], [78, 34], [90, 62], [112, 68], [134, 64], [160, 12], [166, 50], [70, 46], [120, 74]].forEach(function (b) {
     bush(b[0], b[1], 1.2 + rnd() * 1.1, { y: groundH(b[0], b[1]) });
   });
@@ -2401,8 +2509,8 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
     var g = new T.IcosahedronGeometry(1, 1);
     var pa = g.attributes.position;
     for (var k = 0; k < pa.count; k++) {
-      var n = 0.68 + 0.6 * hash2(pa.getX(k) * 3.9 + k * 1.3, pa.getZ(k) * 4.1 + pa.getY(k) * 2.3);
-      pa.setXYZ(k, pa.getX(k) * n, pa.getY(k) * n * 0.9, pa.getZ(k) * n);
+      var n = 0.84 + 0.26 * hash2(pa.getX(k) * 3.9 + k * 1.3, pa.getZ(k) * 4.1 + pa.getY(k) * 2.3);
+      pa.setXYZ(k, pa.getX(k) * n, pa.getY(k) * n * 0.78, pa.getZ(k) * n);
     }
     g.computeVertexNormals();
     return g;
@@ -2456,9 +2564,9 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   var FX = 96, FZ = shoreZ(96) - 3.2;
   var fg = grp(FX, SEA_Y - 0.1, FZ);
   var fr = sphere(1, 0, 0.6, 0, matCoralRockD, { ws: 9, hs: 6, p: fg }); fr.scale.set(2.2, 0.9, 1.8);
-  figure(FX - 0.3, SEA_Y + 0.38, FZ, { h: 1.7, mat: matClothTeal, pants: matClothWhite, ry: 1.5, arms: 'rod', hat: 'cap', hatMat: matClothWhite });
-  bone(FX - 0.55, SEA_Y + 1.85, FZ - 0.15, FX - 1.1, SEA_Y + 2.9, FZ - 3.6, 0.03, 0.018, matWoodDark, null, 5);
-  bone(FX - 1.1, SEA_Y + 2.9, FZ - 3.6, FX - 1.1, SEA_Y + 0.05, FZ - 3.65, 0.008, 0.008, matClothWhite, null, 4);
+  figure(FX - 0.3, SEA_Y + 1.32, FZ, { h: 1.7, mat: matClothTeal, pants: matClothWhite, ry: 1.5, arms: 'rod', hat: 'cap', hatMat: matClothWhite });
+  bone(FX - 0.55, SEA_Y + 2.78, FZ - 0.15, FX - 1.1, SEA_Y + 3.82, FZ - 3.6, 0.03, 0.018, matWoodDark, null, 5);
+  bone(FX - 1.1, SEA_Y + 3.82, FZ - 3.6, FX - 1.1, SEA_Y + 0.05, FZ - 3.65, 0.008, 0.008, matClothWhite, null, 4);
 
   // ---------- 茅草屋（fale）×3 + 红顶小屋 ----------
   function fale(x, z, ry) {
@@ -2497,7 +2605,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
 
   // ---------- 阿尼巴雷渔船港池（basin 中心 141,-45） ----------
   // 池水
-  var pw = new T.Mesh(new T.PlaneGeometry(14, 14), matChannel); pw.rotation.x = -Math.PI / 2; pw.position.set(141, SEA_Y + 0.03, -45); ctx.scene.add(pw);
+  var pw = new T.Mesh(new T.PlaneGeometry(14, 14), matChannel); pw.rotation.x = -Math.PI / 2; pw.position.set(141, SEA_Y + 0.008, -45); ctx.scene.add(pw);
   // 码头墙（西 / 东 / 后）
   box(1.25, 2.9, 15.6, 133.85, SEA_Y - 0.15, -45, matConcrete);
   box(1.25, 2.9, 15.6, 148.15, SEA_Y - 0.15, -45, matConcrete);
@@ -2544,7 +2652,7 @@ var texConvSign = boardTex('CANTILEVER No.2', 'AIWO · PHOSPHATE LOADING', '#e6e
   figure(147.0, SEA_Y + 1.28, -48.2, { h: 1.66, mat: matClothBlue, pants: matClothDark, ry: 1.5, hat: 'sun' });
 
   // 航道（向外海）+ 航标浮标
-  var chW = new T.Mesh(new T.PlaneGeometry(7, 186), matChannel); chW.rotation.x = -Math.PI / 2; chW.position.set(141, SEA_Y + 0.045, -146); ctx.scene.add(chW);
+  var chW = new T.Mesh(new T.PlaneGeometry(6.4, 160), matChannel); chW.rotation.x = -Math.PI / 2; chW.position.set(141, SEA_Y + 0.012, -133); ctx.scene.add(chW);
   for (i = 0; i < 7; i++) {
     var bz = -64 - i * 20;
     [-3.5, 3.5].forEach(function (off) {
@@ -2806,7 +2914,9 @@ return { ready: true };
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // The scene pass stays in linear HDR (no per-material tonemap); ACES + exposure are applied
+  // once in the present pass, after the TAA resolve, so temporal averaging happens on linear radiance.
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.toneMappingExposure = envVal(SCENE.env, 'exposure', 1.0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3149,13 +3259,25 @@ return { ready: true };
       depthTest: false, depthWrite: false
     });
     var presentMat = new THREE.ShaderMaterial({
-      uniforms: { tSrc: { value: null }, uVig: { value: envVal(SCENE.env, 'vignette', 0.36) } },
+      uniforms: {
+        tSrc: { value: null }, uVig: { value: envVal(SCENE.env, 'vignette', 0.36) },
+        uExposure: { value: envVal(SCENE.env, 'exposure', 1.0) },
+        uSharp: { value: envVal(SCENE.env, 'sharpen', 0.42) },
+        uTexel: { value: new THREE.Vector2() }
+      },
       vertexShader: QUAD_VS,
       fragmentShader: [
-        'uniform sampler2D tSrc; uniform float uVig; varying vec2 vUv;',
+        'uniform sampler2D tSrc; uniform float uVig; uniform float uExposure; uniform float uSharp; uniform vec2 uTexel; varying vec2 vUv;',
         'vec3 lin2srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }',
+        // ACES filmic (RRT+ODT fit, as in three.js ACESFilmicToneMapping) — applied once, on resolved HDR
+        'vec3 RRTAndODTFit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }',
+        'vec3 ACESFilmic(vec3 color){ const mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777)); const mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602)); color = IN * color; color = RRTAndODTFit(color); color = OUT * color; return clamp(color, 0.0, 1.0); }',
         'void main(){',
-        '  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 1.0);',
+        '  vec3 c = max(texture2D(tSrc, vUv).rgb, vec3(0.0));',
+        // 4-tap unsharp mask in linear light: recovers detail the temporal resolve softens, without haloing
+        '  vec3 nb = texture2D(tSrc, vUv + vec2(uTexel.x, 0.0)).rgb + texture2D(tSrc, vUv - vec2(uTexel.x, 0.0)).rgb + texture2D(tSrc, vUv + vec2(0.0, uTexel.y)).rgb + texture2D(tSrc, vUv - vec2(0.0, uTexel.y)).rgb;',
+        '  c = max(c + (c - nb * 0.25) * uSharp, vec3(0.0));',
+        '  c = ACESFilmic(c * (uExposure / 0.6));',
         // gentle lens vignette for photographic depth
         '  vec2 q = vUv - 0.5;',
         '  c *= clamp(1.0 - dot(q, q) * uVig, 0.0, 1.0);',
@@ -3198,7 +3320,7 @@ return { ready: true };
     function resize() {
       var s = renderer.getDrawingBufferSize(state.tmpSize);
       var W = Math.max(1, Math.floor(s.x)), H = Math.max(1, Math.floor(s.y));
-      if (W === state.w && H === state.h && state.sceneRT) { reset(); return; }
+      if (W === state.w && H === state.h && state.sceneRT) { state.baseProj.copy(camera.projectionMatrix); return; }
       disposeRTs();
       state.w = W; state.h = H;
       state.sceneRT = makeRT(W, H, true);
@@ -3207,7 +3329,12 @@ return { ready: true };
       reset();
     }
     function render() {
-      if (!state.sceneRT) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      if (!state.sceneRT) {
+        // no target yet: render straight to the canvas, restoring the filmic look by hand
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.setRenderTarget(null); renderer.render(scene, camera);
+        renderer.toneMapping = THREE.NoToneMapping; return;
+      }
       camera.updateMatrixWorld();
       var j = jitter[state.frame % JITTER_N];
       camera.projectionMatrix.copy(state.baseProj);
@@ -3241,6 +3368,7 @@ return { ready: true };
       renderer.render(quadScene, quadCam);
 
       presentMat.uniforms.tSrc.value = writeHist.texture;
+      presentMat.uniforms.uTexel.value.set(1 / state.w, 1 / state.h);
       renderer.setRenderTarget(null);
       quadMesh.material = presentMat;
       renderer.render(quadScene, quadCam);
