@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0c1626" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>模板示例 · STARTER — 手机姿态 3D 场景模板</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) { document.write('<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>'); }</script>
+<style>
+  :root {
+    --leaf: #8fd8ff;
+    --sun: #ffc27a;
+    --ink: #eaf1fb;
+    --glass: rgba(10, 18, 32, 0.55);
+    --line: rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: var(--bg, #081020); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+    touch-action: none; overscroll-behavior: none;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  #hud.show { opacity: 1; }
+  .hud-tl { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; transition: opacity .3s; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 10px var(--leaf); }
+  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+  .brand-sub { font-size: 9px; letter-spacing: .22em; opacity: .55; }
+  .fps { font-size: 10px; font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.08); opacity: .8; margin-left: 2px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11px; letter-spacing: .04em; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .pill.gyro i { background: var(--leaf); box-shadow: 0 0 9px var(--leaf); animation: pulse 1.6s ease-in-out infinite; }
+  .pill.pending i { background: var(--sun); box-shadow: 0 0 9px var(--sun); animation: pulse .8s ease-in-out infinite; }
+  .pill.touch i { background: var(--sun, #ffd08a); box-shadow: 0 0 9px var(--sun, #ffd08a); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  .hud-tr { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
+  .hbtn {
+    appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--ink);
+    font-size: 12px; letter-spacing: .08em; padding: 8px 12px; border-radius: 12px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); touch-action: manipulation;
+    transition: background .2s, transform .15s, opacity .2s;
+  }
+  .hbtn:active { transform: scale(.94); background: rgba(255,255,255,.16); }
+  .hbtn.off { opacity: .45; }
+  .hbtn:disabled { opacity: .3; }
+
+  #reticle { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: .55; transition: opacity .3s; pointer-events: none; }
+  #reticle::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.65); }
+  #reticle i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.85); }
+
+  #sensor {
+    position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 208px; padding: 10px 12px 9px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 11px; transition: opacity .3s;
+  }
+  .s-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .s-head i { width: 6px; height: 6px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .s-head i.gyro { background: var(--leaf); box-shadow: 0 0 8px var(--leaf); }
+  .s-head i.pending { background: var(--sun); }
+  .s-head i.touch { background: var(--sun, #ffd08a); }
+  #sState { font-weight: 600; letter-spacing: .03em; }
+  .s-rate { margin-left: auto; opacity: .55; font-variant-numeric: tabular-nums; font-size: 10px; }
+  .s-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .s-vals div { background: rgba(0,0,0,.26); border-radius: 8px; padding: 5px 6px; display: flex; flex-direction: column; gap: 1px; }
+  .s-vals span { opacity: .5; font-size: 9px; letter-spacing: .06em; }
+  .s-vals b { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .s-foot { margin-top: 7px; opacity: .5; font-size: 10px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #hint {
+    position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 7px 14px; border-radius: 999px; background: rgba(8, 14, 26, 0.45); border: 1px solid var(--line);
+    font-size: 11px; letter-spacing: .08em; white-space: nowrap; opacity: .85; transition: opacity .3s;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #hud.hud-off .hud-tl, #hud.hud-off #sensor, #hud.hud-off #hint, #hud.hud-off #reticle { opacity: 0; }
+  #hud.hud-off .hud-tl *, #hud.hud-off #sensor *, #hud.hud-off #hint, #hud.hud-off #reticle { pointer-events: none; }
+
+  #toast {
+    position: fixed; left: 50%; top: calc(96px + env(safe-area-inset-top)); transform: translate(-50%, -8px);
+    z-index: 8; max-width: 86vw; padding: 9px 15px; border-radius: 999px; font-size: 12px; letter-spacing: .03em;
+    background: rgba(10, 16, 30, 0.80); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; text-align: center; line-height: 1.35;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Start overlay ---------- */
+  #start {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(6, 12, 24, 0.42) 0%, rgba(6, 12, 24, 0.68) 60%, rgba(5, 9, 20, 0.86) 100%);
+    transition: opacity .6s ease, visibility .6s; overflow-y: auto;
+  }
+  #start.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .panel {
+    width: min(100%, 430px); padding: 26px 22px 22px; border-radius: 24px;
+    background: linear-gradient(165deg, rgba(18, 28, 46, 0.78), rgba(8, 14, 26, 0.72));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    text-align: center;
+  }
+  .eyebrow { font-size: 10px; letter-spacing: .3em; color: var(--leaf); opacity: .92; margin-bottom: 12px; }
+  .panel h1 {
+    font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: .12em; margin-left: .12em;
+    background: linear-gradient(180deg, var(--titleA, #ffffff) 10%, var(--titleB, #ffe4c4) 55%, var(--titleC, #a8dcff) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 14px rgba(150, 200, 255, 0.28));
+  }
+  .panel .sub { font-size: 10px; letter-spacing: .34em; opacity: .55; margin: 6px 0 16px; }
+  .panel .desc { font-size: 13.5px; line-height: 1.75; opacity: .88; text-align: left; margin-bottom: 14px; }
+  .panel .desc b { color: var(--sun); font-weight: 600; }
+  .features { list-style: none; text-align: left; margin: 0 0 18px; display: flex; flex-direction: column; gap: 7px; }
+  .features li { position: relative; padding-left: 18px; font-size: 12px; opacity: .78; line-height: 1.4; }
+  .features li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg); background: var(--leaf); opacity: .85; }
+  .btn-main {
+    display: block; width: 100%; appearance: none; border: 0; cursor: pointer; touch-action: manipulation;
+    padding: 15px 16px; border-radius: 16px; font-size: 16px; font-weight: 700; letter-spacing: .14em;
+    color: var(--btnInk, #0c1a2c); background: linear-gradient(135deg, var(--btnA, #bfe4ff) 0%, var(--btnB, #ffd2a0) 100%);
+    box-shadow: 0 10px 28px rgba(160, 205, 255, 0.30), inset 0 1px 0 rgba(255,255,255,.55);
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn-main:active { transform: scale(.97); box-shadow: 0 4px 14px rgba(160, 205, 255, 0.22); }
+  .btn-ghost {
+    display: block; width: 100%; margin-top: 10px; appearance: none; cursor: pointer; touch-action: manipulation;
+    padding: 12px 14px; border-radius: 14px; font-size: 13px; letter-spacing: .06em;
+    color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    transition: background .2s, transform .15s;
+  }
+  .btn-ghost:active { transform: scale(.97); background: rgba(255,255,255,.14); }
+  .foot { margin-top: 14px; font-size: 10px; line-height: 1.6; opacity: .45; letter-spacing: .02em; }
+  #cdn-err { display: none; margin-top: 12px; font-size: 12px; color: #ff9c8a; }
+
+  @media (max-height: 660px), (max-width: 350px) {
+    .panel { padding: 20px 18px 18px; }
+    .panel h1 { font-size: 34px; }
+    .panel .desc { font-size: 12.5px; margin-bottom: 10px; }
+    .features { margin-bottom: 14px; gap: 5px; }
+    .features li { font-size: 11px; }
+  }
+  @media (max-width: 520px) {
+    .brand-sub { display: none; }
+    #hint { display: none; }
+  }
+  @media (max-width: 420px) {
+    #sensor { width: 176px; }
+    .hbtn { padding: 8px 10px; font-size: 11.5px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #sensor { width: 178px; padding: 8px 10px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .s-foot { display: none; }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="hud-tl">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">模板示例</span>
+      <span class="brand-sub">STARTER</span>
+      <span class="fps" id="fps">-- FPS</span>
+    </div>
+    <div class="pill" id="pill"><i id="pillDot"></i><span id="pillText">等待开启</span></div>
+  </div>
+  <div class="hud-tr">
+    <button class="hbtn" id="btnRecenter" type="button">归零</button>
+    <button class="hbtn" id="btnFs" type="button">全屏</button>
+    <button class="hbtn" id="btnHud" type="button">界面</button>
+  </div>
+  <div id="reticle"><i></i></div>
+  <div id="sensor">
+    <div class="s-head"><i id="sDot"></i><span id="sState">未开启</span><span class="s-rate" id="sRate">0/s</span></div>
+    <div class="s-vals">
+      <div><span>α</span><b id="sAlpha">--</b></div>
+      <div><span>β</span><b id="sBeta">--</b></div>
+      <div><span>γ</span><b id="sGamma">--</b></div>
+    </div>
+    <div class="s-foot" id="sExtra">屏幕 --</div>
+  </div>
+  <div id="hint"><span id="hintText">转动手机环顾四周</span></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="start">
+  <div class="panel">
+    <div class="eyebrow">手机姿态 · 3D 魔窗漫游</div>
+    <h1>模板示例</h1>
+    <div class="sub">STARTER · DEVICE ORIENTATION</div>
+    <p class="desc">只需修改本文件顶部的 <b>SCENE MODEL</b> 区块即可生成一个新场景：在 <b>build(ctx)</b> 里建模，在 <b>ctx.onFrame</b> 里写动态；天空、灯光、阴影、环境反射、TAA 抗锯齿、手机姿态环顾与 HUD 全部由外壳自动完成。</p>
+    <ul class="features">
+      <li>陀螺仪 / 方向传感器实时驱动视角</li>
+      <li>支持 iOS 权限申请与 Android Chrome</li>
+      <li>无传感器时自动降级为触摸拖动</li>
+    </ul>
+    <button id="btn-gyro" class="btn-main" type="button">开启姿态视角</button>
+    <button id="btn-touch" class="btn-ghost" type="button">仅用触摸查看（拖动屏幕）</button>
+    <div class="foot">需 HTTPS 访问 · iOS 会弹出「动作与方向」授权 · 建议用系统浏览器 Safari / Chrome 打开</div>
+    <div id="cdn-err">Three.js 加载失败：请检查网络后刷新。</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  if (!window.THREE) { var ce = document.getElementById('cdn-err'); if (ce) ce.style.display = 'block'; return; }
+
+
+// ============================================================
+  //  SCENE MODEL — 我的世界 · MINECRAFT（方块世界 · 手机姿态漫游）
+  //  只包含：meta 文案主题 / env 环境参数 / build(ctx) 建模 / ctx.onFrame 动态
+  // ============================================================
+  var SCENE = {
+    meta: {
+      title: '我的世界 · MINECRAFT — 手机姿态 3D 方块世界漫游',
+      brand: 'MINECRAFT',
+      brandSub: '我的世界',
+      heading: '我的世界 · 方块世界',
+      eyebrow: '手机姿态 · 3D 魔窗漫游',
+      sub: 'MINECRAFT · BLOCK WORLD · DEVICE ORIENTATION',
+      desc: '《我的世界》式的<b>方块世界</b>：站在草方块小径上，<b>史蒂夫</b>正在挥手，<b>苦力怕</b>站在池塘边，猪、羊、奶牛和小鸡在橡树与白桦树下。右侧是橡木小屋、围着栅栏的<b>小麦农场</b>、工作台与熔炉，脚边还放着一块 <b>TNT</b>；远处是草与石堆成的阶梯大山，<b>方形太阳</b>挂在方块云朵之间，水塘里浮着睡莲。转动手机环顾四周。',
+      hint: '转动手机环顾四周',
+      gyroHint: '转动手机环顾方块世界 · 抬头看方形太阳 · 低头看水塘',
+      gyroToast: '姿态视角已开启 · 转动手机环顾方块世界',
+      themeColor: '#2e7d32',
+      theme: {
+        leaf: '#8bd45a', sun: '#ffd54a', ink: '#f4fbe9', glass: 'rgba(16, 40, 20, 0.56)',
+        bg: '#143018', titleA: '#ffffff', titleB: '#d9f59a', titleC: '#8fd0ff',
+        btnInk: '#1e3a1c', btnA: '#d9f59a', btnB: '#8fd0ff'
+      }
+    },
+    env: {
+      background: 0x93bce4,
+      fog: [0xaed4f5, 70, 360],
+      viewpoint: [0.4, 2.62, 8.6],
+      sunTargetZ: -6,
+      // 正午晴空：钴蓝天顶 → 亮蓝 → 明亮地平线
+      sky: [[0.00, '#2a66d8'], [0.22, '#4786e4'], [0.40, '#6ea8ee'], [0.50, '#98c6f2'], [0.56, '#aed4f5'], [0.74, '#9cc4ea'], [1.00, '#93bce4']],
+      sun: { az: -40, el: 38, color: 0xfff2d2, intensity: 1.9, shadow: 38, bias: -0.0007, normalBias: 0.045, halo: false },
+      hemi: { sky: 0xbcd8ff, ground: 0x7f9a5c, intensity: 0.46 },
+      fill: { color: 0xbfd4ff, intensity: 0.28, azOff: 150, el: 40 },
+      ambient: 0.06,
+      ambientColor: 0xdce9f8,
+      envCapture: [0.4, 2.8, 8.6]
+    },
+    build: function (ctx) {
+      var THREE = ctx.THREE;
+      var PI = Math.PI;
+      var rand = ctx.rand, rr = ctx.rr;
+
+      // ============================================================
+      //  1. 工具
+      // ============================================================
+      function col(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
+      var SOLID = {};
+      function solid(hex) {
+        if (!SOLID[hex]) SOLID[hex] = ctx.std({ color: col(hex), roughness: 0.95, envMapIntensity: 0.25 });
+        return SOLID[hex];
+      }
+      function texRep(tex, rx, ry) {
+        var t = tex.clone(); t.needsUpdate = true;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+        return t;
+      }
+      function B(parent, w, h, d, x, y, z, mat, cast, recv) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        if (cast !== false) m.castShadow = true;
+        if (recv !== false) m.receiveShadow = true;
+        parent.add(m); return m;
+      }
+      function part(parent, w, h, d, x, y, z, mat) { return B(parent, w, h, d, x, y, z, mat, true, true); }
+
+      // ============================================================
+      //  2. 像素贴图（16×16 像素画，最近邻放大）
+      // ============================================================
+      function T16(draw) {
+        var t = ctx.makeTex(16, 16, function (g) { draw(g); });
+        t.magFilter = THREE.NearestFilter;
+        t.minFilter = THREE.NearestMipmapLinearFilter;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        return t;
+      }
+      function noise16(g, pal) {
+        for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+          g.fillStyle = pal[Math.floor(rand() * pal.length) % pal.length];
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+      function px(g, x, y, c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+      function strTex(rows, pal) {
+        var h = rows.length, w = rows[0].length;
+        var t = ctx.makeTex(w, h, function (g) {
+          for (var y = 0; y < h; y++) {
+            var r = rows[y];
+            for (var x = 0; x < w; x++) {
+              var c = pal[r.charAt(x)];
+              if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+            }
+          }
+        });
+        t.magFilter = THREE.NearestFilter;
+        t.minFilter = THREE.NearestMipmapLinearFilter;
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+        return t;
+      }
+
+      // ---- 草方块顶面 ----
+      var grassTopTex = T16(function (g) { noise16(g, ['#5c9e38', '#5c9e38', '#68ad42', '#68ad42', '#529230', '#74b94c', '#4c8a2c', '#63a63c']); });
+      // ---- 草方块侧面（泥土 + 顶部草皮）----
+      var grassSideTex = T16(function (g) {
+        noise16(g, ['#8a6042', '#8a6042', '#7d5638', '#96694a', '#6f4c30', '#8a6042']);
+        var gp = ['#5c9e38', '#68ad42', '#529230', '#74b94c'];
+        for (var x = 0; x < 16; x++) {
+          var d = 2 + Math.floor(rand() * 3);
+          for (var y = 0; y < d; y++) px(g, x, y, gp[Math.floor(rand() * gp.length) % gp.length]);
+        }
+      });
+      // ---- 泥土 ----
+      var dirtTex = T16(function (g) { noise16(g, ['#80583a', '#80583a', '#73502f', '#8c6242', '#664628', '#8a6042', '#7a5536']); });
+      // ---- 石头 ----
+      var stoneTex = T16(function (g) {
+        noise16(g, ['#8c8c8c', '#8c8c8c', '#828282', '#969696', '#787878', '#8f8f8f']);
+        for (var k = 0; k < 4; k++) {
+          var cx = 2 + Math.floor(rand() * 12), cy = 2 + Math.floor(rand() * 12);
+          for (var s = 0; s < 4; s++) { px(g, cx, cy, '#6f6f6f'); cx += rand() < 0.5 ? 1 : 0; cy += rand() < 0.7 ? 1 : -1; }
+        }
+      });
+      // ---- 圆石 ----
+      var cobbleTex = T16(function (g) {
+        noise16(g, ['#9a9a9a', '#929292', '#a2a2a2', '#8a8a8a', '#9e9e9e']);
+        for (var r = 0; r < 4; r++) {
+          var y = r * 4;
+          g.fillStyle = '#5f5f5f'; g.fillRect(0, y, 16, 1);
+          var off = (r % 2) ? 4 : 0;
+          for (var k = 0; k < 2; k++) { var x = (off + k * 8) % 16; g.fillRect(x, y, 1, 4); }
+          g.fillStyle = 'rgba(230,230,230,.35)'; g.fillRect(0, y + 1, 16, 1);
+        }
+      });
+      // ---- 沙子 ----
+      var sandTex = T16(function (g) { noise16(g, ['#dccb90', '#dccb90', '#d4c184', '#e6d79e', '#cbb87c', '#e0d094']); });
+      // ---- 橡木木板 ----
+      function plankDraw(pal, seam) {
+        return function (g) {
+          for (var y = 0; y < 16; y++) {
+            var r = Math.floor(y / 4);
+            var base = pal[r % pal.length];
+            for (var x = 0; x < 16; x++) {
+              g.fillStyle = rand() < 0.22 ? (rand() < 0.5 ? pal[(r + 1) % pal.length] : pal[(r + pal.length - 1) % pal.length]) : base;
+              g.fillRect(x, y, 1, 1);
+            }
+            if (y % 4 === 3) { g.fillStyle = seam; g.fillRect(0, y, 16, 1); }
+          }
+          // 错缝竖线
+          for (var rr2 = 0; rr2 < 4; rr2++) {
+            var xx = (rr2 % 2 === 0) ? 5 : 12;
+            g.fillStyle = seam; g.fillRect(xx, rr2 * 4, 1, 3);
+          }
+        };
+      }
+      var planksTex = T16(plankDraw(['#b98d55', '#b58a52', '#bd9159', '#b2874d'], '#8a653a'));
+      var roofTex = T16(plankDraw(['#6f4a2b', '#6a4628', '#754f2f', '#654226'], '#452b17'));
+      // ---- 原木（橡木树皮 / 横截面年轮）----
+      var logSideTex = T16(function (g) {
+        var cols = ['#6b4f2f', '#5e4529', '#775a37', '#54401f', '#6b4f2f', '#634729'];
+        for (var x = 0; x < 16; x++) {
+          var c = cols[x % cols.length];
+          for (var y = 0; y < 16; y++) { g.fillStyle = rand() < 0.12 ? cols[(x + 2) % cols.length] : c; g.fillRect(x, y, 1, 1); }
+        }
+        for (var k = 0; k < 6; k++) px(g, Math.floor(rand() * 16), Math.floor(rand() * 16), '#3f2e18');
+      });
+      var logTopTex = T16(function (g) {
+        for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+          var dx = x - 7.5, dy = y - 7.5, r2 = Math.sqrt(dx * dx + dy * dy);
+          g.fillStyle = r2 > 7.2 ? '#6b4f2f' : ((Math.floor(r2) % 2) ? '#b08a56' : '#96733f');
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+      // ---- 白桦树皮 ----
+      var birchSideTex = T16(function (g) {
+        noise16(g, ['#e8e6de', '#e8e6de', '#e1dfd6', '#f0eee7', '#dcd9cf']);
+        for (var k = 0; k < 14; k++) {
+          var x = Math.floor(rand() * 14), y = Math.floor(rand() * 15), w = 1 + Math.floor(rand() * 3);
+          g.fillStyle = '#3c3c3c'; g.fillRect(x, y, w, 1);
+        }
+      });
+      // ---- 树叶（橡木 / 白桦）----
+      var leavesTex = T16(function (g) { noise16(g, ['#3e7f2b', '#3e7f2b', '#48902f', '#347022', '#55a03a', '#2d5f1c', '#449a30']); });
+      var leavesBTex = T16(function (g) { noise16(g, ['#5c9a3c', '#5c9a3c', '#6aab48', '#4f8a33', '#74b650', '#467e2e']); });
+      // ---- 玻璃 ----
+      var glassTex = T16(function (g) {
+        for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+          var gr = 0.65 - y * 0.02;
+          g.fillStyle = 'rgb(' + Math.round(150 + gr * 50) + ',' + Math.round(205 + gr * 30) + ',' + Math.round(240) + ')';
+          g.fillRect(x, y, 1, 1);
+        }
+        for (var y2 = 0; y2 < 16; y2++) for (var x2 = 0; x2 < 16; x2++) {
+          if (rand() < 0.08) px(g, x2, y2, 'rgba(255,255,255,.55)');
+        }
+        // 白框
+        var wc = '#eef6fb';
+        for (var i = 0; i < 16; i++) { px(g, i, 0, wc); px(g, i, 15, wc); px(g, 0, i, wc); px(g, 15, i, wc); }
+        // 高光斜线
+        for (var k = 0; k < 5; k++) { px(g, 3 + k, 9 - k, '#ffffff'); px(g, 5 + k, 11 - k, '#ffffff'); px(g, 4 + k, 10 - k, '#ffffff'); }
+      });
+      // ---- 耕地 ----
+      var farmTex = T16(function (g) {
+        noise16(g, ['#5a3d28', '#5a3d28', '#523522', '#63432c']);
+        for (var x = 0; x < 16; x++) {
+          for (var y = 0; y < 16; y++) {
+            if (y % 4 === 0) px(g, x, y, '#3f2918');
+            else if (y % 4 === 1) px(g, x, y, '#6b4a32');
+          }
+        }
+      });
+      // ---- 土径 ----
+      var pathTex = T16(function (g) { noise16(g, ['#a3854f', '#a3854f', '#ae9058', '#967a46', '#b0955c', '#9e8250']); });
+      // ---- 水 ----
+      var waterTex = T16(function (g) {
+        noise16(g, ['#2f63c9', '#2f63c9', '#3a70d6', '#2856b4', '#447ee0', '#356bd2']);
+        for (var k = 0; k < 10; k++) px(g, Math.floor(rand() * 16), Math.floor(rand() * 16), '#7fb2f2');
+      });
+      // ---- 方形太阳 ----
+      var sunTex = ctx.makeTex(16, 16, function (g) {
+        g.fillStyle = '#ffe27a'; g.fillRect(0, 0, 16, 16);
+        g.fillStyle = '#fff3b0'; g.fillRect(1, 1, 14, 14);
+        g.fillStyle = '#fffbe0'; g.fillRect(3, 3, 10, 10);
+        g.fillStyle = '#ffffff'; g.fillRect(5, 5, 6, 6);
+      });
+      sunTex.magFilter = THREE.NearestFilter; sunTex.minFilter = THREE.NearestFilter; sunTex.generateMipmaps = false;
+      // ---- 橡木门 ----
+      var doorTex = ctx.makeTex(16, 32, function (g) {
+        g.fillStyle = '#8a5f34'; g.fillRect(0, 0, 16, 32);
+        for (var y = 0; y < 32; y++) for (var x = 0; x < 16; x++) {
+          if (rand() < 0.18) { g.fillStyle = rand() < 0.5 ? '#7a5129' : '#966a3c'; g.fillRect(x, y, 1, 1); }
+        }
+        g.fillStyle = '#5a3c1e';
+        g.fillRect(0, 0, 16, 2); g.fillRect(0, 30, 16, 2); g.fillRect(0, 0, 2, 31); g.fillRect(14, 0, 2, 31); g.fillRect(0, 15, 16, 2);
+        g.fillRect(3, 3, 10, 2); g.fillRect(3, 18, 10, 2); g.fillRect(3, 27, 10, 2);
+        g.fillStyle = '#d8d8d8'; g.fillRect(11, 14, 2, 3);
+        g.fillStyle = '#9a9a9a'; g.fillRect(11, 15, 2, 1);
+      });
+      doorTex.magFilter = THREE.NearestFilter; doorTex.minFilter = THREE.NearestMipmapLinearFilter;
+      // ---- 工作台 ----
+      var craftTopTex = T16(function (g) {
+        noise16(g, ['#c9a06a', '#c39a63', '#cfa772', '#bd935c']);
+        g.fillStyle = '#7d5a34'; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1); g.fillRect(0, 0, 1, 16); g.fillRect(15, 0, 1, 16);
+        g.fillRect(5, 1, 1, 14); g.fillRect(10, 1, 1, 14); g.fillRect(1, 5, 14, 1); g.fillRect(1, 10, 14, 1);
+        g.fillStyle = '#5e4226'; g.fillRect(0, 0, 2, 2); g.fillRect(14, 0, 2, 2); g.fillRect(0, 14, 2, 2); g.fillRect(14, 14, 2, 2);
+      });
+      var craftSideTex = T16(function (g) {
+        noise16(g, ['#b58a52', '#b0854e', '#bd9259', '#aa7f49']);
+        g.fillStyle = '#7d5a34'; g.fillRect(0, 0, 16, 4); g.fillRect(0, 14, 16, 2);
+        g.fillStyle = '#5e4226';
+        g.fillRect(2, 6, 2, 6); g.fillRect(6, 5, 5, 2); g.fillRect(10, 7, 2, 5); g.fillRect(13, 6, 1, 4);
+        g.fillStyle = '#9a9a9a'; g.fillRect(3, 7, 2, 3);
+      });
+      // ---- 熔炉 ----
+      var furnaceTex = T16(function (g) {
+        noise16(g, ['#8a8a8a', '#828282', '#949494', '#7b7b7b', '#8e8e8e']);
+        g.fillStyle = '#5c5c5c'; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1); g.fillRect(0, 0, 1, 16); g.fillRect(15, 0, 1, 16);
+      });
+      var furnaceFrontTex = T16(function (g) {
+        noise16(g, ['#8a8a8a', '#828282', '#949494', '#7b7b7b', '#8e8e8e']);
+        g.fillStyle = '#5c5c5c'; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1); g.fillRect(0, 0, 1, 16); g.fillRect(15, 0, 1, 16);
+        g.fillStyle = '#1f1f1f'; g.fillRect(3, 4, 10, 9); g.fillRect(4, 3, 8, 11);
+        g.fillStyle = '#3a3a3a'; g.fillRect(3, 3, 10, 1);
+        g.fillStyle = '#6a6a6a'; g.fillRect(2, 13, 12, 1);
+      });
+      // ---- TNT ----
+      var tntBand = (function () {
+        var T = ['####', '.##.', '.##.', '.##.', '.##.', '.##.'];
+        var N = ['#..#', '##.#', '#.##', '#..#', '#..#', '#..#'];
+        var rows = [];
+        for (var r = 0; r < 6; r++) rows.push(' ' + T[r] + ' ' + N[r] + ' ' + T[r] + ' ');
+        return rows;
+      })();
+      var tntTex = T16(function (g) {
+        noise16(g, ['#c63a2f', '#c63a2f', '#b83228', '#d04438', '#bd352b']);
+        g.fillStyle = '#eded' + 'ea'; g.fillRect(0, 5, 16, 6);
+        g.fillStyle = 'rgba(200,200,196,.6)'; g.fillRect(0, 5, 16, 1); g.fillRect(0, 10, 16, 1);
+        for (var r = 0; r < 6; r++) for (var c = 0; c < 16; c++) { if (tntBand[r].charAt(c) === '#') px(g, c, 5 + r, '#1c1c1c'); }
+        g.fillStyle = '#7a1f18'; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1);
+      });
+      var tntTopTex = T16(function (g) {
+        noise16(g, ['#c63a2f', '#b83228', '#d04438']);
+        g.fillStyle = '#8a8a8a'; g.fillRect(6, 6, 4, 4); g.fillStyle = '#d8d8d8'; g.fillRect(7, 7, 2, 2);
+        g.fillStyle = '#7a1f18'; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1); g.fillRect(0, 0, 1, 16); g.fillRect(15, 0, 1, 16);
+      });
+      // ---- 箱子 ----
+      var chestTex = T16(function (g) {
+        noise16(g, ['#b97a35', '#b37732', '#c0823b', '#ad7130']);
+        g.fillStyle = '#5e3a17'; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1); g.fillRect(0, 0, 1, 16); g.fillRect(15, 0, 1, 16); g.fillRect(0, 5, 16, 1);
+      });
+      // ---- 小麦（透明底十字贴图）----
+      var cropTex = ctx.makeTex(16, 16, function (g) {
+        var stalks = [2, 6, 10, 13];
+        for (var s = 0; s < stalks.length; s++) {
+          var cx = stalks[s], top = s % 2;
+          for (var y = 8 + top; y < 16; y++) { px(g, cx, y, y % 2 ? '#7d9a36' : '#8fa53c'); }
+          if (cx > 0) px(g, cx - 1, 11 + (s % 2), '#6f8a30');
+          for (var y2 = top; y2 < 8; y2++) {
+            px(g, cx, y2, (y2 + s) % 3 === 0 ? '#e6c25a' : '#d0a840');
+            if (y2 > 0 && y2 < 7 && cx + 1 < 16) px(g, cx + 1, y2, (y2 + s) % 2 ? '#c79c38' : '#dcb64e');
+            if (y2 > top && cx > 0) px(g, cx - 1, y2, '#c79c38');
+          }
+          px(g, cx, top, '#f0d06a');
+        }
+      });
+      cropTex.magFilter = THREE.NearestFilter; cropTex.minFilter = THREE.NearestMipmapLinearFilter;
+      // ---- 虞美人 / 蒲公英 / 矢车菊 / 草丛 ----
+      function sillyFlower(headPal, center) {
+        return ctx.makeTex(16, 16, function (g) {
+          for (var y = 7; y < 16; y++) { px(g, 7, y, '#4f8b3f'); }
+          px(g, 6, 11, '#5fa04b'); px(g, 8, 12, '#5fa04b');
+          var pts = [[6, 4], [7, 3], [8, 3], [9, 4], [5, 5], [10, 5], [6, 6], [9, 6], [7, 5], [8, 5], [7, 6], [8, 6], [6, 5], [9, 5]];
+          for (var i = 0; i < pts.length; i++) px(g, pts[i][0], pts[i][1], headPal[i % headPal.length]);
+          if (center) { px(g, 7, 4, center); px(g, 8, 4, center); px(g, 7, 5, center); px(g, 8, 5, center); }
+        });
+      }
+      var poppyTex = sillyFlower(['#d8282c', '#c01f24', '#e63a3a'], '#2c1a12');
+      var dandTex = sillyFlower(['#f5d22c', '#ffe14a', '#e8c020'], '#d89a20');
+      var cornTex = sillyFlower(['#4a6fe0', '#5f84f0', '#3d5fc8'], '#2c3a80');
+      var tuftTex = ctx.makeTex(16, 16, function (g) {
+        var gp = ['#5fa03c', '#6fb04a', '#4f8b33', '#7cbe55'];
+        for (var b = 0; b < 9; b++) {
+          var x = 1 + b * 1.6 + rand() * 0.8, h = 6 + Math.floor(rand() * 8);
+          for (var y = 0; y < h; y++) {
+            var xx = Math.floor(x + Math.sin(y * 0.5 + b) * 1.0);
+            if (xx >= 0 && xx < 16) px(g, xx, 15 - y, gp[(b + y) % gp.length]);
+          }
+        }
+      });
+      var lilyTex = ctx.makeTex(16, 16, function (g) {
+        for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+          var dx = x - 7.5, dy = y - 7.5, r = Math.sqrt(dx * dx + dy * dy);
+          var ang = Math.atan2(dy, dx);
+          if (r < 7.2 && !(ang > -0.35 && ang < 0 && r > 1.5)) {
+            g.fillStyle = r > 6.2 ? '#3b7a29' : ((x + y) % 3 === 0 ? '#5aa33e' : '#4d9234');
+            g.fillRect(x, y, 1, 1);
+          }
+        }
+      });
+      [poppyTex, dandTex, cornTex, tuftTex, lilyTex].forEach(function (t) {
+        t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter;
+      });
+
+      // ---- 角色 / 生物脸（像素画）----
+      var steveFaceTex = strTex([
+        'HHHHHHHH',
+        'HHHHHHHH',
+        'HSSSSSSH',
+        'SSSSSSSS',
+        'SEESSEES',
+        'SBBSSBBS',
+        'SSSNNSSS',
+        'SMMMMMMS'
+      ], { H: '#3a2a1b', S: '#b98a62', E: '#ffffff', B: '#4a5fd0', N: '#8f6444', M: '#5c3d28' });
+      var creeperTex = T16(function (g) { noise16(g, ['#5fae4a', '#5fae4a', '#6cbd55', '#52a040', '#78c862', '#4a9439']); });
+      var creeperFaceTex = T16(function (g) {
+        noise16(g, ['#5fae4a', '#6cbd55', '#52a040', '#78c862']);
+        var F = ['........', '........', '.KK..KK.', '.KK..KK.', '...KK...', '..KKKK..', '..KKKK..', '..K..K..'];
+        for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+          if (F[r].charAt(c) === 'K') { g.fillStyle = '#141414'; g.fillRect(c * 2, r * 2, 2, 2); }
+        }
+      });
+      var pigTex = T16(function (g) { noise16(g, ['#f0a7a7', '#f0a7a7', '#e99c9c', '#f5b3b3', '#eb9f9f']); });
+      var pigFaceTex = strTex([
+        'pppppppp',
+        'pppppppp',
+        'pppppppp',
+        'pkppppkp',
+        'ppsssspp',
+        'ppskkspp',
+        'ppsssspp',
+        'pppppppp'
+      ], { p: '#f0a7a7', s: '#e39191', k: '#3a2a26' });
+      var sheepWoolTex = T16(function (g) { noise16(g, ['#f2f0e8', '#f2f0e8', '#e8e5db', '#faf8f2', '#dedbd1']); });
+      var sheepFaceTex = strTex([
+        'wwwwwwww',
+        'wwwwwwww',
+        'wbbbbbbw',
+        'bbbbbbbb',
+        'bkbbbbkb',
+        'bbbbbbbb',
+        'bbbppbbb',
+        'bbbbbbbb'
+      ], { w: '#f0ede4', b: '#d8c0a8', k: '#2a2420', p: '#d99a9a' });
+      var cowTex = T16(function (g) {
+        noise16(g, ['#5e4028', '#5e4028', '#54381f', '#6a4a30']);
+        for (var k = 0; k < 4; k++) {
+          var cx = Math.floor(rand() * 12), cy = Math.floor(rand() * 12), w = 2 + Math.floor(rand() * 3), h = 2 + Math.floor(rand() * 3);
+          g.fillStyle = '#e8e2d2'; g.fillRect(cx, cy, w, h);
+        }
+      });
+      var cowFaceTex = strTex([
+        'hbbbbbbh',
+        'bbbbbbbb',
+        'bwwbbbwb',
+        'bkbbbbkb',
+        'bbbbbbbb',
+        'bbssssbb',
+        'bbskksbb',
+        'bbssssbb'
+      ], { h: '#d8d2c0', b: '#5e4028', w: '#e8e2d2', k: '#1e1a16', s: '#d99a9a' });
+      var chickenTex = T16(function (g) { noise16(g, ['#f4f2ea', '#f4f2ea', '#eae7dd', '#ffffff', '#e2dfd4']); });
+
+      // ============================================================
+      //  3. 材质
+      // ============================================================
+      var matGrassTop = ctx.std({ map: grassTopTex, roughness: 1, envMapIntensity: 0.25 });
+      var matGrassSide = ctx.std({ map: grassSideTex, roughness: 1, envMapIntensity: 0.22 });
+      var matDirt = ctx.std({ map: dirtTex, roughness: 1, envMapIntensity: 0.2 });
+      var matStone = ctx.std({ map: stoneTex, roughness: 1, envMapIntensity: 0.22 });
+      var matSand = ctx.std({ map: sandTex, roughness: 1, envMapIntensity: 0.22 });
+      var matPath = ctx.std({ map: pathTex, roughness: 1, envMapIntensity: 0.22 });
+      var matFarm = ctx.std({ map: farmTex, roughness: 1, envMapIntensity: 0.2 });
+      var matWater = new THREE.MeshStandardMaterial({ map: waterTex, transparent: true, opacity: 0.86, roughness: 0.12, metalness: 0.12, envMapIntensity: 1.0, depthWrite: false });
+      var BMAT = { grass_top: matGrassTop, grass_side: matGrassSide, dirt: matDirt, stone: matStone, sand: matSand, path: matPath, farm: matFarm, water: matWater };
+
+      var matPlanksTex = plankDraw(['#b98d55', '#b58a52', '#bd9159', '#b2874d'], '#8a653a');
+      var matPlanks = ctx.std({ map: texRep(planksTex, 3.2, 3.2), roughness: 0.95, envMapIntensity: 0.22 });
+      var matPlanksLong = ctx.std({ map: texRep(planksTex, 6.8, 3.1), roughness: 0.95, envMapIntensity: 0.22 });
+      var matPlanksSide = ctx.std({ map: texRep(planksTex, 5.2, 3.1), roughness: 0.95, envMapIntensity: 0.22 });
+      var matRoof = ctx.std({ map: texRep(roofTex, 5, 3), roughness: 0.95, envMapIntensity: 0.2 });
+      var matRoof2 = ctx.std({ map: texRep(roofTex, 4, 2.4), roughness: 0.95, envMapIntensity: 0.2 });
+      var matRoof3 = ctx.std({ map: texRep(roofTex, 3, 1.8), roughness: 0.95, envMapIntensity: 0.2 });
+      var matLog = ctx.std({ map: texRep(logSideTex, 1, 3.5), roughness: 1, envMapIntensity: 0.22 });
+      var matLogPlain = ctx.std({ map: logSideTex, roughness: 1, envMapIntensity: 0.22 });
+      var matCobble = ctx.std({ map: texRep(cobbleTex, 6, 5), roughness: 1, envMapIntensity: 0.22 });
+      var matCobblePlain = ctx.std({ map: cobbleTex, roughness: 1, envMapIntensity: 0.22 });
+      var matGlass = ctx.std({ map: glassTex, roughness: 0.35, metalness: 0.1, envMapIntensity: 0.8 });
+      var matDoor = ctx.std({ map: doorTex, roughness: 0.9, envMapIntensity: 0.2 });
+      var matFence = ctx.std({ map: planksTex, roughness: 0.95, envMapIntensity: 0.2 });
+
+      // ============================================================
+      //  4. 体素地形（草方块 / 泥土 / 石头 / 沙 / 土径 / 耕地 / 水）
+      // ============================================================
+      var X0 = -30, Z0 = -38, GW = 61, GD = 73;
+      var HG = new Int16Array(GW * GD);
+      var TG = new Array(GW * GD);
+      function gi(x, z) { return (z - Z0) * GW + (x - X0); }
+      function inG(x, z) { return x >= X0 && x <= X0 + GW - 1 && z >= Z0 && z <= Z0 + GD - 1; }
+      function HAt(x, z) { return inG(x, z) ? HG[gi(x, z)] : 0; }
+      function TAt(x, z) { return inG(x, z) ? TG[gi(x, z)] : 'grass'; }
+
+      function baseH(x, z) {
+        var h = 1;
+        // 前方（-Z）阶梯大山
+        if (z < -17) {
+          var tt = -17 - z;
+          h += Math.floor(tt * 0.5 + Math.max(0, Math.sin(x * 0.27 + 1.1)) * 1.9 + Math.max(0, Math.sin(x * 0.19 - 0.8)) * 1.4);
+        }
+        // 身后（+Z）起伏小丘
+        if (z > 21) {
+          var tb = z - 21;
+          h += Math.floor(tb * 0.26 + Math.max(0, Math.sin(x * 0.31 + 0.5)) * 1.4 + Math.max(0, Math.cos(x * 0.17)) * 0.9);
+        }
+        // 两侧缓坡围合
+        var ax = Math.abs(x);
+        if (ax > 18) h += Math.floor((ax - 18) * 0.38 + Math.max(0, Math.sin(z * 0.24 + x * 0.13)) * 1.2);
+        return Math.max(1, h);
+      }
+      function zoneAt(x, z) {
+        // 水塘（椭圆）
+        var pd = Math.pow((x + 9.5) / 6.5, 2) + Math.pow((z + 3) / 5.5, 2);
+        if (pd < 1) return { h: 0, t: 'water' };
+        if (pd < 1.45) return { h: 1, t: 'sand' };
+        // 主路（南北向）与通往小屋的支路
+        if (x >= -1 && x <= 1 && z >= -4 && z <= 12) return { h: 1, t: 'path' };
+        if (x >= 2 && x <= 8 && z >= -4 && z <= -3) return { h: 1, t: 'path' };
+        // 农场
+        if (x >= 5 && x <= 11 && z >= 3 && z <= 7) return { h: 1, t: 'farm' };
+        // 小屋地块
+        if (x >= 5 && x <= 13 && z >= -11 && z <= -4) return { h: 1, t: 'grass' };
+        return null;
+      }
+      for (var gz = Z0; gz <= Z0 + GD - 1; gz++) {
+        for (var gx = X0; gx <= X0 + GW - 1; gx++) {
+          var zz = zoneAt(gx, gz), hh, tt;
+          if (zz) { hh = zz.h; tt = zz.t; }
+          else { hh = baseH(gx, gz); tt = hh >= 9 ? 'stone' : 'grass'; }
+          HG[gi(gx, gz)] = hh; TG[gi(gx, gz)] = tt;
+        }
+      }
+
+      // ---- 面片桶 ----
+      var buckets = {};
+      function bk(n) { if (!buckets[n]) buckets[n] = { p: [], n: [], uv: [], idx: [] }; return buckets[n]; }
+      function addQuad(name, p, n, uv) {
+        var b = bk(name), base = b.p.length / 3;
+        for (var i = 0; i < 4; i++) {
+          b.p.push(p[i][0], p[i][1], p[i][2]);
+          b.n.push(n[0], n[1], n[2]);
+          b.uv.push(uv[i][0], uv[i][1]);
+        }
+        b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      }
+      function topQuad(name, x, z, y) {
+        var x0 = x - 0.5, x1 = x + 0.5, z0 = z - 0.5, z1 = z + 0.5;
+        addQuad(name, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      }
+      var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      function sideQuad(name, dir, x, z, y0, y1, v0, v1) {
+        var x0 = x - 0.5, x1 = x + 0.5, z0 = z - 0.5, z1 = z + 0.5;
+        if (dir === 0) addQuad(name, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], [[0, v0], [1, v0], [1, v1], [0, v1]]);
+        else if (dir === 1) addQuad(name, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], [[0, v0], [1, v0], [1, v1], [0, v1]]);
+        else if (dir === 2) addQuad(name, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], [[0, v0], [1, v0], [1, v1], [0, v1]]);
+        else addQuad(name, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], [[0, v0], [1, v0], [1, v1], [0, v1]]);
+      }
+      var TOP_BK = { grass: 'grass_top', stone: 'stone', sand: 'sand', path: 'path', farm: 'farm', water: 'sand' };
+      var BAND_BK = { grass: 'grass_side', stone: 'stone', sand: 'sand', path: 'dirt', farm: 'dirt', water: 'dirt' };
+      for (var cz = Z0; cz <= Z0 + GD - 1; cz++) {
+        for (var cx = X0; cx <= X0 + GW - 1; cx++) {
+          var ch = HG[gi(cx, cz)], ct = TG[gi(cx, cz)];
+          topQuad(TOP_BK[ct], cx, cz, ch);
+          if (ct === 'water') { topQuad('water', cx, cz, 0.82); continue; }
+          for (var d = 0; d < 4; d++) {
+            var nx = cx + DIRS[d][0], nz = cz + DIRS[d][1];
+            var nh = inG(nx, nz) ? HG[gi(nx, nz)] : 0;
+            if (nh >= ch) continue;
+            if (ct === 'stone') {
+              sideQuad('stone', d, cx, cz, nh, ch, 0, ch - nh);
+            } else {
+              sideQuad(BAND_BK[ct], d, cx, cz, Math.max(nh, ch - 1), ch, 0, 1);
+              if (nh < ch - 1) sideQuad('dirt', d, cx, cz, nh, ch - 1, 0, ch - 1 - nh);
+            }
+          }
+        }
+      }
+      function finishBucket(name) {
+        var b = buckets[name];
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+        g.setIndex(b.idx);
+        var m = new THREE.Mesh(g, BMAT[name]);
+        m.receiveShadow = true;
+        m.castShadow = (name !== 'water');
+        ctx.scene.add(m);
+        return m;
+      }
+      Object.keys(buckets).forEach(finishBucket);
+
+      // ---- 水塘睡莲 ----
+      var lilies = [];
+      var lilyGeo = new THREE.PlaneGeometry(0.86, 0.86);
+      var lilyMat = ctx.std({ map: lilyTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.3 });
+      [[-9.5, -3.0], [-7.6, -1.9], [-11.4, -4.4], [-8.3, -5.2], [-12.3, -1.4], [-6.6, -4.4], [-10.6, -1.2]].forEach(function (lp, i) {
+        var m = new THREE.Mesh(lilyGeo, lilyMat);
+        m.rotation.x = -PI / 2; m.rotation.z = i * 0.9;
+        m.position.set(lp[0], 0.87, lp[1]);
+        ctx.scene.add(m);
+        lilies.push({ m: m, ph: i * 1.3 });
+      });
+
+      // ============================================================
+      //  5. 橡木小屋
+      // ============================================================
+      var HY = 1.0;
+      // 墙板
+      B(ctx.scene, 6.8, 3.15, 0.3, 9.0, HY + 1.575, -4.75, matPlanksLong, true);           // 前墙
+      B(ctx.scene, 6.8, 3.15, 0.3, 9.0, HY + 1.575, -10.25, matPlanksSide, true);          // 后墙
+      B(ctx.scene, 0.3, 3.15, 5.2, 5.75, HY + 1.575, -7.5, matPlanksSide, true);           // 左墙
+      B(ctx.scene, 0.3, 3.15, 5.2, 12.25, HY + 1.575, -7.5, matPlanksSide, true);          // 右墙
+      // 角柱原木
+      [[5.95, -4.95], [12.05, -4.95], [5.95, -10.05], [12.05, -10.05]].forEach(function (c) {
+        B(ctx.scene, 0.78, 3.55, 0.78, c[0], HY + 1.775, c[1], matLog, true);
+      });
+      // 屋顶（阶梯金字塔）
+      var rl = [[9.0, 0.5, 8.0, 4.35, matRoof], [7.2, 0.5, 6.2, 4.85, matRoof2], [5.4, 0.5, 4.4, 5.35, matRoof3], [3.6, 0.5, 2.8, 5.85, matRoof3], [1.8, 0.5, 1.4, 6.35, matRoof]];
+      rl.forEach(function (r) { B(ctx.scene, r[0], r[1], r[2], 9.0, r[3], -7.5, r[4], true); });
+      // 烟囱
+      B(ctx.scene, 0.85, 3.1, 0.85, 11.5, 6.0, -9.4, matCobblePlain, true);
+      B(ctx.scene, 1.0, 0.22, 1.0, 11.5, 7.62, -9.4, matCobblePlain, true);
+      // 窗（前墙两扇 + 左墙一扇）
+      function pane(x, y, z, ry) {
+        var m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), matGlass);
+        m.position.set(x, y, z); m.rotation.y = ry || 0;
+        ctx.scene.add(m); return m;
+      }
+      pane(7.05, 3.0, -4.58, 0);
+      pane(10.95, 3.0, -4.58, 0);
+      pane(5.58, 3.0, -7.5, -PI / 2);
+      // 门 + 台阶
+      var doorMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.95), matDoor);
+      doorMesh.position.set(9.0, HY + 0.975, -4.585);
+      ctx.scene.add(doorMesh);
+      B(ctx.scene, 1.8, 0.26, 0.85, 9.0, HY + 0.13, -4.05, matCobblePlain, true);
+      // 门前壁灯火把
+      var torches = [];
+      function makeTorch(x, y, z) {
+        var g = new THREE.Group(); g.position.set(x, y, z); ctx.scene.add(g);
+        part(g, 0.07, 0.42, 0.07, 0, 0.21, 0, solid('#7a5b32'));
+        var flame = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.13), new THREE.MeshBasicMaterial({ color: 0xffe066, toneMapped: false }));
+        flame.position.set(0, 0.49, 0); g.add(flame);
+        var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: 0xffb347, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        spr.position.set(0, 0.5, 0); spr.scale.set(1.2, 1.2, 1); g.add(spr);
+        torches.push({ flame: flame, spr: spr, ph: rr(0, 6.28) });
+        return g;
+      }
+      makeTorch(8.05, 2.45, -4.5);
+      makeTorch(9.95, 2.45, -4.5);
+      makeTorch(-1.85, HY, 16.5);
+      makeTorch(1.85, HY, 16.5);
+
+      // ============================================================
+      //  6. 工作台 / 熔炉 / TNT / 箱子
+      // ============================================================
+      var matCraftSide = ctx.std({ map: craftSideTex, roughness: 0.95, envMapIntensity: 0.2 });
+      var matCraftTop = ctx.std({ map: craftTopTex, roughness: 0.95, envMapIntensity: 0.2 });
+      var craft = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), [matCraftSide, matCraftSide, matCraftTop, matCraftSide, matCraftSide, matCraftSide]);
+      craft.position.set(4.5, HY + 0.475, -5.5); craft.castShadow = true; craft.receiveShadow = true; ctx.scene.add(craft);
+
+      var matFurn = ctx.std({ map: furnaceTex, roughness: 1, envMapIntensity: 0.2 });
+      var matFurnF = ctx.std({ map: furnaceFrontTex, roughness: 1, envMapIntensity: 0.2 });
+      var furn = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), [matFurn, matFurn, matFurn, matFurn, matFurnF, matFurn]);
+      furn.position.set(4.5, HY + 0.475, -6.6); furn.castShadow = true; furn.receiveShadow = true; ctx.scene.add(furn);
+
+      var matTnt = ctx.std({ map: tntTex, roughness: 0.9, envMapIntensity: 0.2 });
+      var matTntTop = ctx.std({ map: tntTopTex, roughness: 0.9, envMapIntensity: 0.2 });
+      var tnt = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), [matTnt, matTnt, matTntTop, matTntTop, matTnt, matTnt]);
+      tnt.position.set(3.3, HY + 0.475, -1.9); tnt.rotation.y = 0.28; tnt.castShadow = true; tnt.receiveShadow = true; ctx.scene.add(tnt);
+
+      var matChest = ctx.std({ map: chestTex, roughness: 0.9, envMapIntensity: 0.2 });
+      var chest = B(ctx.scene, 0.9, 0.62, 0.7, 13.1, HY + 0.31, -5.0, matChest, true);
+      chest.rotation.y = -0.45;
+      B(chest, 0.16, 0.2, 0.08, 0, 0.08, 0.38, solid('#c9c9c9'), false);
+
+      // ============================================================
+      //  7. 农场：栅栏 + 小麦
+      // ============================================================
+      var postMap = {};
+      var fenceRails = [];
+      function fenceLine(x0, z0, x1, z1) {
+        var dx = Math.sign(x1 - x0), dz = Math.sign(z1 - z0);
+        var len = Math.abs(x1 - x0) + Math.abs(z1 - z0);
+        for (var i = 0; i <= len; i++) {
+          var x = x0 + dx * i, z = z0 + dz * i;
+          postMap[x + ',' + z] = [x, z];
+        }
+        for (var j = 0; j < len; j++) {
+          fenceRails.push([x0 + dx * j + dx * 0.5, z0 + dz * j + dz * 0.5, dx !== 0 ? 'x' : 'z']);
+        }
+      }
+      fenceLine(4, 2, 12, 2);
+      fenceLine(4, 8, 12, 8);
+      fenceLine(4, 2, 4, 8);
+      fenceLine(12, 2, 12, 8);
+      Object.keys(postMap).forEach(function (k) {
+        var p = postMap[k];
+        B(ctx.scene, 0.17, 1.05, 0.17, p[0], HY + 0.525, p[1], matFence, true);
+      });
+      fenceRails.forEach(function (r) {
+        for (var k = 0; k < 2; k++) {
+          if (r[2] === 'x') B(ctx.scene, 1.0, 0.11, 0.1, r[0], HY + 0.42 + k * 0.4, r[1], matFence, true);
+          else B(ctx.scene, 0.1, 0.11, 1.0, r[0], HY + 0.42 + k * 0.4, r[1], matFence, true);
+        }
+      });
+
+      // 十字贴图几何
+      function crossGeo(w, h) {
+        var g = new THREE.BufferGeometry();
+        var hw = w / 2;
+        var pos = [-hw, 0, 0, hw, 0, 0, hw, h, 0, -hw, h, 0, 0, 0, -hw, 0, 0, hw, 0, h, hw, 0, h, -hw];
+        var uv = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1];
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+        g.computeVertexNormals();
+        return g;
+      }
+      function plantMat(tex) {
+        return ctx.std({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.15 });
+      }
+      var unitBox = new THREE.BoxGeometry(1, 1, 1);
+      function instanced(geo, mat, list, cast) {
+        if (!list.length) return null;
+        var im = new THREE.InstancedMesh(geo, mat, list.length);
+        var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+        var e = new THREE.Euler();
+        for (var i = 0; i < list.length; i++) {
+          var it = list[i];
+          v.set(it[0], it[1], it[2]);
+          s.set(it[3] || 1, it[4] || it[3] || 1, it[5] || it[3] || 1);
+          e.set(0, it[6] || 0, 0); q.setFromEuler(e);
+          m4.compose(v, q, s);
+          im.setMatrixAt(i, m4);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        im.castShadow = cast === true;
+        im.receiveShadow = true;
+        ctx.scene.add(im);
+        return im;
+      }
+      // 小麦
+      var wheatList = [];
+      for (var wx = 5; wx <= 11; wx++) for (var wz = 3; wz <= 7; wz++) {
+        wheatList.push([wx + rr(-0.08, 0.08), HY - 0.02, wz + rr(-0.08, 0.08), 1, rr(0.92, 1.12), 1, rr(0, 1.6)]);
+      }
+      instanced(crossGeo(0.78, 0.86), plantMat(cropTex), wheatList, false);
+
+      // ============================================================
+      //  8. 树（橡树 / 白桦，InstancedMesh）
+      // ============================================================
+      var logOak = [], logBirch = [], leafOak = [], leafBirch = [];
+      var treeTrunks = [];
+      function addTree(x, z, kind, th) {
+        if (!inG(x, z)) return;
+        var hy = HAt(x, z); if (hy <= 0) return;
+        var t = TAt(x, z);
+        if (t !== 'grass' && t !== 'sand') return;
+        treeTrunks.push([x, z]);
+        var logs = (kind === 'birch') ? logBirch : logOak;
+        var leaves = (kind === 'birch') ? leafBirch : leafOak;
+        for (var yy = 0; yy < th; yy++) logs.push([x, hy + yy + 0.5, z]);
+        function lf(cx, cy, cz) { leaves.push([cx, cy + 0.5, cz]); }
+        for (var ly = 0; ly < 2; ly++) {
+          var cy = hy + th - 2 + ly;
+          for (var dx = -2; dx <= 2; dx++) for (var dz = -2; dz <= 2; dz++) {
+            if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+            if (dx === 0 && dz === 0) continue;
+            lf(x + dx, cy, z + dz);
+          }
+        }
+        for (var dx2 = -1; dx2 <= 1; dx2++) for (var dz2 = -1; dz2 <= 1; dz2++) lf(x + dx2, hy + th, z + dz2);
+        lf(x, hy + th + 1, z); lf(x + 1, hy + th + 1, z); lf(x - 1, hy + th + 1, z); lf(x, hy + th + 1, z + 1); lf(x, hy + th + 1, z - 1);
+      }
+      var TREES = [
+        [-4, -11, 'oak', 5], [6, -14, 'oak', 5], [15, -1, 'oak', 5], [17, 6, 'birch', 6], [14, 10, 'oak', 5],
+        [-19, 6, 'oak', 5], [-20, -6, 'birch', 6], [-12, -14, 'oak', 5], [16, -12, 'birch', 6], [-9, -15, 'oak', 5],
+        [-4, 13, 'oak', 5], [5, 14, 'oak', 5], [-11, 10, 'oak', 4], [12, 11, 'birch', 5], [-3, 20, 'oak', 5],
+        [3, 20, 'oak', 5], [-8, 21, 'oak', 5], [9, 22, 'birch', 5], [-14, 16, 'oak', 5], [16, 17, 'oak', 5],
+        [-16, 25, 'oak', 5], [3, 27, 'oak', 5], [-5, 31, 'birch', 6], [12, 29, 'oak', 5],
+        [21, 14, 'oak', 5], [-22, 16, 'oak', 5], [23, -12, 'oak', 5], [-23, -13, 'oak', 5], [20, 23, 'oak', 5],
+        [-7, 15, 'birch', 5], [8, 17, 'oak', 5], [-15, 10, 'oak', 5], [18, -6, 'birch', 5], [24, 3, 'oak', 5],
+        [0, 24, 'oak', 5], [-12, 26, 'birch', 6], [10, 25, 'oak', 5], [-5, 29, 'oak', 5], [16, 25, 'oak', 5], [5, 29, 'birch', 6],
+        [-25, -2, 'oak', 5], [7, 31, 'oak', 5], [-10, 29, 'oak', 5], [13, -17, 'oak', 5], [-14, -18, 'oak', 5]
+      ];
+      TREES.forEach(function (t) {
+        addTree(t[0], t[1], t[2], t[3]);
+      });
+      var matLogOakI = ctx.std({ map: logSideTex, roughness: 1, envMapIntensity: 0.22 });
+      var matLogBirchI = ctx.std({ map: birchSideTex, roughness: 1, envMapIntensity: 0.22 });
+      var matLeafOakI = ctx.std({ map: leavesTex, roughness: 1, envMapIntensity: 0.2 });
+      var matLeafBirchI = ctx.std({ map: leavesBTex, roughness: 1, envMapIntensity: 0.2 });
+      instanced(unitBox, matLogOakI, logOak, true);
+      instanced(unitBox, matLogBirchI, logBirch, true);
+      instanced(unitBox, matLeafOakI, leafOak, true);
+      instanced(unitBox, matLeafBirchI, leafBirch, true);
+
+      // ---- 花与草丛 ----
+      var flora = { poppy: [], dand: [], corn: [], tuft: [] };
+      function blocked(x, z) {
+        if (x >= 3 && x <= 13 && z >= 1 && z <= 9) return true;     // 农场围栏
+        if (x >= 3 && x <= 13 && z >= -11 && z <= -3) return true;   // 小屋与道具
+        if (Math.pow((x + 9.5) / 7.2, 2) + Math.pow((z + 3) / 6.2, 2) < 1) return true; // 水塘与沙岸
+        if (x >= -2 && x <= 1.5 && z >= 12 && z <= 12) return false;
+        if (Math.abs(x - 0.4) < 1.0 && Math.abs(z - 8.6) < 1.2) return true; // 相机脚下
+        var keep = [[1.45, 2.6], [-1.7, 1.0], [-3.2, 5.2], [-1.9, 7.4], [3.4, 6.9], [3.3, -1.9], [-1.85, 16.5], [1.85, 16.5], [4.5, -5.5], [4.5, -6.6], [1.4, -8.4]];
+        for (var k = 0; k < keep.length; k++) if (Math.abs(keep[k][0] - x) < 0.9 && Math.abs(keep[k][1] - z) < 0.9) return true;
+        for (var i = 0; i < treeTrunks.length; i++) if (Math.abs(treeTrunks[i][0] - x) < 0.9 && Math.abs(treeTrunks[i][1] - z) < 0.9) return true;
+        return false;
+      }
+      var placed = 0, tries = 0;
+      while (placed < 120 && tries < 2000) {
+        tries++;
+        var fx = Math.floor(rr(-19, 19)), fz = Math.floor(rr(-16, 20));
+        if (TAt(fx, fz) !== 'grass' || HAt(fx, fz) !== 1) continue;
+        var fx2 = fx + 0.5, fz2 = fz + 0.5;
+        if (fx2 > -2.2 && fx2 < 2.2 && fz2 > -5 && fz2 < 13) continue; // 主路与路边留空
+        if (blocked(fx2, fz2)) continue;
+        var kindRoll = rand();
+        var list = kindRoll < 0.42 ? flora.tuft : (kindRoll < 0.62 ? flora.dand : (kindRoll < 0.82 ? flora.poppy : flora.corn));
+        list.push([fx2 + rr(-0.2, 0.2), HY - 0.01, fz2 + rr(-0.2, 0.2), rr(0.85, 1.25), rr(0.85, 1.2), 1, rr(0, 3.14)]);
+        placed++;
+      }
+      instanced(crossGeo(0.82, 0.78), plantMat(tuftTex), flora.tuft, false);
+      instanced(crossGeo(0.62, 0.7), plantMat(dandTex), flora.dand, false);
+      instanced(crossGeo(0.62, 0.7), plantMat(poppyTex), flora.poppy, false);
+      instanced(crossGeo(0.62, 0.7), plantMat(cornTex), flora.corn, false);
+
+      // ============================================================
+      //  9. 生物：史蒂夫 / 苦力怕 / 猪 / 羊 / 牛 / 鸡
+      // ============================================================
+      // ---- 史蒂夫 ----
+      var steve = new THREE.Group();
+      steve.position.set(1.45, HY, 2.6);
+      steve.rotation.y = -0.17;
+      ctx.scene.add(steve);
+      var sPants = solid('#3d47a6'), sShoe = solid('#4c4c52'), sShirt = solid('#00a3a3'), sSkin = solid('#b98a62'), sHair = solid('#3a2a1b');
+      part(steve, 0.25, 0.58, 0.25, -0.125, 0.46, 0, sPants);
+      part(steve, 0.25, 0.58, 0.25, 0.125, 0.46, 0, sPants);
+      part(steve, 0.26, 0.17, 0.3, -0.125, 0.085, 0.015, sShoe);
+      part(steve, 0.26, 0.17, 0.3, 0.125, 0.085, 0.015, sShoe);
+      part(steve, 0.5, 0.75, 0.27, 0, 1.125, 0, sShirt);
+      var armL = new THREE.Group(); armL.position.set(-0.375, 1.46, 0); steve.add(armL);
+      part(armL, 0.25, 0.44, 0.25, 0, -0.22, 0, sShirt);
+      part(armL, 0.25, 0.31, 0.25, 0, -0.595, 0, sSkin);
+      armL.rotation.z = -0.12;
+      var armR = new THREE.Group(); armR.position.set(0.375, 1.46, 0); steve.add(armR);
+      part(armR, 0.25, 0.44, 0.25, 0, -0.22, 0, sShirt);
+      part(armR, 0.25, 0.31, 0.25, 0, -0.595, 0, sSkin);
+      armR.rotation.z = 2.3;
+      var matSteveFace = ctx.std({ map: steveFaceTex, roughness: 0.9, envMapIntensity: 0.2 });
+      var steveHead = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), [sHair, sHair, sHair, solid('#a97a52'), matSteveFace, sHair]);
+      steveHead.position.set(0, 1.75, 0); steveHead.castShadow = true; steveHead.receiveShadow = true; steve.add(steveHead);
+
+      // ---- 苦力怕 ----
+      var creeper = new THREE.Group();
+      creeper.position.set(-1.7, HY, 1.0); creeper.rotation.y = 0.27; ctx.scene.add(creeper);
+      var matCreep = ctx.std({ map: creeperTex, roughness: 0.95, envMapIntensity: 0.22 });
+      var matCreepF = ctx.std({ map: creeperFaceTex, roughness: 0.95, envMapIntensity: 0.22 });
+      [[-0.15, 0.14], [0.15, 0.14], [-0.15, -0.14], [0.15, -0.14]].forEach(function (l) {
+        part(creeper, 0.22, 0.38, 0.22, l[0], 0.19, l[1] + 0.05, matCreep);
+      });
+      part(creeper, 0.5, 0.75, 0.3, 0, 0.755, 0, matCreep);
+      var creepHead = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), [matCreep, matCreep, matCreep, matCreep, matCreepF, matCreep]);
+      creepHead.position.set(0, 1.38, 0); creepHead.castShadow = true; creepHead.receiveShadow = true; creeper.add(creepHead);
+
+      // ---- 猪 ----
+      function makePig(x, z, ry) {
+        var g = new THREE.Group(); g.position.set(x, HY, z); g.rotation.y = ry; ctx.scene.add(g);
+        var mP = ctx.std({ map: pigTex, roughness: 0.95, envMapIntensity: 0.22 });
+        var mPF = ctx.std({ map: pigFaceTex, roughness: 0.95, envMapIntensity: 0.22 });
+        part(g, 0.6, 0.5, 0.95, 0, 0.5, 0, mP);
+        [[-0.19, 0.31], [0.19, 0.31], [-0.19, -0.31], [0.19, -0.31]].forEach(function (l) {
+          part(g, 0.2, 0.26, 0.2, l[0], 0.13, l[1], mP);
+        });
+        var h = new THREE.Group(); h.position.set(0, 0.62, 0.6); g.add(h);
+        var hm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), [mP, mP, mP, mP, mPF, mP]);
+        hm.castShadow = true; hm.receiveShadow = true; h.add(hm);
+        return { g: g, head: h };
+      }
+      var pig = makePig(-3.2, 5.2, 0.62);
+      // ---- 羊 ----
+      function makeSheep(x, z, ry) {
+        var g = new THREE.Group(); g.position.set(x, HY, z); g.rotation.y = ry; ctx.scene.add(g);
+        var mW = ctx.std({ map: sheepWoolTex, roughness: 1, envMapIntensity: 0.2 });
+        var mS = ctx.std({ map: sheepFaceTex, roughness: 0.95, envMapIntensity: 0.22 });
+        var mLeg = solid('#cdb9a0');
+        [[-0.22, 0.32], [0.22, 0.32], [-0.22, -0.32], [0.22, -0.32]].forEach(function (l) {
+          part(g, 0.2, 0.4, 0.2, l[0], 0.2, l[1], mLeg);
+        });
+        part(g, 0.72, 0.64, 1.0, 0, 0.72, 0, mW);
+        var h = new THREE.Group(); h.position.set(0, 0.86, 0.6); g.add(h);
+        var hm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), [mW, mW, mW, mS, mS, mW]);
+        hm.castShadow = true; hm.receiveShadow = true; h.add(hm);
+        return { g: g, head: h };
+      }
+      var sheep = makeSheep(3.4, 6.9, -0.6);
+      var sheep2 = makeSheep(9.2, 11.2, -2.4);
+      // ---- 牛 ----
+      function makeCow(x, z, ry) {
+        var g = new THREE.Group(); g.position.set(x, HY, z); g.rotation.y = ry; ctx.scene.add(g);
+        var mC = ctx.std({ map: cowTex, roughness: 1, envMapIntensity: 0.2 });
+        var mCF = ctx.std({ map: cowFaceTex, roughness: 0.95, envMapIntensity: 0.22 });
+        [[-0.22, 0.38], [0.22, 0.38], [-0.22, -0.38], [0.22, -0.38]].forEach(function (l) {
+          part(g, 0.22, 0.44, 0.22, l[0], 0.22, l[1], mC);
+        });
+        part(g, 0.78, 0.72, 1.15, 0, 0.8, 0, mC);
+        var h = new THREE.Group(); h.position.set(0, 1.0, 0.72); g.add(h);
+        var hm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), [mC, mC, mC, mC, mCF, mC]);
+        hm.castShadow = true; hm.receiveShadow = true; h.add(hm);
+        part(h, 0.07, 0.2, 0.07, -0.2, 0.3, 0, solid('#d8d2c0'));
+        part(h, 0.07, 0.2, 0.07, 0.2, 0.3, 0, solid('#d8d2c0'));
+        return { g: g, head: h };
+      }
+      var cow = makeCow(1.4, -8.4, 0.35);
+      var cow2 = makeCow(-13.2, 5.6, 1.9);
+      // ---- 鸡 ----
+      function makeChicken(x, z, ry) {
+        var g = new THREE.Group(); g.position.set(x, HY, z); g.rotation.y = ry; ctx.scene.add(g);
+        var mCh = ctx.std({ map: chickenTex, roughness: 0.95, envMapIntensity: 0.22 });
+        var mBeak = solid('#e8a820'), mWattle = solid('#cc2a20'), mDark = solid('#1c1c1c');
+        part(g, 0.06, 0.2, 0.06, -0.08, 0.1, 0, mBeak);
+        part(g, 0.06, 0.2, 0.06, 0.08, 0.1, 0, mBeak);
+        part(g, 0.36, 0.32, 0.46, 0, 0.36, 0, mCh);
+        part(g, 0.26, 0.26, 0.26, 0, 0.62, 0.2, mCh);
+        part(g, 0.12, 0.07, 0.1, 0, 0.6, 0.37, mBeak);
+        part(g, 0.06, 0.09, 0.05, 0, 0.52, 0.35, mWattle);
+        part(g, 0.04, 0.04, 0.04, -0.09, 0.66, 0.33, mDark);
+        part(g, 0.04, 0.04, 0.04, 0.09, 0.66, 0.33, mDark);
+        part(g, 0.08, 0.2, 0.28, -0.22, 0.38, -0.02, mCh);
+        part(g, 0.08, 0.2, 0.28, 0.22, 0.38, -0.02, mCh);
+        return { g: g };
+      }
+      var chick1 = makeChicken(-1.9, 7.4, 0.7);
+      var chick2 = makeChicken(6.4, 10.6, -1.2);
+      var chick3 = makeChicken(-6.2, 8.6, 2.0);
+
+      // ============================================================
+      //  10. 天空：方形太阳 / 方块云 / 炊烟 / 经验球
+      // ============================================================
+      var sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.MeshBasicMaterial({ map: sunTex, transparent: true, fog: false, depthWrite: false, toneMapped: false }));
+      sunMesh.position.copy(ctx.dirPos(-40, 38, 430));
+      sunMesh.lookAt(0.4, 2.6, 8.6);
+      ctx.scene.add(sunMesh);
+      var sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glowTex, color: 0xfff0b0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      sunHalo.position.copy(ctx.dirPos(-40, 38, 426));
+      sunHalo.scale.set(170, 170, 1);
+      ctx.scene.add(sunHalo);
+
+      // ---- 方块云 ----
+      var matCloud = ctx.std({ color: 0xffffff, roughness: 1, envMapIntensity: 0.15, emissive: 0xb7cbe2, emissiveIntensity: 0.5 });
+      var cloudGeo = new THREE.BoxGeometry(1, 1, 1);
+      var clouds = [];
+      [[-26, 40, -58, 16, 2.2, 8], [12, 43, -64, 12, 2, 6], [36, 38, -34, 15, 2.2, 7], [-44, 36, -20, 13, 2, 7],
+       [52, 42, -6, 13, 2, 6], [-58, 41, 10, 14, 2, 6], [-30, 41, 42, 15, 2.2, 7], [18, 39, 52, 16, 2.2, 8],
+       [-4, 45, 80, 13, 2, 6], [2, 47, -14, 10, 1.8, 5], [-16, 48, -40, 11, 1.8, 5], [24, 49, 24, 12, 2, 6],
+       [-34, 46, -46, 12, 2, 6], [40, 47, 44, 13, 2, 6]].forEach(function (c, i) {
+        var m = new THREE.Mesh(cloudGeo, matCloud);
+        m.position.set(c[0], c[1], c[2]); m.scale.set(c[3], c[4], c[5]);
+        ctx.scene.add(m);
+        clouds.push({ m: m, x0: c[0], sp: 0.35 + (i % 4) * 0.12 });
+      });
+
+      // ---- 炊烟 ----
+      var SM_N = 16;
+      var smGeo = new THREE.BufferGeometry();
+      var smPos = new Float32Array(SM_N * 3);
+      smGeo.setAttribute('position', new THREE.BufferAttribute(smPos, 3));
+      var smPts = new THREE.Points(smGeo, new THREE.PointsMaterial({ map: ctx.dotTex, color: 0xe9e9e9, size: 0.55, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false }));
+      smPts.frustumCulled = false;
+      ctx.scene.add(smPts);
+
+      // ---- 经验球（绿色发光小球） ----
+      var xpOrbs = [];
+      var xpGeo = new THREE.SphereGeometry(0.055, 10, 8);
+      var xpMat = new THREE.MeshBasicMaterial({ color: 0xa8f050, toneMapped: false });
+      for (var xi = 0; xi < 10; xi++) {
+        var xm = new THREE.Mesh(xpGeo, xpMat);
+        var ang = rr(0, 6.28), rad = rr(1.6, 6.5);
+        var bx = 0.4 + Math.cos(ang) * rad, bz = 8.6 + Math.sin(ang) * rad;
+        var by = HAt(Math.round(bx), Math.round(bz)) + rr(0.5, 1.3);
+        xm.position.set(bx, by, bz);
+        ctx.scene.add(xm);
+        xpOrbs.push({ m: xm, bx: bx, by: by, bz: bz, ph: rr(0, 6.28), sp: rr(0.6, 1.4) });
+      }
+
+      // ============================================================
+      //  11. 逐帧动画
+      // ============================================================
+      ctx.onFrame(function (time, dt) {
+        var t = time;
+        // 水面流动
+        waterTex.offset.x = (t * 0.03) % 1;
+        waterTex.offset.y = (t * 0.018) % 1;
+        // 云朵缓移
+        for (var c = 0; c < clouds.length; c++) {
+          var cl = clouds[c];
+          cl.m.position.x = ((cl.x0 + t * cl.sp + 110) % 220) - 110;
+        }
+        // 史蒂夫挥手 + 呼吸
+        armR.rotation.z = 2.3 + Math.sin(t * 3.4) * 0.3;
+        armR.rotation.x = 0.12 + Math.cos(t * 3.4) * 0.14;
+        steve.position.y = HY + Math.abs(Math.sin(t * 1.7)) * 0.015;
+        steveHead.rotation.y = Math.sin(t * 0.7) * 0.12;
+        // 苦力怕摇摆
+        creeper.rotation.z = Math.sin(t * 1.8) * 0.035;
+        creepHead.rotation.y = Math.sin(t * 0.6) * 0.2;
+        // 猪：拱头 + 轻轻挪步
+        pig.g.position.y = HY + Math.abs(Math.sin(t * 2.2)) * 0.02;
+        pig.head.rotation.x = 0.08 + Math.sin(t * 1.6) * 0.1;
+        pig.head.rotation.y = Math.sin(t * 0.8) * 0.22;
+        pig.g.rotation.y = 0.62 + Math.sin(t * 0.5) * 0.08;
+        // 羊：低头吃草
+        sheep.head.rotation.x = 0.45 + Math.sin(t * 1.1) * 0.35;
+        sheep.g.position.y = HY;
+        sheep2.head.rotation.x = 0.4 + Math.sin(t * 0.9 + 1.3) * 0.3;
+        sheep2.head.rotation.y = Math.sin(t * 0.6 + 0.8) * 0.25;
+        // 牛：甩头 + 呼吸
+        cow.head.rotation.y = Math.sin(t * 0.7) * 0.3;
+        cow.head.rotation.x = 0.08 + Math.sin(t * 1.3) * 0.06;
+        cow.g.position.y = HY + Math.sin(t * 1.5) * 0.012;
+        cow2.head.rotation.y = Math.sin(t * 0.55 + 2) * 0.28;
+        cow2.head.rotation.x = 0.1 + Math.sin(t * 1.2 + 1) * 0.08;
+        // 鸡：啄地与小跳
+        chick1.g.position.y = HY + Math.abs(Math.sin(t * 4.6)) * 0.1;
+        chick1.g.rotation.y = 0.7 + Math.sin(t * 0.8) * 0.3;
+        chick2.g.position.y = HY + Math.abs(Math.sin(t * 3.9 + 1.2)) * 0.09;
+        chick2.g.rotation.y = -1.2 + Math.sin(t * 0.7 + 0.5) * 0.35;
+        chick3.g.position.y = HY + Math.abs(Math.sin(t * 4.2 + 2.4)) * 0.08;
+        // 火把跳动
+        for (var i = 0; i < torches.length; i++) {
+          var tc = torches[i];
+          var fl = 0.72 + 0.26 * Math.sin(t * 15 + tc.ph) + 0.1 * Math.sin(t * 27 + tc.ph * 2);
+          tc.spr.material.opacity = fl;
+          var sc = 1.05 + 0.18 * Math.sin(t * 13 + tc.ph * 1.7);
+          tc.spr.scale.set(sc, sc, 1);
+          tc.flame.scale.y = 0.85 + 0.3 * Math.abs(Math.sin(t * 11 + tc.ph));
+        }
+        // 睡莲随波起伏
+        for (var li = 0; li < lilies.length; li++) {
+          lilies[li].m.position.y = 0.87 + Math.sin(t * 1.4 + lilies[li].ph) * 0.02;
+          lilies[li].m.rotation.z = li * 0.9 + Math.sin(t * 0.8 + lilies[li].ph) * 0.08;
+        }
+        // 炊烟
+        var smArr = smGeo.attributes.position.array;
+        for (var s = 0; s < SM_N; s++) {
+          var ph = ((t * 0.24 + s / SM_N) % 1);
+          smArr[s * 3] = 11.5 + Math.sin(s * 1.9 + t * 0.7) * 0.25 + ph * 1.6;
+          smArr[s * 3 + 1] = 7.75 + ph * 4.6;
+          smArr[s * 3 + 2] = -9.4 + Math.cos(s * 1.4 + t * 0.5) * 0.25 + ph * 0.5;
+        }
+        smGeo.attributes.position.needsUpdate = true;
+        // 经验球漂浮旋转
+        for (var o = 0; o < xpOrbs.length; o++) {
+          var ob = xpOrbs[o];
+          var a2 = ob.ph + t * 0.35 * ob.sp;
+          ob.m.position.x = ob.bx + Math.cos(a2) * 0.35;
+          ob.m.position.z = ob.bz + Math.sin(a2) * 0.35;
+          ob.m.position.y = ob.by + Math.sin(t * 1.6 * ob.sp + ob.ph) * 0.22;
+        }
+      });
+    }
+  };
+
+  // ============================================================
+  //  utils
+  // ============================================================
+  var seed = 20261216;
+  function rand() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rr(a, b) { return a + (b - a) * rand(); }
+  function pick(arr) { return arr[Math.floor(rand() * arr.length) % arr.length]; }
+  function deg(d) { return d * Math.PI / 180; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function gauss() { return (rand() + rand() + rand() + rand() + rand() + rand() - 3) * 0.72; }
+  function rgba(hex, a) {
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  // direction on sphere: az=0 faces -Z, positive az turns right (+X)
+  function dirPos(azDeg, elDeg, r) {
+    var a = deg(azDeg), e = deg(elDeg);
+    return new THREE.Vector3(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, -Math.cos(a) * Math.cos(e) * r);
+  }
+
+
+  // ============================================================
+  //  renderer / scene / camera
+  // ============================================================
+  var canvas = document.getElementById('scene');
+  // MSAA ("antialias: true") is disabled: edges are resolved by the temporal anti-aliasing
+  // pipeline below (sub-pixel jitter + reprojected history + neighbourhood clamp).
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  var scene = new THREE.Scene();
+  // linear value: the TAA present pass sRGB-encodes the final image (sky dome covers the
+  // clear colour anyway, this just keeps the fallback colour consistent)
+  scene.background = new THREE.Color(envVal(SCENE.env, 'background', 0x1b2a40)).convertSRGBToLinear();
+  var fogCfg = envVal(SCENE.env, 'fog', [0xdcb9a4, 60, 520]);
+  scene.fog = new THREE.Fog(fogCfg[0], fogCfg[1], fogCfg[2]);
+
+  var VIEWPOINT = new THREE.Vector3().fromArray(envVal(SCENE.env, 'viewpoint', [0, 1.62, 10.2]));
+  var camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.08, 1600);
+  camera.position.copy(VIEWPOINT);
+  camera.rotation.order = 'YXZ';
+  camera.quaternion.setFromEuler(new THREE.Euler(0.03, 0, 0, 'YXZ'));
+  scene.add(camera);
+
+  var MAX_ANISO = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+
+  function makeTex(w, h, draw, linear) {
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d');
+    draw(g, w, h);
+    var t = new THREE.CanvasTexture(cv);
+    t.encoding = linear ? THREE.LinearEncoding : THREE.sRGBEncoding;
+    t.anisotropy = MAX_ANISO;
+    return t;
+  }
+  var glowTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,.75)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,.22)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  var dotTex = makeTex(64, 64, function (g, W, H) {
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,.9)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+
+
+
+// ============================================================
+  //  ENGINE — 环境自动构建（天空 / 太阳 / 灯光）与建模上下文
+  //  （模板外壳：一般不需要修改，新场景只改上方 SCENE MODEL 区块）
+  // ============================================================
+  var frameCallbacks = [];
+
+  function envVal(obj, key, def) { return (obj && obj[key] !== undefined) ? obj[key] : def; }
+
+  (function buildEnvironment() {
+    var env = SCENE.env || {};
+
+    // ---- 天空渐变天穹（由 env.sky 色标 [位置0~1, 颜色] 生成）----
+    var skyStops = envVal(env, 'sky', [[0.0, '#0b1a36'], [0.45, '#7b7fa6'], [0.5, '#f2c8a8'], [1.0, '#6b6e78']]);
+    var skyTex = makeTex(16, 512, function (g, W, H) {
+      var gr = g.createLinearGradient(0, 0, 0, H);
+      for (var i = 0; i < skyStops.length; i++) gr.addColorStop(skyStops[i][0], skyStops[i][1]);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    });
+    var skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(600, 32, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    scene.add(skyDome);
+
+    // ---- 半球天光 ----
+    var hemi = envVal(env, 'hemi', {});
+    scene.add(new THREE.HemisphereLight(envVal(hemi, 'sky', 0x93b4ff), envVal(hemi, 'ground', 0x9a8f88), envVal(hemi, 'intensity', 0.5)));
+
+    // ---- 主方向光（太阳） + 静态阴影 ----
+    var sunCfg = envVal(env, 'sun', {});
+    var SUN_AZ = envVal(sunCfg, 'az', -70), SUN_EL = envVal(sunCfg, 'el', 28);
+    var sunTarget = new THREE.Object3D();
+    sunTarget.position.set(0, 0, envVal(env, 'sunTargetZ', -2.5));
+    scene.add(sunTarget);
+    var sun = new THREE.DirectionalLight(envVal(sunCfg, 'color', 0xffd2a6), envVal(sunCfg, 'intensity', 2.2));
+    sun.position.copy(dirPos(SUN_AZ, SUN_EL, 85)).add(sunTarget.position);
+    sun.target = sunTarget;
+    sun.castShadow = true;
+    var shadowRes = renderer.capabilities.isWebGL2 ? 3072 : 2048;
+    sun.shadow.mapSize.set(shadowRes, shadowRes);
+    var shR = envVal(sunCfg, 'shadow', 26);
+    sun.shadow.camera.near = 6; sun.shadow.camera.far = 180;
+    sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
+    sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
+    sun.shadow.bias = envVal(sunCfg, 'bias', -0.0004);
+    sun.shadow.normalBias = envVal(sunCfg, 'normalBias', 0.03);
+    scene.add(sun);
+
+    // ---- 冷色补光（与主光相对一侧，模拟天空漫射）----
+    var fill = envVal(env, 'fill', {});
+    if (fill !== false) {
+      var fillLight = new THREE.DirectionalLight(envVal(fill, 'color', 0x9fc2ff), envVal(fill, 'intensity', 0.34));
+      fillLight.position.copy(dirPos(SUN_AZ + envVal(fill, 'azOff', 150), envVal(fill, 'el', 45), 60));
+      scene.add(fillLight);
+    }
+
+    // ---- 环境光（少量，兜底）----
+    var ambI = envVal(env, 'ambient', 0.05);
+    if (ambI > 0) scene.add(new THREE.AmbientLight(envVal(env, 'ambientColor', 0xc4d4f0), ambI));
+
+    // ---- 太阳光晕（转到主光方向时可见；sun.halo:false 可关闭）----
+    if (envVal(sunCfg, 'halo', true) !== false) {
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'halo', 0xffc890), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      halo.position.copy(dirPos(SUN_AZ, SUN_EL, 520));
+      var hs = envVal(sunCfg, 'haloScale', 120); halo.scale.set(hs, hs, 1); scene.add(halo);
+      var core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'core', 0xfff4e0), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      core.position.copy(dirPos(SUN_AZ, SUN_EL, 510));
+      var cs = envVal(sunCfg, 'coreScale', 34); core.scale.set(cs, cs, 1); scene.add(core);
+    }
+  })();
+
+  // ---- 建模上下文：SCENE.build(ctx) 可用的全部工具 ----
+  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0.0, envMapIntensity: 0.8 }, o)); }
+  var aoTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(10,14,24,.55)');
+    gr.addColorStop(0.6, 'rgba(10,14,24,.22)');
+    gr.addColorStop(1, 'rgba(10,14,24,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  function addAO(x, z, r, op) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, z); m.renderOrder = 1;
+    scene.add(m);
+    return m;
+  }
+  var ctx = {
+    THREE: THREE, scene: scene, camera: camera, renderer: renderer,
+    std: std, makeTex: makeTex, glowTex: glowTex, dotTex: dotTex, aoTex: aoTex,
+    rand: rand, rr: rr, pick: pick, deg: deg, clamp: clamp, gauss: gauss, rgba: rgba, dirPos: dirPos,
+    ao: addAO,
+    onFrame: function (fn) { if (typeof fn === 'function') frameCallbacks.push(fn); }
+  };
+  if (typeof SCENE.build === 'function') SCENE.build(ctx);
+
+  // ============================================================
+  //  environment reflection capture + PMREM IBL + 静态阴影（不需要修改）
+  // ============================================================
+  var envRT = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  var cubeCam = new THREE.CubeCamera(0.4, 1400, envRT);
+  var ec = envVal(SCENE.env, 'envCapture', [0, 2.4, 2.2]);
+  cubeCam.position.set(ec[0], ec[1], ec[2]);
+  scene.add(cubeCam);
+  (function captureEnv() {
+    var prevShadow = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
+    cubeCam.update(renderer, scene);
+    renderer.shadowMap.enabled = prevShadow;
+  })();
+  var envPMREM = null;
+  (function setupIBL() {
+    try {
+      if (typeof THREE.PMREMGenerator !== 'function') return;
+      var pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileCubemapShader();
+      envPMREM = pmrem.fromCubemap(envRT.texture);
+      scene.environment = envPMREM.texture;
+      pmrem.dispose();
+    } catch (err) {
+      scene.environment = null;
+    }
+  })();
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
+  // ============================================================
+  //  temporal anti-aliasing (TAA) pipeline — replaces MSAA
+  //  - scene renders into an offscreen target with sub-pixel camera jitter
+  //    (Halton 2,3). ACES tone mapping stays baked into the materials,
+  //    the target holds tone-mapped linear colour; the present pass only
+  //    applies the sRGB encode.
+  //  - history is reprojected with the camera rotation delta only. The
+  //    viewpoint never translates (pure gyro/touch look-around), so that
+  //    reprojection is exact for every static pixel.
+  //  - a 3x3 neighbourhood clamp on the current frame removes ghosting
+  //    from the few moving things (see the ctx.onFrame callbacks registered in SCENE.build).
+  // ============================================================
+  var taa = (function () {
+    var gl = renderer.getContext();
+    var halfOK = false;
+    try {
+      if (renderer.capabilities.isWebGL2) {
+        halfOK = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+      } else {
+        halfOK = !!(gl.getExtension('OES_texture_half_float') && gl.getExtension('OES_texture_half_float_linear') && gl.getExtension('EXT_color_buffer_half_float'));
+      }
+    } catch (err) { halfOK = false; }
+
+    var JITTER_N = 8;
+    var jitter = [];
+    (function () {
+      function halton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+      for (var i = 0; i < JITTER_N; i++) jitter.push([halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+    })();
+
+    var quadScene = new THREE.Scene();
+    var quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    var quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
+    quadMesh.frustumCulled = false;
+    quadScene.add(quadMesh);
+    var QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+    var resolveMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tCurr: { value: null }, tHist: { value: null },
+        uReproj: { value: new THREE.Matrix3() },
+        uTexel: { value: new THREE.Vector2() },
+        uTanFov: { value: new THREE.Vector2() },
+        uBlend: { value: 0.15 }, uValid: { value: 0 }
+      },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tCurr; uniform sampler2D tHist;',
+        'uniform mat3 uReproj; uniform vec2 uTexel; uniform vec2 uTanFov;',
+        'uniform float uBlend; uniform float uValid;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec3 curr = texture2D(tCurr, vUv).rgb;',
+        '  if (uValid < 0.5) { gl_FragColor = vec4(curr, 1.0); return; }',
+        '  vec2 ndc = vUv * 2.0 - 1.0;',
+        '  vec3 d = vec3(ndc.x * uTanFov.x, ndc.y * uTanFov.y, -1.0);',
+        '  vec3 dp = uReproj * d;',            // current view dir -> previous frame's view dir
+        '  vec3 outc = curr;',
+        '  if (dp.z < -1e-4) {',
+        '    vec2 puv = (dp.xy / (-dp.z * uTanFov)) * 0.5 + 0.5;',
+        '    if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0) {',
+        '      vec3 hist = texture2D(tHist, puv).rgb;',
+        '      vec3 mn = curr, mx = curr;',
+        '      for (int j = -1; j <= 1; j++) {',
+        '        for (int i = -1; i <= 1; i++) {',
+        '          vec3 c = texture2D(tCurr, vUv + vec2(float(i), float(j)) * uTexel).rgb;',
+        '          mn = min(mn, c); mx = max(mx, c);',
+        '        }',
+        '      }',
+        '      hist = clamp(hist, mn, mx);',
+        '      outc = mix(hist, curr, uBlend);',
+        '    }',
+        '  }',
+        '  gl_FragColor = vec4(outc, 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+    var presentMat = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null } },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tSrc; varying vec2 vUv;',
+        'vec3 lin2srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }',
+        'void main(){',
+        '  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 1.0);',
+        // gentle lens vignette for photographic depth
+        '  vec2 q = vUv - 0.5;',
+        '  c *= clamp(1.0 - dot(q, q) * 0.36, 0.0, 1.0);',
+        // tiny dither hides 8-bit banding when the half-float target is unavailable
+        '  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;',
+        '  c = clamp(c + n / 255.0, 0.0, 1.0);',
+        '  gl_FragColor = vec4(lin2srgb(c), 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+
+    var state = {
+      hdr: halfOK, w: 0, h: 0, frame: 0, valid: false,
+      sceneRT: null, histA: null, histB: null, histIdx: 0,
+      baseProj: new THREE.Matrix4(), prevQuat: new THREE.Quaternion(),
+      qTmp: new THREE.Quaternion(), m4: new THREE.Matrix4(), m3: new THREE.Matrix3(),
+      tmpSize: new THREE.Vector2()
+    };
+    function makeRT(w, h, depth) {
+      var rt = new THREE.WebGLRenderTarget(w, h, {
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat, type: halfOK ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        depthBuffer: depth, stencilBuffer: false
+      });
+      rt.texture.generateMipmaps = false;
+      rt.texture.encoding = THREE.LinearEncoding;
+      return rt;
+    }
+    function disposeRTs() {
+      if (state.sceneRT) state.sceneRT.dispose();
+      if (state.histA) state.histA.dispose();
+      if (state.histB) state.histB.dispose();
+      state.sceneRT = state.histA = state.histB = null;
+    }
+    function reset() {
+      state.valid = false; state.frame = 0;
+      state.baseProj.copy(camera.projectionMatrix);
+    }
+    function resize() {
+      var s = renderer.getDrawingBufferSize(state.tmpSize);
+      var W = Math.max(1, Math.floor(s.x)), H = Math.max(1, Math.floor(s.y));
+      if (W === state.w && H === state.h && state.sceneRT) { reset(); return; }
+      disposeRTs();
+      state.w = W; state.h = H;
+      state.sceneRT = makeRT(W, H, true);
+      state.histA = makeRT(W, H, false);
+      state.histB = makeRT(W, H, false);
+      reset();
+    }
+    function render() {
+      if (!state.sceneRT) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      camera.updateMatrixWorld();
+      var j = jitter[state.frame % JITTER_N];
+      camera.projectionMatrix.copy(state.baseProj);
+      camera.projectionMatrix.elements[8] -= j[0] * 2 / state.w;  // sub-pixel NDC jitter
+      camera.projectionMatrix.elements[9] -= j[1] * 2 / state.h;
+
+      renderer.setRenderTarget(state.sceneRT);
+      renderer.render(scene, camera);
+      camera.projectionMatrix.copy(state.baseProj);
+
+      var readHist = state.histIdx === 0 ? state.histA : state.histB;
+      var writeHist = state.histIdx === 0 ? state.histB : state.histA;
+
+      state.qTmp.copy(state.prevQuat).conjugate().multiply(camera.quaternion); // q_prev^-1 * q_curr
+      state.m4.makeRotationFromQuaternion(state.qTmp);
+      state.m3.setFromMatrix4(state.m4);
+
+      var tf = Math.tan(camera.fov * Math.PI / 360);
+      resolveMat.uniforms.tCurr.value = state.sceneRT.texture;
+      resolveMat.uniforms.tHist.value = readHist.texture;
+      resolveMat.uniforms.uReproj.value.copy(state.m3);
+      resolveMat.uniforms.uTexel.value.set(1 / state.w, 1 / state.h);
+      resolveMat.uniforms.uTanFov.value.set(tf * camera.aspect, tf);
+      resolveMat.uniforms.uBlend.value = state.valid ? 0.15 : 1.0;
+      resolveMat.uniforms.uValid.value = state.valid ? 1 : 0;
+
+      var prevAuto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(writeHist);
+      quadMesh.material = resolveMat;
+      renderer.render(quadScene, quadCam);
+
+      presentMat.uniforms.tSrc.value = writeHist.texture;
+      renderer.setRenderTarget(null);
+      quadMesh.material = presentMat;
+      renderer.render(quadScene, quadCam);
+      renderer.autoClear = prevAuto;
+
+      state.histIdx = 1 - state.histIdx;
+      state.valid = true;
+      state.frame++;
+      state.prevQuat.copy(camera.quaternion);
+    }
+    return { state: state, resize: resize, reset: reset, render: render };
+  })();
+  window.__taaInfo = function () { return { hdr: taa.state.hdr, w: taa.state.w, h: taa.state.h, frame: taa.state.frame, valid: taa.state.valid }; };
+
+  // ============================================================
+  //  viewport / resize
+  // ============================================================
+  function screenAngle() {
+    var a = 0;
+    // window.orientation is the convention the classic three.js DeviceOrientationControls
+    // was proven against on mobile (90 = landscape-left). Prefer it when present and only
+    // fall back to screen.orientation.angle on browsers that dropped the legacy property.
+    if (typeof window.orientation === 'number') a = window.orientation;
+    else if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+    a = ((Math.round(a) % 360) + 360) % 360;
+    return a;
+  }
+  function updateViewport() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.fov = (w / h < 0.8) ? 76 : 64;
+    camera.updateProjectionMatrix();
+    taa.resize();
+    updateScreenLabel();
+  }
+  window.addEventListener('resize', updateViewport);
+  window.addEventListener('orientationchange', function () { setTimeout(updateViewport, 150); });
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', function () { setTimeout(updateViewport, 150); });
+  }
+  updateViewport();
+
+  // ============================================================
+  //  device orientation control
+  // ============================================================
+  var orient = {
+    mode: 'none',          // none | pending | gyro | touch
+    source: null,          // 'deviceorientation' | 'deviceorientationabsolute' | null
+    listening: false,
+    rawAlpha: null, rawBeta: null, rawGamma: null,
+    anchored: false,       // true once yawOffset / smoothQuat are seeded from a real sample
+    orientUsed: null,      // screen angle (deg) the current target quaternion was built with
+    yawOffset: 0,          // horizontal recenter offset (radians, rotation about world Y)
+    targetQuat: new THREE.Quaternion(),
+    smoothQuat: new THREE.Quaternion(),
+    hasData: false, lastEvent: 0, evCount: 0, rate: 0,
+    pendingTimer: null, rateTimer: 0
+  };
+  var state = { started: false };
+  var touch = { yaw: 0, pitch: 0.03 };
+  var keys = {};
+
+  function onOrient(e, channel) {
+    if (!state.started) return;
+    if (e.alpha === null || e.alpha === undefined || e.beta === null || e.beta === undefined) return;
+    if (orient.source === null) orient.source = channel;
+    else if (orient.source !== channel) return;
+
+    var a = Number(e.alpha), b = Number(e.beta), g = Number(e.gamma || 0);
+    if (!isFinite(a) || !isFinite(b)) return;
+    orient.rawAlpha = a; orient.rawBeta = b; orient.rawGamma = g;
+    orient.evCount++; orient.lastEvent = performance.now();
+
+    if (!orient.hasData) {
+      orient.hasData = true;
+      orient.anchored = false;
+      if (orient.mode === 'pending') {
+        if (orient.pendingTimer) { clearTimeout(orient.pendingTimer); orient.pendingTimer = null; }
+        enterGyroMode();
+      }
+    }
+    // Rebuild the camera quaternion from the raw pose on every sample.
+    // Alpha / beta / gamma must NOT be smoothed independently: in landscape the gamma
+    // angle sits on its ±90° branch boundary, and the sensor representation flips
+    // (beta 0 <-> 180, alpha +180, gamma sign flip) for the very same physical pose.
+    // Interpolating Euler angles across that flip made the camera tumble. All smoothing
+    // now happens in quaternion space (see applyGyro).
+    updateGyroTarget();
+  }
+  function attachOrientation() {
+    if (orient.listening) return;
+    orient.listening = true;
+    window.addEventListener('deviceorientationabsolute', function (e) { onOrient(e, 'deviceorientationabsolute'); });
+    window.addEventListener('deviceorientation', function (e) { onOrient(e, 'deviceorientation'); });
+  }
+
+  var q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+  var zAxis = new THREE.Vector3(0, 0, 1);
+  var yAxis = new THREE.Vector3(0, 1, 0);
+  var eTmp = new THREE.Euler();
+  var qRaw = new THREE.Quaternion();
+  var qAxis = new THREE.Quaternion();
+  var qYawOff = new THREE.Quaternion();
+  var viewTmp = new THREE.Vector3();
+  var touchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  // device orientation (deg) -> camera quaternion (three world), with screen-orientation
+  // compensation. Same construction as three.js DeviceOrientationControls.
+  function rawCameraQuat(alphaDeg, betaDeg, gammaDeg, orientDeg, out) {
+    eTmp.set(deg(betaDeg), deg(alphaDeg), -deg(gammaDeg), 'YXZ');
+    out.setFromEuler(eTmp);
+    out.multiply(q1);                                   // camera looks out the back of the device
+    qAxis.setFromAxisAngle(zAxis, -deg(orientDeg));     // compensate for screen rotation
+    out.multiply(qAxis);
+    return out;
+  }
+
+  function updateGyroTarget() {
+    if (orient.rawAlpha === null) return;
+    var screenDeg = screenAngle();
+    rawCameraQuat(orient.rawAlpha, orient.rawBeta, orient.rawGamma, screenDeg, qRaw);
+
+    if (!orient.anchored) {
+      // anchor: make the current horizontal facing direction the scene front (-Z)
+      viewTmp.set(0, 0, -1).applyQuaternion(qRaw);
+      if (Math.hypot(viewTmp.x, viewTmp.z) > 0.12) {
+        orient.yawOffset = -Math.atan2(-viewTmp.x, -viewTmp.z);
+      } else {
+        orient.yawOffset = 0;
+      }
+      orient.anchored = true;
+      orient.targetQuat.copy(qRaw).premultiply(qYawOff.setFromAxisAngle(yAxis, orient.yawOffset));
+      orient.smoothQuat.copy(orient.targetQuat);      // snap: no sweep from a stale pose
+      orient.orientUsed = screenDeg;
+      return;
+    }
+    qYawOff.setFromAxisAngle(yAxis, orient.yawOffset);
+    orient.targetQuat.copy(qRaw).premultiply(qYawOff);
+    orient.orientUsed = screenDeg;
+  }
+
+  function applyGyro(dt) {
+    // screen orientation can change between sensor samples: rebuild target with the new angle
+    if (orient.anchored && screenAngle() !== orient.orientUsed) updateGyroTarget();
+    var k = Math.min(1, 1 - Math.exp(-dt * 16));
+    if (orient.smoothQuat.dot(orient.targetQuat) < 0) {
+      // keep the slerp on the short arc
+      orient.targetQuat.set(-orient.targetQuat.x, -orient.targetQuat.y, -orient.targetQuat.z, -orient.targetQuat.w);
+    }
+    orient.smoothQuat.slerp(orient.targetQuat, k);
+    camera.quaternion.copy(orient.smoothQuat);
+  }
+  function applyTouch(dt) {
+    // arrow keys (desktop convenience)
+    var ks = 0, kp = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) ks += 1;
+    if (keys['ArrowRight'] || keys['KeyD']) ks -= 1;
+    if (keys['ArrowUp'] || keys['KeyW']) kp += 1;
+    if (keys['ArrowDown'] || keys['KeyS']) kp -= 1;
+    if (ks || kp) {
+      touch.yaw += ks * 1.4 * dt;
+      touch.pitch = clamp(touch.pitch + kp * 0.9 * dt, -1.35, 1.35);
+    }
+    touchEuler.set(touch.pitch, touch.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(touchEuler);
+  }
+
+  // ============================================================
+  //  UI helpers
+  // ============================================================
+  var el = function (id) { return document.getElementById(id); };
+  var hudEl = el('hud'), startEl = el('start'), toastEl = el('toast');
+  var pillEl = el('pill'), pillText = el('pillText');
+  var sDot = el('sDot'), sState = el('sState'), sRate = el('sRate');
+  var sAlpha = el('sAlpha'), sBeta = el('sBeta'), sGamma = el('sGamma'), sExtra = el('sExtra');
+  var hintText = el('hintText'), fpsEl = el('fps');
+  var toastTimer = null;
+  // ---- 将 SCENE.meta 套用到页面：标题 / 品牌 / 文案 / 主题色 ----
+  (function applySceneMeta() {
+    var m = SCENE.meta || {};
+    if (m.title) document.title = m.title;
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt && m.themeColor) mt.setAttribute('content', m.themeColor);
+    var q = function (sel, txt) { var n = document.querySelector(sel); if (n && txt) n.textContent = txt; };
+    q('.brand-name', m.brand); q('.brand-sub', m.brandSub); q('.panel h1', m.heading);
+    q('.panel .sub', m.sub); q('.eyebrow', m.eyebrow);
+    var descEl = document.querySelector('.panel .desc');
+    if (descEl && m.desc) descEl.innerHTML = m.desc;
+    var hintEl = el('hintText');
+    if (hintEl && m.hint) hintEl.textContent = m.hint;
+    var th = m.theme || {};
+    Object.keys(th).forEach(function (k) { document.documentElement.style.setProperty('--' + k, th[k]); });
+  })();
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 2600);
+  }
+  function setPill(cls, txt) {
+    pillEl.className = 'pill' + (cls ? ' ' + cls : '');
+    pillText.textContent = txt;
+    sDot.className = cls || '';
+  }
+  function updateScreenLabel() {
+    if (!sExtra) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var layout = (h >= w - 4) ? '竖屏' : '横屏';
+    sExtra.textContent = '屏幕 ' + layout + ' · ' + w + '×' + h + ' @' + (Math.round(dpr * 10) / 10) + 'x · 旋转 ' + screenAngle() + '°';
+  }
+
+  function enterGyroMode() {
+    orient.mode = 'gyro';
+    // first sample: snap straight to the current pose so the view doesn't sweep from a stale one
+    orient.anchored = false;
+    if (orient.rawAlpha !== null) updateGyroTarget();
+    setPill('gyro', '姿态控制中 · 转动手机环顾');
+    hintText.textContent = (SCENE.meta && SCENE.meta.gyroHint) || '转动手机环顾四周';
+    toast((SCENE.meta && SCENE.meta.gyroToast) || '姿态视角已开启 · 转动手机环顾四周', 2400);
+    requestWakeLock();
+  }
+  function setTouchMode(msg, silent) {
+    orient.mode = 'touch';
+    setPill('touch', '触摸拖动模式 · 拖动屏幕环顾');
+    hintText.textContent = '拖动屏幕环顾四周 · 双击归零';
+    if (!silent && msg) toast(msg, 3000);
+  }
+  function resetOrientation(msg) {
+    if (orient.mode === 'gyro') {
+      orient.anchored = false;
+      updateGyroTarget();   // re-anchor: current facing -> scene front, snap upright
+    } else {
+      touch.yaw = 0; touch.pitch = 0.03;
+    }
+    if (msg) toast(msg, 1800);
+  }
+
+  // ---------------- wake lock / fullscreen ----------------
+  var wakeLock = null;
+  function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock && document.visibilityState === 'visible') {
+        navigator.wakeLock.request('screen').then(function (wl) { wakeLock = wl; }).catch(function () {});
+      }
+    } catch (err) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && state.started) { requestWakeLock(); taa.reset(); }
+  });
+  var btnFs = el('btnFs');
+  if (!document.documentElement.requestFullscreen) { btnFs.style.display = 'none'; }
+  btnFs.addEventListener('click', function () {
+    try {
+      if (!document.fullscreenElement) {
+        var p = document.documentElement.requestFullscreen();
+        if (p && p.catch) p.catch(function () { toast('当前浏览器不支持全屏'); });
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    } catch (err) { toast('当前浏览器不支持全屏'); }
+  });
+
+  // ---------------- start flow ----------------
+  async function start(withGyro) {
+    if (state.started) return;
+    state.started = true;
+    startEl.classList.add('hidden');
+    hudEl.classList.add('show');
+    requestWakeLock();
+    if (!withGyro) {
+      setTouchMode('触摸模式 · 拖动屏幕环顾四周', false);
+      return;
+    }
+    if (!('DeviceOrientationEvent' in window)) {
+      setTouchMode('此设备不支持姿态传感器 · 已切换触摸拖动', false);
+      return;
+    }
+    // iOS 13+ requires an explicit permission request inside a user gesture
+    var needPerm = (typeof DeviceOrientationEvent.requestPermission === 'function');
+    if (needPerm) {
+      try {
+        var res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          setTouchMode('未获得「动作与方向」权限 · 已切换触摸拖动', false);
+          return;
+        }
+      } catch (err) {
+        setTouchMode('权限请求失败 · 已切换触摸拖动', false);
+        return;
+      }
+    }
+    attachOrientation();
+    if (orient.hasData) { enterGyroMode(); return; }
+    orient.mode = 'pending';
+    orient.source = null;
+    setPill('pending', '等待姿态数据…');
+    hintText.textContent = '正在接收姿态传感器数据…';
+    orient.pendingTimer = setTimeout(function () {
+      orient.pendingTimer = null;
+      if (orient.mode === 'pending') {
+        setTouchMode('未检测到姿态数据 · 已切换为触摸拖动', false);
+      }
+    }, 1900);
+  }
+  el('btn-gyro').addEventListener('click', function () { start(true); });
+  el('btn-touch').addEventListener('click', function () { start(false); });
+
+  // ---------------- HUD buttons ----------------
+  el('btnRecenter').addEventListener('click', function () {
+    resetOrientation(orient.mode === 'gyro' ? '已归零 · 当前朝向设为正面' : '视角已归零');
+  });
+  el('btnHud').addEventListener('click', function () {
+    var off = hudEl.classList.toggle('hud-off');
+    this.classList.toggle('off', off);
+  });
+
+  // ---------------- drag look (touch / mouse) ----------------
+  var drag = { active: false, id: null, x: 0, y: 0 };
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!state.started || orient.mode === 'gyro') return;
+    drag.active = true; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    var sens = 0.0042 * (camera.fov / 70);
+    touch.yaw += dx * sens;
+    touch.pitch = clamp(touch.pitch + dy * sens, -1.35, 1.35);
+  });
+  function endDrag(e) {
+    if (drag.active && (e.pointerId === drag.id || e.type === 'pointercancel')) { drag.active = false; drag.id = null; }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  // double-tap to recenter in touch mode
+  var lastTap = 0;
+  canvas.addEventListener('pointerup', function (e) {
+    if (e.pointerType === 'mouse' || !state.started || orient.mode === 'gyro') return;
+    var now = performance.now();
+    if (now - lastTap < 300) resetOrientation('视角已归零');
+    lastTap = now;
+  });
+  window.addEventListener('keydown', function (e) {
+    keys[e.code] = true;
+    if (!state.started) return;
+    if (e.code === 'KeyR' && orient.mode === 'gyro') resetOrientation('已归零 · 当前朝向设为正面');
+    if (e.code === 'KeyH') { var off = hudEl.classList.toggle('hud-off'); el('btnHud').classList.toggle('off', off); }
+  });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+
+
+// ============================================================
+  //  animation loop — 相机控制 / 渲染 / HUD 骨架（不需要修改）
+  // ============================================================
+  var clock = new THREE.Clock();
+  var time = 0;
+  var frameCount = 0, fpsTimer = 0, uiTimer = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    time += dt;
+
+    // ---- camera：开场漂移 / 陀螺仪姿态 / 触摸拖动 ----
+    if (!state.started) {
+      var idlePitch = 0.04 + Math.sin(time * 0.11) * 0.025;
+      var idleYaw = Math.sin(time * 0.12) * 0.42;
+      touchEuler.set(idlePitch, idleYaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(touchEuler);
+    } else if (orient.mode === 'gyro') {
+      applyGyro(dt);
+    } else {
+      applyTouch(dt);
+    }
+
+    // ---- 场景动态：SCENE.build 里用 ctx.onFrame 注册的每帧回调 ----
+    for (var fi = 0; fi < frameCallbacks.length; fi++) frameCallbacks[fi](time, dt);
+
+    taa.render();
+
+    // ---- HUD / stats ----
+    frameCount++; fpsTimer += dt; uiTimer += dt; orient.rateTimer += dt;
+    if (orient.rateTimer >= 0.5) {
+      orient.rate = Math.round(orient.evCount / orient.rateTimer);
+      orient.evCount = 0; orient.rateTimer = 0;
+    }
+    if (fpsTimer >= 0.5) {
+      var fps = Math.round(frameCount / fpsTimer);
+      fpsEl.textContent = fps + ' FPS';
+      frameCount = 0; fpsTimer = 0;
+    }
+    if (uiTimer >= 0.12) {
+      uiTimer = 0;
+      updateSensorPanel();
+    }
+  }
+
+  function updateSensorPanel() {
+    var m = orient.mode;
+    var stale = (m === 'gyro' && orient.rawAlpha !== null && (performance.now() - orient.lastEvent >= 2000));
+    if (m === 'gyro') {
+      sState.textContent = stale ? '数据中断 · 等待传感器' : '姿态传感器已连接';
+    } else if (m === 'pending') {
+      sState.textContent = '等待姿态数据…';
+    } else if (m === 'touch') {
+      sState.textContent = '触摸拖动（无姿态）';
+    } else {
+      sState.textContent = '未开启';
+    }
+    sAlpha.textContent = orient.rawAlpha === null ? '--' : orient.rawAlpha.toFixed(1) + '°';
+    sBeta.textContent = orient.rawBeta === null ? '--' : orient.rawBeta.toFixed(1) + '°';
+    sGamma.textContent = orient.rawGamma === null ? '--' : orient.rawGamma.toFixed(1) + '°';
+    sRate.textContent = (m === 'gyro' ? orient.rate : 0) + '/s';
+    if (m === 'gyro' && orient.rawAlpha === null) { sAlpha.textContent = '--'; }
+  }
+
+  updateViewport(); // refresh labels now that UI refs exist
+  animate();
+})();
+</script>
+</body>
+</html>
