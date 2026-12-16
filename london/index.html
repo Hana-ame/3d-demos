@@ -1251,10 +1251,13 @@ var SCENE = {
       // 门上横匾
       g.fillStyle = '#241a10'; g.fillRect(X(-3.6), Y(4.9), 7.2 * sx, 0.76 * sy);
       g.strokeStyle = '#c9a45a'; g.lineWidth = 3; g.strokeRect(X(-3.6), Y(4.9), 7.2 * sx, 0.76 * sy);
-      g.fillStyle = '#e9c987'; g.font = 'bold 22px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      try { g.letterSpacing = '1px'; } catch (e) {}
-      g.fillText('ST PANCRAS INTERNATIONAL', X(0), Y(4.52));
-      try { g.letterSpacing = '0px'; } catch (e) {}
+      g.fillStyle = '#e9c987'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var signTxt = 'ST PANCRAS INTERNATIONAL';
+      (function () {
+        var fs = 21, maxW = 6.85 * sx;
+        for (; fs > 10; fs--) { g.font = 'bold ' + fs + 'px Georgia, "Times New Roman", serif'; if (g.measureText(signTxt).width <= maxW) break; }
+        g.fillText(signTxt, X(0), Y(4.52));
+      })();
       // 尖拱内花窗格
       g.strokeStyle = 'rgba(40,28,14,.85)'; g.lineWidth = 6;
       g.beginPath(); g.arc(X(0), Y(cSpring), 2.5 * sx, Math.PI, 0, false); g.stroke();
