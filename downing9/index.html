@@ -1071,7 +1071,11 @@ function buildHouse(o) {
     var dr2 = box(0.78, 0.065, 0.92, dxp + 0.3, 14.95, NZ - 1.22, matSlate); dr2.rotation.z = -0.62;
   }
   // ---------- 门廊 ----------
+  var dxp = cx + (o.doorDx || 0);
   doorway(cx, o.doorDx || 0, o);
+  // 门灯在湿人行道与湿沥青上的拉长倒影
+  wetGlow(dxp, NZ + 1.3, 1.9, 2.4, 0xffb45c, 0.24, P + 0.008);
+  wetGlow(dxp, -2.9, 1.6, 3.2, 0xffb060, 0.12, 0.012);
   // ---------- 栏杆 ----------
   var r = railings(o.x0, o.x1, cx + (o.doorDx || 0));
   allBars = allBars.concat(r.bars); allTips = allTips.concat(r.tips);
@@ -1134,7 +1138,7 @@ plane(0.62, 0.2, 0.95, 2.18, NZ + 0.045, ctx.std({ map: texCouncilPlaque, roughn
 var PCO_X0 = -10.6, PCO_X1 = PCO_X, PCO_CX = (PCO_X0 + PCO_X1) / 2, PCO_W = PCO_X1 - PCO_X0;
 (function () {
   var H = 15.2, cx = PCO_CX, w = PCO_W, D = 14;
-  var stoneMat = ctx.std({ map: ctx.rep(texStone, w / 2.4, H / 2.4), color: C(0xd9d6cc), roughness: 0.82, metalness: 0.02, envMapIntensity: 0.45 });
+  var stoneMat = ctx.std({ map: ctx.rep(texStone, w / 2.4, H / 2.4), color: C(0xd0cbbc), roughness: 0.82, metalness: 0.02, envMapIntensity: 0.42 });
   var stoneSide = ctx.std({ map: ctx.rep(texStone, D / 2.4, H / 2.4), color: C(0xc4c2b8), roughness: 0.84, envMapIntensity: 0.4 });
   // 主体（立面 z=NZ，进深到 z=NZ-D）
   var body = box(w, H, D, cx, H / 2, NZ - D / 2, stoneMat);
@@ -1155,6 +1159,10 @@ var PCO_X0 = -10.6, PCO_X1 = PCO_X, PCO_CX = (PCO_X0 + PCO_X1) / 2, PCO_W = PCO_
     box(0.2, 0.34, 0.2, bx, 4.1, NZ + 0.16, matStoneTrim);
     box(1.5, 0.14, 0.26, bx, 1.48, NZ + 0.16, matStoneTrim);
   }
+  // 底层亮窗与柱顶灯笼在湿人行道 / 湿沥青上的倒影
+  wetGlow(cx, NZ + 1.15, 1.7, 2.1, 0xffc070, 0.2, P + 0.008);
+  wetGlow(cx, -3.0, 1.5, 2.8, 0xffb060, 0.11, 0.012);
+  wetGlow(GATE_X, NZ + 2.1, 1.6, 2.6, 0xffb45c, 0.2, P + 0.008);
   // 巨柱式壁柱（4 根）
   var pxs = [-3.08, -0.98, 0.98, 3.08];
   for (var p = 0; p < 4; p++) {
@@ -1274,7 +1282,7 @@ var FCO_X0 = -10.6, FCO_X1 = 27.6, FCO_CX = (FCO_X0 + FCO_X1) / 2, FCO_W = FCO_X
 (function () {
   var cx = FCO_CX, w = FCO_W, H = 15.4, D = 13;
   var zf = SZ;
-  var stoneMat = ctx.std({ map: ctx.rep(texStone, w / 2.4, H / 2.4), color: C(0xd2cec2), roughness: 0.84, metalness: 0.02, envMapIntensity: 0.42 });
+  var stoneMat = ctx.std({ map: ctx.rep(texStone, w / 2.4, H / 2.4), color: C(0xcac5b6), roughness: 0.84, metalness: 0.02, envMapIntensity: 0.42 });
   var stoneSide = ctx.std({ map: ctx.rep(texStone, D / 2.4, H / 2.4), color: C(0xc0bdb2), roughness: 0.85, envMapIntensity: 0.4 });
   // 主体
   box(w, H, D, cx, H / 2, zf + D / 2, stoneMat);
@@ -1300,6 +1308,7 @@ var FCO_X0 = -10.6, FCO_X1 = 27.6, FCO_CX = (FCO_X0 + FCO_X1) / 2, FCO_W = FCO_X
     // 窗棂
     box(0.07, 2.6, 0.06, bx, 2.15, zf - 0.2, matIronRough, { cast: false });
     box(1.9, 0.07, 0.06, bx, 2.3, zf - 0.2, matIronRough, { cast: false });
+    if (lit) { wetGlow(bx, zf - 1.05, 1.9, 2.0, lit === 3 ? 0x9fc0e8 : 0xffb864, 0.22, P + 0.008); wetGlow(bx, 2.75, 1.6, 2.8, lit === 3 ? 0x8fb0d8 : 0xffb060, 0.11, 0.012); }
   }
   // ---------- 一、二层：巨柱式壁柱 + 石窗套 ----------
   var pil = [];
@@ -1416,13 +1425,13 @@ var FCO_X0 = -10.6, FCO_X1 = 27.6, FCO_CX = (FCO_X0 + FCO_X1) / 2, FCO_W = FCO_X
 var vehicles = [];
 (function () {
   var wx = -28.0;              // 立面 x（朝 +X）
-  var wMat = ctx.std({ map: ctx.rep(texStoneDark, 30, 9), color: C(0xc9c6ba), roughness: 0.86, metalness: 0.02, envMapIntensity: 0.38 });
+  var wMat = ctx.std({ map: ctx.rep(texStoneDark, 30, 9), color: C(0xd4d0c2), roughness: 0.86, metalness: 0.02, envMapIntensity: 0.42 });
   var wTrim = ctx.std({ map: ctx.rep(texStone, 1, 1), color: C(0xbdb9ac), roughness: 0.82, envMapIntensity: 0.4 });
   // 主体
   box(1.0, 20.2, 68, wx - 0.6, 10.1, 0, wMat);
   // ---- 底层粗面石带 + 连续拱窗 ----
   for (var rb = 0; rb < 8; rb++) box(0.2, 0.56, 68.1, wx - 0.16, 0.42 + rb * 0.6, 0, wTrim);
-  var aLit = [null, 1, null, 0, 2, null, 1, null, 0];
+  var aLit = [1, 0, null, 1, 2, null, 0, 1, 2];
   for (var i = 0; i < 9; i++) {
     var bz = -26 + i * 6.5, lit = aLit[i], gm = lit === null ? matGlassDark : matLit[lit];
     plane(2.6, 3.0, wx + 0.02, 2.55, bz, gm, { ry: Math.PI / 2, cast: false });
@@ -1442,7 +1451,7 @@ var vehicles = [];
     box(0.9, 0.4, 0.9, wx + 0.38, 13.85, cz, wTrim);
     box(0.86, 0.34, 0.86, wx + 0.38, 5.98, cz, wTrim);
   }
-  var w1Lit = [1, null, 0, null, 2, 3, null, 0, null, 1];
+  var w1Lit = [1, null, 0, 2, 2, 3, null, 0, 1, 1];
   var w2Lit = [null, 3, 1, null, null, 1, null, 2, 3, null];
   for (var b = 0; b < 9; b++) {
     var z = -26 + b * 6.5;
@@ -1780,6 +1789,48 @@ officer(-5.45, -3.55, -1.45, 1.7);
   var seg3 = grp(0.07, 0.1, -0.16, seg2);
   cyl(0.016, 0.019, 0.16, 8, 0.04, 0.03, -0.06, matFurW, { p: seg3, rx: 1.45, rz: -0.5 });
   catTail.userData.seg2 = seg2; catTail.userData.seg3 = seg3;
+})();
+// ---------- 街边小物：西敏寺铸铁垃圾桶 · 靠在栏杆上的自行车 ----------
+(function () {
+  // 垃圾桶
+  var bx = 16.95, bz = -4.72;
+  cyl(0.27, 0.3, 0.08, 16, bx, P + 0.04, bz, matIron);
+  cyl(0.24, 0.22, 0.78, 16, bx, P + 0.47, bz, matIronRough);
+  torus(0.235, 0.028, bx, P + 0.87, bz, matGold, { rx: Math.PI / 2, rs: 8, ts: 20 });
+  sphere(0.235, bx, P + 0.87, bz, matIronRough, { ws: 16, hs: 8, th: Math.PI / 2, s: [1, 0.5, 1] });
+  sphere(0.03, bx, P + 1.0, bz, matGold, { ws: 8, hs: 6 });
+  box(0.12, 0.05, 0.02, bx, P + 0.55, bz + 0.235, matGold);
+  // 自行车（靠栏杆，沿街停放）
+  var bike = grp(19.6, P, -5.5); bike.rotation.y = 0.06;
+  var matFrame = ctx.std({ color: C(0x16211c), roughness: 0.42, metalness: 0.55, envMapIntensity: 1.0 });
+  var matChrome = ctx.std({ color: C(0xb8bec6), roughness: 0.22, metalness: 0.9, envMapIntensity: 1.5 });
+  var matSaddle = ctx.std({ color: C(0x2a1a12), roughness: 0.6 });
+  for (var w = -1; w <= 1; w += 2) {
+    torus(0.31, 0.022, w * 0.5, 0.32, 0, matIron, { p: bike, rs: 8, ts: 26 });
+    cyl(0.03, 0.03, 0.06, 8, w * 0.5, 0.32, 0, matChrome, { p: bike, rx: Math.PI / 2 });
+    for (var sp = 0; sp < 8; sp++) {
+      var a = sp * Math.PI / 8;
+      bone(w * 0.5 + Math.cos(a) * 0.29, 0.32 + Math.sin(a) * 0.29, 0, w * 0.5 - Math.cos(a) * 0.29, 0.32 - Math.sin(a) * 0.29, 0, 0.004, 0.004, matChrome, bike, 4);
+    }
+  }
+  var bb = [-0.02, 0.33, 0], seat = [-0.16, 0.78, 0], head = [0.3, 0.8, 0], rear = [-0.5, 0.32, 0], front = [0.5, 0.32, 0];
+  bone(rear[0], rear[1], 0, bb[0], bb[1], 0, 0.016, 0.016, matFrame, bike, 6);
+  bone(rear[0], rear[1], 0, seat[0], seat[1], 0, 0.014, 0.014, matFrame, bike, 6);
+  bone(bb[0], bb[1], 0, seat[0], seat[1], 0, 0.018, 0.018, matFrame, bike, 6);
+  bone(bb[0], bb[1], 0, head[0], head[1], 0, 0.02, 0.02, matFrame, bike, 6);
+  bone(seat[0], seat[1], 0, head[0], head[1], 0, 0.017, 0.017, matFrame, bike, 6);
+  bone(head[0], head[1], 0, front[0], front[1], 0, 0.016, 0.016, matFrame, bike, 6);
+  bone(head[0], head[1], 0, head[0] - 0.03, head[1] + 0.16, 0, 0.014, 0.014, matChrome, bike, 6);
+  cyl(0.013, 0.013, 0.5, 8, head[0] - 0.04, head[1] + 0.17, 0, matChrome, { p: bike, rx: Math.PI / 2 });
+  cyl(0.02, 0.02, 0.1, 8, head[0] - 0.04, head[1] + 0.17, 0.21, matSaddle, { p: bike, rx: Math.PI / 2 });
+  cyl(0.02, 0.02, 0.1, 8, head[0] - 0.04, head[1] + 0.17, -0.21, matSaddle, { p: bike, rx: Math.PI / 2 });
+  cyl(0.016, 0.016, 0.14, 8, seat[0] - 0.02, seat[1] + 0.05, 0, matChrome, { p: bike });
+  sphere(0.1, seat[0] - 0.04, seat[1] + 0.13, 0, matSaddle, { p: bike, ws: 10, hs: 7, s: [1.25, 0.42, 0.7] });
+  torus(0.095, 0.014, bb[0], bb[1], 0.05, matChrome, { p: bike, rs: 6, ts: 16 });
+  bone(bb[0], bb[1], 0.05, bb[0] + 0.14, bb[1] - 0.12, 0.07, 0.012, 0.012, matChrome, bike, 5);
+  box(0.1, 0.025, 0.07, bb[0] + 0.15, bb[1] - 0.13, 0.1, matIron, { p: bike });
+  torus(0.34, 0.015, rear[0], rear[1], 0, matFrame, { p: bike, arc: Math.PI * 0.75, rz: Math.PI * 0.12 });
+  sphere(0.045, head[0] + 0.07, head[1] - 0.02, 0, matChrome, { p: bike, ws: 8, hs: 6 });
 })();
 // ============================================================
 //  j-sky — 蓝调云层 · 街面薄雾 · 斜落雨丝
