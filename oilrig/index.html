@@ -1,0 +1,3004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0c1626" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>模板 v2 · STARTER V2 — 手机姿态 3D 场景模板</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) { document.write('<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>'); }</script>
+<style>
+  :root {
+    --leaf: #8fd8ff;
+    --sun: #ffc27a;
+    --ink: #eaf1fb;
+    --glass: rgba(10, 18, 32, 0.55);
+    --line: rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: var(--bg, #081020); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+    touch-action: none; overscroll-behavior: none;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  #hud.show { opacity: 1; }
+  .hud-tl { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; transition: opacity .3s; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 10px var(--leaf); }
+  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+  .brand-sub { font-size: 9px; letter-spacing: .22em; opacity: .55; }
+  .fps { font-size: 10px; font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.08); opacity: .8; margin-left: 2px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11px; letter-spacing: .04em; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .pill.gyro i { background: var(--leaf); box-shadow: 0 0 9px var(--leaf); animation: pulse 1.6s ease-in-out infinite; }
+  .pill.pending i { background: var(--sun); box-shadow: 0 0 9px var(--sun); animation: pulse .8s ease-in-out infinite; }
+  .pill.touch i { background: var(--sun, #ffd08a); box-shadow: 0 0 9px var(--sun, #ffd08a); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  .hud-tr { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
+  .hbtn {
+    appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--ink);
+    font-size: 12px; letter-spacing: .08em; padding: 8px 12px; border-radius: 12px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); touch-action: manipulation;
+    transition: background .2s, transform .15s, opacity .2s;
+  }
+  .hbtn:active { transform: scale(.94); background: rgba(255,255,255,.16); }
+  .hbtn.off { opacity: .45; }
+  .hbtn:disabled { opacity: .3; }
+
+  #reticle { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: .55; transition: opacity .3s; pointer-events: none; }
+  #reticle::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.65); }
+  #reticle i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  #reticle.hidden { display: none; }
+
+  #sensor {
+    position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 208px; padding: 10px 12px 9px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 11px; transition: opacity .3s;
+  }
+  .s-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .s-head i { width: 6px; height: 6px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .s-head i.gyro { background: var(--leaf); box-shadow: 0 0 8px var(--leaf); }
+  .s-head i.pending { background: var(--sun); }
+  .s-head i.touch { background: var(--sun, #ffd08a); }
+  #sState { font-weight: 600; letter-spacing: .03em; }
+  .s-rate { margin-left: auto; opacity: .55; font-variant-numeric: tabular-nums; font-size: 10px; }
+  .s-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .s-vals div { background: rgba(0,0,0,.26); border-radius: 8px; padding: 5px 6px; display: flex; flex-direction: column; gap: 1px; }
+  .s-vals span { opacity: .5; font-size: 9px; letter-spacing: .06em; }
+  .s-vals b { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .s-foot { margin-top: 7px; opacity: .5; font-size: 10px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #hint {
+    position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 7px 14px; border-radius: 999px; background: rgba(8, 14, 26, 0.45); border: 1px solid var(--line);
+    font-size: 11px; letter-spacing: .08em; white-space: nowrap; opacity: .85; transition: opacity .3s;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #hud.hud-off .hud-tl, #hud.hud-off #sensor, #hud.hud-off #hint, #hud.hud-off #reticle { opacity: 0; }
+  #hud.hud-off .hud-tl *, #hud.hud-off #sensor *, #hud.hud-off #hint, #hud.hud-off #reticle { pointer-events: none; }
+
+  #toast {
+    position: fixed; left: 50%; top: calc(96px + env(safe-area-inset-top)); transform: translate(-50%, -8px);
+    z-index: 8; max-width: 86vw; padding: 9px 15px; border-radius: 999px; font-size: 12px; letter-spacing: .03em;
+    background: rgba(10, 16, 30, 0.80); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; text-align: center; line-height: 1.35;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Start overlay ---------- */
+  #start {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(6, 12, 24, 0.42) 0%, rgba(6, 12, 24, 0.68) 60%, rgba(5, 9, 20, 0.86) 100%);
+    transition: opacity .6s ease, visibility .6s; overflow-y: auto;
+  }
+  #start.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .panel {
+    width: min(100%, 430px); padding: 26px 22px 22px; border-radius: 24px;
+    background: linear-gradient(165deg, rgba(18, 28, 46, 0.78), rgba(8, 14, 26, 0.72));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    text-align: center;
+  }
+  .eyebrow { font-size: 10px; letter-spacing: .3em; color: var(--leaf); opacity: .92; margin-bottom: 12px; }
+  .panel h1 {
+    font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: .12em; margin-left: .12em;
+    background: linear-gradient(180deg, var(--titleA, #ffffff) 10%, var(--titleB, #ffe4c4) 55%, var(--titleC, #a8dcff) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 14px rgba(150, 200, 255, 0.28));
+  }
+  .panel .sub { font-size: 10px; letter-spacing: .34em; opacity: .55; margin: 6px 0 16px; }
+  .panel .desc { font-size: 13.5px; line-height: 1.75; opacity: .88; text-align: left; margin-bottom: 14px; }
+  .panel .desc b { color: var(--sun); font-weight: 600; }
+  .features { list-style: none; text-align: left; margin: 0 0 18px; display: flex; flex-direction: column; gap: 7px; }
+  .features li { position: relative; padding-left: 18px; font-size: 12px; opacity: .78; line-height: 1.4; }
+  .features li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg); background: var(--leaf); opacity: .85; }
+  .btn-main {
+    display: block; width: 100%; appearance: none; border: 0; cursor: pointer; touch-action: manipulation;
+    padding: 15px 16px; border-radius: 16px; font-size: 16px; font-weight: 700; letter-spacing: .14em;
+    color: var(--btnInk, #0c1a2c); background: linear-gradient(135deg, var(--btnA, #bfe4ff) 0%, var(--btnB, #ffd2a0) 100%);
+    box-shadow: 0 10px 28px rgba(160, 205, 255, 0.30), inset 0 1px 0 rgba(255,255,255,.55);
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn-main:active { transform: scale(.97); box-shadow: 0 4px 14px rgba(160, 205, 255, 0.22); }
+  .btn-ghost {
+    display: block; width: 100%; margin-top: 10px; appearance: none; cursor: pointer; touch-action: manipulation;
+    padding: 12px 14px; border-radius: 14px; font-size: 13px; letter-spacing: .06em;
+    color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    transition: background .2s, transform .15s;
+  }
+  .btn-ghost:active { transform: scale(.97); background: rgba(255,255,255,.14); }
+  .foot { margin-top: 14px; font-size: 10px; line-height: 1.6; opacity: .45; letter-spacing: .02em; }
+  #cdn-err { display: none; margin-top: 12px; font-size: 12px; color: #ff9c8a; }
+
+  @media (max-height: 660px), (max-width: 350px) {
+    .panel { padding: 20px 18px 18px; }
+    .panel h1 { font-size: 34px; }
+    .panel .desc { font-size: 12.5px; margin-bottom: 10px; }
+    .features { margin-bottom: 14px; gap: 5px; }
+    .features li { font-size: 11px; }
+  }
+  @media (max-width: 520px) {
+    .brand-sub { display: none; }
+    #hint { display: none; }
+  }
+  @media (max-width: 420px) {
+    #sensor { width: 176px; }
+    .hbtn { padding: 8px 10px; font-size: 11.5px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #sensor { width: 178px; padding: 8px 10px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .s-foot { display: none; }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="hud-tl">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">模板 v2</span>
+      <span class="brand-sub">TEMPLATE V2</span>
+      <span class="fps" id="fps">-- FPS</span>
+    </div>
+    <div class="pill" id="pill"><i id="pillDot"></i><span id="pillText">等待开启</span></div>
+  </div>
+  <div class="hud-tr">
+    <button class="hbtn" id="btnRecenter" type="button">归零</button>
+    <button class="hbtn" id="btnFs" type="button">全屏</button>
+    <button class="hbtn" id="btnHud" type="button">界面</button>
+  </div>
+  <div id="reticle"><i></i></div>
+  <div id="sensor">
+    <div class="s-head"><i id="sDot"></i><span id="sState">未开启</span><span class="s-rate" id="sRate">0/s</span></div>
+    <div class="s-vals">
+      <div><span>α</span><b id="sAlpha">--</b></div>
+      <div><span>β</span><b id="sBeta">--</b></div>
+      <div><span>γ</span><b id="sGamma">--</b></div>
+    </div>
+    <div class="s-foot" id="sExtra">屏幕 --</div>
+  </div>
+  <div id="hint"><span id="hintText">转动手机环顾四周</span></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="start">
+  <div class="panel">
+    <div class="eyebrow">手机姿态 · 3D 魔窗漫游</div>
+    <h1>模板 v2</h1>
+    <div class="sub">STARTER V2 · DEVICE ORIENTATION</div>
+    <p class="desc">只需修改本文件顶部的 <b>SCENE MODEL</b> 区块即可生成一个新场景。模板 v2 在 v1 观察与渲染外壳之上，把历次场景反复手写的<b>像素贴图、精灵、光晕、实例化、静态阴影刷新</b>等工具收进 <b>ctx</b>，并补充 <b>fov / exposure / idle</b> 等环境参数与 <b>window.__sceneInfo()</b> 诊断接口。</p>
+    <ul class="features">
+      <li>陀螺仪 / 方向传感器实时驱动视角，横竖屏切换不翻滚</li>
+      <li>TAA 时间抗锯齿 + ACES 色调映射 + PMREM 环境反射 + 静态阴影</li>
+      <li>v2 ctx 工具：像素贴图 / 精灵 / 光晕 / 实例化 / 阴影刷新 / 环境重抓</li>
+      <li>无传感器自动降级触摸拖动，双击或 R 键归零</li>
+    </ul>
+    <button id="btn-gyro" class="btn-main" type="button">开启姿态视角</button>
+    <button id="btn-touch" class="btn-ghost" type="button">仅用触摸查看（拖动屏幕）</button>
+    <div class="foot">需 HTTPS 访问 · iOS 会弹出「动作与方向」授权 · 建议用系统浏览器 Safari / Chrome 打开</div>
+    <div id="cdn-err">Three.js 加载失败：请检查网络后刷新。</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  if (!window.THREE) { var ce = document.getElementById('cdn-err'); if (ce) ce.style.display = 'block'; return; }
+
+
+// ============================================================
+//  SCENE MODEL — 海上石油钻井平台（模板 v2）
+//  OFFSHORE DRILLING PLATFORM · NORTH SEA · SUNSET
+//  半潜式钻井平台 · 井架 · 直升机甲板 · 火炬臂 · 补给船 · 落日海面
+// ============================================================
+var SCENE = {
+  meta: {
+    title: '海上石油钻井平台 — 手机姿态 3D 场景',
+    brand: '海上石油钻井平台',
+    brandSub: 'OFFSHORE DRILLING PLATFORM · NORTH SEA · SUNSET',
+    heading: '海上 · 石油钻井平台',
+    eyebrow: 'OFFSHORE PLATFORM · DERRICK · HELIDECK · FLARE BOOM · SUPPLY VESSEL · DUSK',
+    sub: 'OFFSHORE PLATFORM · DERRICK · HELIDECK · FLARE BOOM · SUPPLY VESSEL · DEVICE ORIENTATION',
+    desc: '落日沉入北海的黄昏，你站在<b>半潜式钻井平台</b>的主甲板上：<strong>正前方</strong>，高耸的钢桁架<b>钻井井架</b>直插暮色天空，顶驱与游车悬在井口上方，二层台上竖着一排排钻杆立根，钻台上的司钻房透出冷白灯光，钢梯自甲板盘旋而上。<strong>左侧</strong>，四层白色<b>生活居所</b>亮起成排暖黄舷窗，屋顶悬挑出圆形<b>直升机甲板</b>，一架白红涂装的直升机正待命，橘红色<b>全封闭救生艇</b>挂在吊艇架上。<strong>右侧</strong>，格构式<b>桩腿吊机</b>的吊臂探向海面，长长的<b>火炬臂</b>斜伸出去，末端火焰熊熊燃烧，旁边是灰白色<b>散料罐</b>、泥浆罐与冒着热气的<b>排气烟囱</b>。<strong>身后</strong>，甲板边缘栏杆外是深色<b>大海</b>，一艘<b>平台补给船</b>靠在平台旁随浪起伏，远处海平线上还有别的平台剪影；<strong>右前方</strong>，一轮落日贴着海面，把天空烧成橘红与靛蓝的渐变，海面碎金闪烁，海鸥绕着井架盘旋。',
+    hint: '转动手机环顾四周 · 正面是钻井井架 · 左侧是生活区与直升机甲板 · 右侧是吊机与火炬臂 · 身后是补给船与落日海面',
+    gyroHint: '转动手机环顾四周 · 正面看钻井井架 · 左侧看居所和直升机 · 右侧看吊机与火炬 · 转身看补给船',
+    gyroToast: '姿态视角已开启 · 海上石油钻井平台',
+    themeColor: '#0a1424',
+    features: [
+      '半潜式海上钻井平台 · 50m 钢桁架井架 · 顶驱 / 游车 / 二层台 / 立根 / 钻台与司钻房 · 生活居所 · 直升机甲板与直升机 · 全封闭救生艇 · 桩腿吊机 · 火炬臂与火焰 · 散料罐与泥浆罐 · 排气烟囱与蒸汽 · 补给船 · 落日海面 · 海鸥与流云',
+      'TAA 时间抗锯齿 + ACES 色调映射 + PMREM 环境反射 + 静态阴影',
+      '火焰跳动 / 直升机旋翼与雷达旋转 / 警示灯闪烁 / 海面波浪与落日波光 / 补给船随浪起伏 / 蒸汽 / 海鸥盘旋 / 流云逐帧动画',
+      '手机陀螺仪环顾，无传感器自动降级触摸拖动，横竖屏不翻滚'
+    ],
+    theme: {
+      leaf: '#f4e6d4', sun: '#ffb168', ink: '#f6f1ea', glass: 'rgba(10, 16, 28, 0.6)',
+      bg: '#081120', titleA: '#ffffff', titleB: '#ffb168', titleC: '#9cb6d8',
+      btnInk: '#0c1420', btnA: '#ffcf9a', btnB: '#b8c8de'
+    }
+  },
+  env: {
+    background: 0x24364f,
+    fog: [0x9a7a72, 95, 600],
+    viewpoint: [0.4, 1.72, 13.6],
+    fov: [88, 70],
+    pitch: 0.05,
+    exposure: 0.95,
+    vignette: 0.42,
+    taaBlend: 0.12,
+    idle: { yaw: 0.03, pitch: 0.012, speed: 0.8 },
+    sky: [[0.00, '#050d1e'], [0.14, '#0b1c3a'], [0.28, '#173356'], [0.40, '#2f5278'], [0.462, '#6f7d95'], [0.486, '#d08a62'], [0.498, '#ffb060'], [0.508, '#ff9448'], [0.525, '#c46a4a'], [0.56, '#6e5f78'], [0.66, '#3f4a66'], [0.82, '#2c3852'], [1.00, '#232d44']],
+    sun: { az: -98, el: 6.2, color: 0xffb068, intensity: 2.95, shadow: 130, bias: -0.0004, normalBias: 0.08, halo: 0xff7a38, haloScale: 230, core: 0xfff0c8, coreScale: 20 },
+    sunTargetZ: -12,
+    hemi: { sky: 0x5d7fb8, ground: 0x1f2733, intensity: 0.6 },
+    fill: { color: 0x6f93d6, intensity: 0.38, azOff: 150, el: 40 },
+    ambient: 0.075,
+    ambientColor: 0x8ea6c8,
+    envCapture: [0, 5, -6]
+  },
+  build: function (ctx) {
+    var T = ctx.THREE;
+    var rnd = ctx.rand;
+    function C(hex) { return ctx.color(hex); }
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+    function hash2(x, z) { var s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+    function vnoise(x, z) {
+      var xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+      var u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+      var a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+    function fbm(x, z, oct) { var s = 0, a = 0.5, f = 1, n = oct || 4; for (var i = 0; i < n; i++) { s += a * vnoise(x * f, z * f); f *= 2.03; a *= 0.5; } return s; }
+    function ridged(x, z, oct) { var s = 0, a = 0.5, f = 1, n = oct || 4; for (var i = 0; i < n; i++) { var q = vnoise(x * f, z * f); q = 1 - Math.abs(q * 2 - 1); s += a * q * q; f *= 2.07; a *= 0.5; } return s; }
+
+    // ------------------------------------------------------------
+    //  基础建模工具
+    // ------------------------------------------------------------
+    function box(w, h, d, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.ry) m.rotation.y = o.ry;
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function cyl(rt, rb, h, seg, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg, 1, !!(o && o.open)), mat);
+      m.position.set(x, y, z);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      if (o && o.ry) m.rotation.y = o.ry;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function sphere(r, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.SphereGeometry(r, (o && o.ws) || 12, (o && o.hs) || 9, 0, Math.PI * 2, 0, (o && o.th) || Math.PI), mat);
+      m.position.set(x, y, z);
+      if (o && o.s) m.scale.set(o.s[0], o.s[1], o.s[2]);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.ry) m.rotation.y = o.ry;
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function cone(r, h, seg, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.ConeGeometry(r, h, seg || 9), mat);
+      m.position.set(x, y, z);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      if (o && o.ry) m.rotation.y = o.ry;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function grp(x, y, z, p) {
+      var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0);
+      (p || ctx.scene).add(g); return g;
+    }
+    // 任意两点之间的圆柱（骨骼 / 斜撑 / 绳索）
+    function bone(x1, y1, z1, x2, y2, z2, r1, r2, mat, p, seg) {
+      var a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2);
+      var len = a.distanceTo(b);
+      var m = new T.Mesh(new T.CylinderGeometry(r2, r1, len, seg || 6), mat);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      m.castShadow = true; m.receiveShadow = true;
+      (p || ctx.scene).add(m);
+      return m;
+    }
+    function strut(x1, y1, z1, x2, y2, z2, r, mat, p, seg) { return bone(x1, y1, z1, x2, y2, z2, r, r, mat, p, seg); }
+    function cmat(hex, rough, metal, env) {
+      return ctx.std({ color: C(hex), roughness: rough === undefined ? 0.85 : rough, metalness: metal || 0, envMapIntensity: env === undefined ? 0.6 : env });
+    }
+    function tmat(tex, rx, ry, o) {
+      var opt = { map: ctx.rep(tex, rx, ry === undefined ? rx : ry) };
+      if (o) for (var k in o) opt[k] = o[k];
+      return ctx.std(opt);
+    }
+    // 任意四边形（a 左下 → b 右下 → c 右上 → d 左上，正面朝外）
+    function quadMesh(pts, mat, uRep, vRep, parent, cast) {
+      var a = pts[0], b = pts[1], c = pts[2], d = pts[3];
+      var g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute([
+        a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2],
+        a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]
+      ], 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, uRep, 0, uRep, vRep, 0, 0, uRep, vRep, 0, vRep], 2));
+      g.computeVertexNormals();
+      var m = new T.Mesh(g, mat);
+      m.castShadow = !!cast; m.receiveShadow = true;
+      (parent || ctx.scene).add(m);
+      return m;
+    }
+    // 高度场网格：向上法线、顶点色（线性）、UV
+    function heightMesh(x0, x1, z0, z1, nx, nz, hfn, colfn, mat, uRep, vRep) {
+      var cols = nx + 1, rows = nz + 1, n = cols * rows;
+      var pos = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+      for (var j = 0; j < rows; j++) {
+        var v = j / nz, z = lerp(z0, z1, v);
+        for (var i = 0; i < cols; i++) {
+          var u = i / nx, x = lerp(x0, x1, u), k = j * cols + i;
+          var y = hfn(x, z);
+          pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+          var c = colfn ? colfn(x, z, y) : [1, 1, 1];
+          col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
+          uv[k * 2] = u * uRep; uv[k * 2 + 1] = v * vRep;
+        }
+      }
+      var idx = [];
+      for (var j2 = 0; j2 < nz; j2++) for (var i2 = 0; i2 < nx; i2++) {
+        var a = j2 * cols + i2, b = a + 1, c2 = a + cols, d = c2 + 1;
+        idx.push(a, c2, b, b, c2, d);
+      }
+      var g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('color', new T.BufferAttribute(col, 3));
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      var m = new T.Mesh(g, mat);
+      m.receiveShadow = true;
+      (ctx.scene).add(m);
+      return m;
+    }
+    function mix3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+    function col3(hex) { var c = C(hex); return [c.r * 1.16, c.g * 1.16, c.b * 1.16]; }
+    // 合并多段几何（非索引，仅位置 + 法线）
+    function mergeGeos(list) {
+      var pos = [], nor = [];
+      for (var i = 0; i < list.length; i++) {
+        var g = list[i].index ? list[i].toNonIndexed() : list[i];
+        var p = g.attributes.position.array, n = g.attributes.normal.array;
+        for (var k = 0; k < p.length; k++) pos.push(p[k]);
+        for (var k2 = 0; k2 < n.length; k2++) nor.push(n[k2]);
+      }
+      var bg = new T.BufferGeometry();
+      bg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      bg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+      return bg;
+    }
+    var T = ctx.THREE;
+    var rnd = ctx.rand;
+    function C(hex) { return ctx.color(hex); }
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+    function hash2(x, z) { var s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+    function vnoise(x, z) {
+      var xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+      var u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+      var a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+    function fbm(x, z, oct) { var s = 0, a = 0.5, f = 1, n = oct || 4; for (var i = 0; i < n; i++) { s += a * vnoise(x * f, z * f); f *= 2.03; a *= 0.5; } return s; }
+    function ridged(x, z, oct) { var s = 0, a = 0.5, f = 1, n = oct || 4; for (var i = 0; i < n; i++) { var q = vnoise(x * f, z * f); q = 1 - Math.abs(q * 2 - 1); s += a * q * q; f *= 2.07; a *= 0.5; } return s; }
+
+    // ------------------------------------------------------------
+    //  基础建模工具
+    // ------------------------------------------------------------
+    function box(w, h, d, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.ry) m.rotation.y = o.ry;
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function cyl(rt, rb, h, seg, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg, 1, !!(o && o.open)), mat);
+      m.position.set(x, y, z);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      if (o && o.ry) m.rotation.y = o.ry;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function sphere(r, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.SphereGeometry(r, (o && o.ws) || 12, (o && o.hs) || 9, 0, Math.PI * 2, 0, (o && o.th) || Math.PI), mat);
+      m.position.set(x, y, z);
+      if (o && o.s) m.scale.set(o.s[0], o.s[1], o.s[2]);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.ry) m.rotation.y = o.ry;
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function cone(r, h, seg, x, y, z, mat, o) {
+      var m = new T.Mesh(new T.ConeGeometry(r, h, seg || 9), mat);
+      m.position.set(x, y, z);
+      m.castShadow = !(o && o.cast === false);
+      m.receiveShadow = !(o && o.receive === false);
+      if (o && o.rx) m.rotation.x = o.rx;
+      if (o && o.rz) m.rotation.z = o.rz;
+      if (o && o.ry) m.rotation.y = o.ry;
+      (o && o.p ? o.p : ctx.scene).add(m);
+      return m;
+    }
+    function grp(x, y, z, p) {
+      var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0);
+      (p || ctx.scene).add(g); return g;
+    }
+    // 任意两点之间的圆柱（骨骼 / 斜撑 / 绳索）
+    function bone(x1, y1, z1, x2, y2, z2, r1, r2, mat, p, seg) {
+      var a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2);
+      var len = a.distanceTo(b);
+      var m = new T.Mesh(new T.CylinderGeometry(r2, r1, len, seg || 6), mat);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      m.castShadow = true; m.receiveShadow = true;
+      (p || ctx.scene).add(m);
+      return m;
+    }
+    function strut(x1, y1, z1, x2, y2, z2, r, mat, p, seg) { return bone(x1, y1, z1, x2, y2, z2, r, r, mat, p, seg); }
+    function cmat(hex, rough, metal, env) {
+      return ctx.std({ color: C(hex), roughness: rough === undefined ? 0.85 : rough, metalness: metal || 0, envMapIntensity: env === undefined ? 0.6 : env });
+    }
+    function tmat(tex, rx, ry, o) {
+      var opt = { map: ctx.rep(tex, rx, ry === undefined ? rx : ry) };
+      if (o) for (var k in o) opt[k] = o[k];
+      return ctx.std(opt);
+    }
+    // 任意四边形（a 左下 → b 右下 → c 右上 → d 左上，正面朝外）
+    function quadMesh(pts, mat, uRep, vRep, parent, cast) {
+      var a = pts[0], b = pts[1], c = pts[2], d = pts[3];
+      var g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute([
+        a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2],
+        a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]
+      ], 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, uRep, 0, uRep, vRep, 0, 0, uRep, vRep, 0, vRep], 2));
+      g.computeVertexNormals();
+      var m = new T.Mesh(g, mat);
+      m.castShadow = !!cast; m.receiveShadow = true;
+      (parent || ctx.scene).add(m);
+      return m;
+    }
+    // 高度场网格：向上法线、顶点色（线性）、UV
+    function heightMesh(x0, x1, z0, z1, nx, nz, hfn, colfn, mat, uRep, vRep) {
+      var cols = nx + 1, rows = nz + 1, n = cols * rows;
+      var pos = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+      for (var j = 0; j < rows; j++) {
+        var v = j / nz, z = lerp(z0, z1, v);
+        for (var i = 0; i < cols; i++) {
+          var u = i / nx, x = lerp(x0, x1, u), k = j * cols + i;
+          var y = hfn(x, z);
+          pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+          var c = colfn ? colfn(x, z, y) : [1, 1, 1];
+          col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
+          uv[k * 2] = u * uRep; uv[k * 2 + 1] = v * vRep;
+        }
+      }
+      var idx = [];
+      for (var j2 = 0; j2 < nz; j2++) for (var i2 = 0; i2 < nx; i2++) {
+        var a = j2 * cols + i2, b = a + 1, c2 = a + cols, d = c2 + 1;
+        idx.push(a, c2, b, b, c2, d);
+      }
+      var g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('color', new T.BufferAttribute(col, 3));
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      var m = new T.Mesh(g, mat);
+      m.receiveShadow = true;
+      (ctx.scene).add(m);
+      return m;
+    }
+    function mix3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+    function col3(hex) { var c = C(hex); return [c.r * 1.16, c.g * 1.16, c.b * 1.16]; }
+    // 合并多段几何（非索引，仅位置 + 法线）
+    function mergeGeos(list) {
+      var pos = [], nor = [];
+      for (var i = 0; i < list.length; i++) {
+        var g = list[i].index ? list[i].toNonIndexed() : list[i];
+        var p = g.attributes.position.array, n = g.attributes.normal.array;
+        for (var k = 0; k < p.length; k++) pos.push(p[k]);
+        for (var k2 = 0; k2 < n.length; k2++) nor.push(n[k2]);
+      }
+      var bg = new T.BufferGeometry();
+      bg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      bg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+      return bg;
+    }
+// ------------------------------------------------------------
+    //  程序化贴图（海上平台 · 黄昏工业）
+    // ------------------------------------------------------------
+    var texDeck = ctx.makeTex(512, 512, function (g, W, H) {
+      g.fillStyle = '#4b433f'; g.fillRect(0, 0, W, H);
+      // 大块色斑（磨损 / 氧化）
+      for (var i = 0; i < 90; i++) {
+        var x = rnd() * W, y = rnd() * H, r = 14 + rnd() * 60;
+        var gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, rnd() < 0.55 ? 'rgba(122,74,44,.24)' : 'rgba(30,30,34,.22)');
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      }
+      // 防滑花纹（菱形凸点）
+      for (var yy = 0; yy < H; yy += 12) for (var xx = 0; xx < W; xx += 12) {
+        var ox = (Math.floor(yy / 12) % 2) * 6;
+        g.fillStyle = 'rgba(18,18,20,.34)'; g.beginPath(); g.arc(xx + ox, yy + 3, 2.2, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(140,130,120,.22)'; g.beginPath(); g.arc(xx + ox - 0.8, yy + 2.2, 1.2, 0, 6.283); g.fill();
+      }
+      // 钢板拼缝
+      for (var s = 0; s <= W; s += 128) { g.fillStyle = 'rgba(14,14,16,.6)'; g.fillRect(s - 2, 0, 4, H); g.fillRect(0, s - 2, W, 4); g.fillStyle = 'rgba(160,150,140,.14)'; g.fillRect(s + 2, 0, 2, H); g.fillRect(0, s + 2, W, 2); }
+      // 锈迹与污渍
+      for (var k = 0; k < 150; k++) { g.fillStyle = 'rgba(126,66,34,' + (0.08 + rnd() * 0.16) + ')'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 22, 1 + rnd() * 4); }
+      for (var w = 0; w < 40; w++) { var wx = rnd() * W, wy = rnd() * H; g.strokeStyle = 'rgba(170,160,150,.10)'; g.lineWidth = 1 + rnd() * 2; g.beginPath(); g.moveTo(wx, wy); g.lineTo(wx + (rnd() - 0.5) * 60, wy + (rnd() - 0.5) * 60); g.stroke(); }
+    });
+    var texQuarter = ctx.makeTex(512, 512, function (g, W, H) {
+      g.fillStyle = '#d9d8d2'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 60; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(170,170,164,.18)' : 'rgba(248,248,242,.2)'; g.fillRect(rnd() * W, rnd() * H, 30 + rnd() * 90, 8 + rnd() * 26); }
+      // 竖向板缝
+      for (var x = 0; x <= W; x += 64) { g.fillStyle = 'rgba(86,90,94,.5)'; g.fillRect(x - 1.5, 0, 3, H); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 1.5, 0, 1.5, H); }
+      // 横向层间缝
+      for (var y = 0; y <= H; y += 128) { g.fillStyle = 'rgba(70,74,78,.55)'; g.fillRect(0, y - 2, W, 4); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, y + 2, W, 1.5); }
+      // 雨痕 / 锈流
+      for (var s = 0; s < 70; s++) {
+        var sx = Math.floor(rnd() * 16) * 32 + 2 + rnd() * 4, sy = Math.floor(rnd() * 4) * 128, sh = 30 + rnd() * 110;
+        var gr = g.createLinearGradient(0, sy, 0, sy + sh);
+        gr.addColorStop(0, 'rgba(120,84,58,.34)'); gr.addColorStop(1, 'rgba(120,84,58,0)');
+        g.fillStyle = gr; g.fillRect(sx, sy, 2 + rnd() * 5, sh);
+      }
+      for (var r = 0; r < 26; r++) { g.fillStyle = 'rgba(150,84,44,' + (0.16 + rnd() * 0.2) + ')'; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 3 + rnd() * 12, 2 + rnd() * 5, 0, 0, 6.283); g.fill(); }
+      g.fillStyle = 'rgba(60,62,66,.22)'; g.fillRect(0, H - 30, W, 30);
+    });
+    var texColumn = ctx.makeTex(256, 512, function (g, W, H) {
+      g.fillStyle = '#c6cbcf'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 40; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(150,158,166,.2)' : 'rgba(240,244,248,.2)'; g.fillRect(rnd() * W, rnd() * H, 20 + rnd() * 80, 10 + rnd() * 40); }
+      // 环焊缝
+      for (var y = 0; y <= H; y += 128) { g.fillStyle = 'rgba(80,86,92,.55)'; g.fillRect(0, y - 3, W, 6); g.fillStyle = 'rgba(255,255,255,.24)'; g.fillRect(0, y + 3, W, 2); }
+      for (var x = 0; x <= W; x += 64) { g.fillStyle = 'rgba(96,102,108,.3)'; g.fillRect(x - 1, 0, 2, H); }
+      // 锈流
+      for (var s = 0; s < 54; s++) {
+        var sx = rnd() * W, sy = Math.floor(rnd() * 4) * 128, sh = 24 + rnd() * 100;
+        var gr = g.createLinearGradient(0, sy, 0, sy + sh);
+        gr.addColorStop(0, 'rgba(122,74,42,.40)'); gr.addColorStop(1, 'rgba(122,74,42,0)');
+        g.fillStyle = gr; g.fillRect(sx, sy, 1.6 + rnd() * 4, sh);
+      }
+      for (var r = 0; r < 22; r++) { g.fillStyle = 'rgba(140,78,40,' + (0.18 + rnd() * 0.2) + ')'; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 2 + rnd() * 10, 2 + rnd() * 6, 0, 0, 6.283); g.fill(); }
+    });
+    var texRust = ctx.makeTex(256, 256, function (g, W, H) {
+      g.fillStyle = '#7a4e33'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 90; i++) { var x = rnd() * W, y = rnd() * H, r = 8 + rnd() * 34; var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() < 0.5 ? 'rgba(48,28,18,.4)' : 'rgba(176,106,58,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }
+      for (var k = 0; k < 120; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(40,24,14,.3)' : 'rgba(200,140,80,.22)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 10, 1 + rnd() * 2); }
+    });
+    var texGalv = ctx.makeTex(256, 256, function (g, W, H) {
+      g.fillStyle = '#8f979d'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 300; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(50,56,62,.16)' : 'rgba(214,222,230,.16)'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 20, 1 + rnd() * 3); }
+      for (var y = 16; y < H; y += 32) for (var x = 16; x < W; x += 32) { g.fillStyle = 'rgba(34,40,46,.4)'; g.beginPath(); g.arc(x, y, 2, 0, 6.283); g.fill(); }
+      for (var s = 0; s < 14; s++) { g.fillStyle = 'rgba(140,86,50,' + (0.08 + rnd() * 0.1) + ')'; g.fillRect(rnd() * W, rnd() * H * 0.7, 1 + rnd() * 2.4, 16 + rnd() * 60); }
+    });
+    function contTex(base, rib, light, mark) {
+      return ctx.makeTex(256, 128, function (g, W, H) {
+        g.fillStyle = base; g.fillRect(0, 0, W, H);
+        for (var x = 0; x < W; x += 12) { g.fillStyle = rib; g.fillRect(x, 0, 3, H); g.fillStyle = light; g.fillRect(x + 3, 0, 2, H); }
+        g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, 6); g.fillRect(0, H - 6, W, 6);
+        for (var i = 0; i < 40; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.05 + rnd() * 0.06) + ')'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 26, 1 + rnd() * 3); }
+        g.fillStyle = 'rgba(240,240,236,.78)'; g.fillRect(26, 34, 44, 16); g.fillStyle = mark; g.fillRect(30, 39, 30, 6); g.fillRect(66, 34, 4, 16);
+        g.fillStyle = 'rgba(230,230,226,.55)'; g.fillRect(26, 66, 60, 3); g.fillRect(26, 74, 44, 3); g.fillRect(26, 82, 52, 3);
+      });
+    }
+    var texContTeal = contTex('#16525c', 'rgba(4,24,28,.42)', 'rgba(150,226,236,.16)', '#1f6870');
+    var texContRed = contTex('#8a2e22', 'rgba(44,8,6,.42)', 'rgba(255,170,150,.16)', '#a13a2c');
+    var texContBlue = contTex('#1f4a80', 'rgba(4,18,44,.42)', 'rgba(150,200,255,.16)', '#27538c');
+    var texContOrange = contTex('#a84e16', 'rgba(48,18,4,.42)', 'rgba(255,200,150,.16)', '#c25d1e');
+    var texHazard = ctx.makeTex(128, 128, function (g, W, H) {
+      g.fillStyle = '#e0b018'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#16171a';
+      for (var i = -H; i < W + H; i += 34) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 0); g.lineTo(i + 16 + H, H); g.lineTo(i + H, H); g.closePath(); g.fill(); }
+      for (var k = 0; k < 26; k++) { g.fillStyle = 'rgba(40,30,10,.22)'; g.fillRect(rnd() * W, rnd() * H, 3 + rnd() * 14, 1 + rnd() * 3); }
+    });
+    var texHeli = ctx.makeTex(512, 512, function (g, W, H) {
+      g.fillStyle = '#2f3b37'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 120; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(18,24,22,.25)' : 'rgba(96,112,104,.14)'; g.fillRect(rnd() * W, rnd() * H, 8 + rnd() * 60, 4 + rnd() * 26); }
+      var cx = W / 2, cy = H / 2;
+      g.strokeStyle = '#e6c21e'; g.lineWidth = 18; g.beginPath(); g.arc(cx, cy, 236, 0, 6.283); g.stroke();
+      g.strokeStyle = 'rgba(236,236,228,.9)'; g.lineWidth = 7; g.setLineDash([26, 20]); g.beginPath(); g.arc(cx, cy, 186, 0, 6.283); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = '#e6c21e'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, 132, 0, 6.283); g.stroke();
+      // H 标识
+      g.fillStyle = '#f2f2ea';
+      g.fillRect(cx - 86, cy - 96, 34, 192); g.fillRect(cx + 52, cy - 96, 34, 192); g.fillRect(cx - 52, cy - 17, 104, 34);
+      // 磨损
+      for (var k = 0; k < 90; k++) { g.fillStyle = 'rgba(30,34,32,' + (0.12 + rnd() * 0.3) + ')'; g.fillRect(rnd() * W, rnd() * H, 3 + rnd() * 26, 2 + rnd() * 5); }
+      // 中心轮胎印
+      for (var t = 0; t < 6; t++) { g.strokeStyle = 'rgba(16,18,18,.22)'; g.lineWidth = 8; g.beginPath(); g.moveTo(cx - 150 + t * 14, cy + 150); g.lineTo(cx - 60 + t * 14, cy - 60); g.stroke(); }
+    });
+    var texWinWarm = ctx.makeTex(128, 128, function (g, W, H) {
+      g.fillStyle = '#262b31'; g.fillRect(0, 0, W, H);
+      var gr = g.createLinearGradient(0, 12, 0, H - 12);
+      gr.addColorStop(0, '#ffe1a4'); gr.addColorStop(0.5, '#ffc274'); gr.addColorStop(1, '#ee9c48');
+      g.fillStyle = gr; g.fillRect(14, 14, W - 28, H - 28);
+      g.fillStyle = 'rgba(110,64,22,.34)'; g.fillRect(14, 14, W - 28, 20);
+      g.fillStyle = 'rgba(255,246,220,.5)'; g.fillRect(34, 58, 24, 32); g.fillStyle = 'rgba(60,40,20,.4)'; g.fillRect(76, 70, 20, 26);
+      g.fillStyle = '#262b31'; g.fillRect(W / 2 - 4, 14, 8, H - 28); g.fillRect(14, 60, W - 28, 5);
+    });
+    var texWinBlue = ctx.makeTex(128, 128, function (g, W, H) {
+      g.fillStyle = '#262b31'; g.fillRect(0, 0, W, H);
+      var gr = g.createLinearGradient(0, 12, 0, H - 12);
+      gr.addColorStop(0, '#7fa4c0'); gr.addColorStop(0.55, '#4d708c'); gr.addColorStop(1, '#2c445a');
+      g.fillStyle = gr; g.fillRect(14, 14, W - 28, H - 28);
+      g.fillStyle = 'rgba(214,236,250,.36)'; g.beginPath(); g.moveTo(20, 14); g.lineTo(64, 14); g.lineTo(30, H - 14); g.lineTo(14, H - 14); g.closePath(); g.fill();
+      g.fillStyle = '#262b31'; g.fillRect(W / 2 - 4, 14, 8, H - 28); g.fillRect(14, 60, W - 28, 5);
+    });
+    var texLouver = ctx.makeTex(128, 128, function (g, W, H) {
+      g.fillStyle = '#565d64'; g.fillRect(0, 0, W, H);
+      for (var y = 0; y < H; y += 16) { g.fillStyle = '#22262b'; g.fillRect(0, y + 6, W, 7); g.fillStyle = 'rgba(180,190,200,.35)'; g.fillRect(0, y, W, 2); }
+      g.strokeStyle = '#3a4046'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4);
+    });
+    var texWater = ctx.makeTex(256, 256, function (g, W, H) {
+      g.fillStyle = '#9aa4ac'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 520; i++) {
+        var x = rnd() * W, y = rnd() * H, w = 10 + rnd() * 50, h = 1 + rnd() * 4;
+        g.fillStyle = rnd() < 0.5 ? 'rgba(210,222,232,.30)' : 'rgba(40,54,66,.30)';
+        g.beginPath(); g.ellipse(x, y, w, h, (rnd() - 0.5) * 0.5, 0, 6.283); g.fill();
+      }
+    });
+    var texFoam = ctx.makeTex(256, 256, function (g, W, H) {
+      g.clearRect(0, 0, W, H);
+      var cx = W / 2, cy = H / 2;
+      for (var i = 0; i < 140; i++) {
+        var a = rnd() * 6.283, rr = 86 + rnd() * 28;
+        var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.94, r = 8 + rnd() * 22;
+        var gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(255,255,255,' + (0.16 + rnd() * 0.24) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      }
+    });
+    var texCloud = ctx.makeTex(256, 128, function (g, W, H) {
+      g.clearRect(0, 0, W, H);
+      for (var i = 0; i < 54; i++) {
+        var x = W * 0.5 + (rnd() - 0.5) * W * 0.86, y = H * 0.56 + (rnd() - 0.5) * H * 0.46, r = 12 + rnd() * 34;
+        var gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(255,255,255,.30)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      }
+    });
+    var texSmoke = ctx.makeTex(128, 128, function (g, W, H) {
+      g.clearRect(0, 0, W, H);
+      for (var i = 0; i < 26; i++) { var x = W / 2 + (rnd() - 0.5) * 58, y = H / 2 + (rnd() - 0.5) * 58, r = 12 + rnd() * 26; var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(226,228,232,.30)'); gr.addColorStop(1, 'rgba(226,228,232,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }
+    });
+    var texDome = ctx.makeTex(256, 256, function (g, W, H) {
+      g.fillStyle = '#e4e8ec'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 120; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(170,184,198,.12)' : 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(rnd() * W, rnd() * H, 8 + rnd() * 30, 0, 6.283); g.fill(); }
+      g.strokeStyle = 'rgba(120,136,150,.4)'; g.lineWidth = 1.5;
+      for (var y = 0; y <= H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      for (var x = 0; x <= W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    });
+
+    // ------------------------------------------------------------
+    //  材质
+    // ------------------------------------------------------------
+    var matDeck = tmat(texDeck, 10, 10, { roughness: 0.74, metalness: 0.32, envMapIntensity: 0.5 });
+    var matDeckFloor = tmat(texDeck, 4, 4, { roughness: 0.7, metalness: 0.3, envMapIntensity: 0.55, color: C(0xd8c2b4) });
+    var matQuarter = tmat(texQuarter, 2, 1, { roughness: 0.62, metalness: 0.18, envMapIntensity: 0.45 });
+    var matQuarterSide = tmat(texQuarter, 3, 1, { roughness: 0.62, metalness: 0.18, envMapIntensity: 0.45 });
+    var matColumn = tmat(texColumn, 2, 1, { roughness: 0.64, metalness: 0.2, envMapIntensity: 0.5 });
+    var matColumnRed = cmat(0x8f3528, 0.6, 0.2, 0.45);
+    var matSteelWhite = cmat(0xd4d8dc, 0.5, 0.35, 0.7);
+    var matSteel = tmat(texGalv, 1, 1, { roughness: 0.46, metalness: 0.62, envMapIntensity: 0.8 });
+    var matSteelDark = cmat(0x394149, 0.52, 0.6, 0.7);
+    var matBlack = cmat(0x16191d, 0.7, 0.3, 0.4);
+    var matRust = tmat(texRust, 1, 1, { roughness: 0.82, metalness: 0.25, envMapIntensity: 0.4 });
+    var matRustDark = tmat(texRust, 1, 1, { roughness: 0.85, metalness: 0.25, envMapIntensity: 0.35, color: C(0x9a8478) });
+    var matPipeYellow = cmat(0xd39a1c, 0.5, 0.35, 0.6);
+    var matOrange = cmat(0xe0561a, 0.5, 0.28, 0.6);
+    var matRed = cmat(0xb63426, 0.48, 0.28, 0.65);
+    var matYellow = cmat(0xe2b41c, 0.52, 0.25, 0.6);
+    var matHazard = tmat(texHazard, 2, 1, { roughness: 0.55, metalness: 0.25, envMapIntensity: 0.55 });
+    var matHeliTop = tmat(texHeli, 1, 1, { roughness: 0.58, metalness: 0.2, envMapIntensity: 0.5 });
+    var matHeliSide = cmat(0x3c464e, 0.6, 0.3, 0.5);
+    var matWinWarm = ctx.std({ map: ctx.rep(texWinWarm, 1, 1), emissive: 0xffffff, emissiveMap: ctx.rep(texWinWarm, 1, 1), emissiveIntensity: 1.25, roughness: 0.4, envMapIntensity: 0.4 });
+    var matWinBlue = ctx.std({ map: ctx.rep(texWinBlue, 1, 1), emissive: 0xffffff, emissiveMap: ctx.rep(texWinBlue, 1, 1), emissiveIntensity: 0.8, roughness: 0.35, envMapIntensity: 0.6 });
+    var matGlass = ctx.std({ color: C(0x0c202c), roughness: 0.08, metalness: 0.82, envMapIntensity: 1.3 });
+    var matCabinGlass = ctx.std({ color: C(0x1e3a44), roughness: 0.1, metalness: 0.5, emissive: 0x9ac8d4, emissiveIntensity: 0.26, envMapIntensity: 1.1 });
+    var matLouver = tmat(texLouver, 2, 1, { roughness: 0.6, metalness: 0.45, envMapIntensity: 0.5 });
+    var matContTeal = tmat(texContTeal, 1, 1, { roughness: 0.62, metalness: 0.25, envMapIntensity: 0.55 });
+    var matContRed = tmat(texContRed, 1, 1, { roughness: 0.62, metalness: 0.25, envMapIntensity: 0.55 });
+    var matContBlue = tmat(texContBlue, 1, 1, { roughness: 0.62, metalness: 0.25, envMapIntensity: 0.55 });
+    var matContOrange = tmat(texContOrange, 1, 1, { roughness: 0.62, metalness: 0.25, envMapIntensity: 0.55 });
+    var matSilo = cmat(0xc8cccf, 0.55, 0.3, 0.55);
+    var matMudTank = cmat(0x8c9399, 0.58, 0.3, 0.5);
+    var matHullWhite = cmat(0xd6d9db, 0.5, 0.2, 0.5);
+    var matHullRed = cmat(0x9c3626, 0.55, 0.15, 0.45);
+    var matHullDark = cmat(0x2e353c, 0.6, 0.3, 0.5);
+    var matRadome = tmat(texDome, 2, 1, { roughness: 0.45, metalness: 0.08, envMapIntensity: 0.75 });
+    var matHeliBody = cmat(0xe4e6e6, 0.42, 0.3, 0.75);
+    var matRubber = cmat(0x16181b, 0.88, 0.05, 0.3);
+    var matBeaconRed = ctx.std({ color: C(0xb01c14), emissive: 0xff2a18, emissiveIntensity: 3.2, roughness: 0.4 });
+    var matLampWarm = ctx.std({ color: C(0xffe2b0), emissive: 0xffcf8a, emissiveIntensity: 2.6, roughness: 0.35 });
+    var matLampCool = ctx.std({ color: C(0xdfeaff), emissive: 0xcfe2ff, emissiveIntensity: 2.2, roughness: 0.35 });
+    var matLampGreen = ctx.std({ color: C(0x1f8a4c), emissive: 0x35ff8a, emissiveIntensity: 2.2, roughness: 0.4 });
+    var matFire = ctx.std({ color: C(0xff6a18), emissive: 0xff5a12, emissiveIntensity: 2.6, roughness: 0.5, transparent: true, opacity: 0.92 });
+    var matFireCore = ctx.std({ color: C(0xffd070), emissive: 0xffc050, emissiveIntensity: 3.4, roughness: 0.5 });
+    var matWater = ctx.std({ map: ctx.rep(texWater, 1, 1), color: C(0x4d6f8c), roughness: 0.2, metalness: 0.42, envMapIntensity: 0.95 });
+    var matFoam = ctx.std({ map: ctx.rep(texFoam, 1, 1), color: C(0xdfe9f0), transparent: true, opacity: 0.5, depthWrite: false, roughness: 0.9, envMapIntensity: 0.4 });
+
+    // ------------------------------------------------------------
+    //  动画状态容器
+    // ------------------------------------------------------------
+    var animRot = [], animGlow = [], animFlag = [], smokes = [], gulls = [], bobbers = [], extraFns = [];
+// ============================================================
+//  b-sea — 海面、浪涌、立柱浪花、远海剪影、暮云
+// ============================================================
+var WATER_Y = -21;
+
+// 外海水面（大平面，远处与雾融合）
+(function () {
+  var mOut = matWater.clone();
+  mOut.map = ctx.rep(texWater, 150, 150);
+  mOut.roughness = 0.3; mOut.metalness = 0.4; mOut.envMapIntensity = 0.9;
+  var m = new T.Mesh(new T.PlaneGeometry(2600, 2600), mOut);
+  m.rotation.x = -Math.PI / 2; m.position.set(0, WATER_Y - 0.04, 0);
+  m.receiveShadow = true;
+  ctx.scene.add(m);
+})();
+
+// 内圈动态波浪网格
+var waterPos = null, waterBase = null, waterMesh = null, waterTexRef = null;
+(function () {
+  var geom = new T.PlaneGeometry(300, 300, 80, 80);
+  geom.rotateX(-Math.PI / 2);
+  waterPos = geom.attributes.position;
+  waterBase = new Float32Array(waterPos.array.length);
+  waterBase.set(waterPos.array);
+  var tex = ctx.rep(texWater, 24, 24);
+  var mat = matWater.clone();
+  mat.map = tex; mat.roughness = 0.16; mat.metalness = 0.45; mat.envMapIntensity = 1.0;
+  waterTexRef = tex;
+  waterMesh = new T.Mesh(geom, mat);
+  waterMesh.position.set(0, WATER_Y, 0);
+  waterMesh.receiveShadow = true;
+  ctx.scene.add(waterMesh);
+})();
+
+// 四根立柱水线红带 + 浪花
+var foamMats = [];
+(function () {
+  var pil = [[-15.5, -20.5], [15.5, -20.5], [-15.5, 4.0], [15.5, 4.0]];
+  for (var i = 0; i < pil.length; i++) {
+    var x = pil[i][0], z = pil[i][1];
+    cyl(4.66, 4.66, 1.4, 26, x, WATER_Y + 0.35, z, matColumnRed, { cast: false });
+    var fm = matFoam.clone();
+    fm.map = ctx.rep(texFoam, 1, 1);
+    fm.opacity = 0.44;
+    var p = new T.Mesh(new T.PlaneGeometry(22, 22), fm);
+    p.rotation.x = -Math.PI / 2; p.position.set(x, WATER_Y + 0.1, z); p.renderOrder = 2;
+    ctx.scene.add(p);
+    foamMats.push({ mat: fm, ph: i * 1.37 });
+  }
+})();
+
+// 远海剪影：另一座平台（左后方）
+(function () {
+  var G = grp(-128, WATER_Y, 215);
+  var mD = cmat(0x1b222b, 0.9, 0.1, 0.2);
+  // 主甲板与浮筒
+  box(40, 3.2, 34, 0, 22, 0, mD, { p: G, cast: false, receive: false });
+  box(30, 2.2, 14, 0, 14, 0, mD, { p: G, cast: false, receive: false });
+  for (var s = -1; s <= 1; s += 2) {
+    cyl(2.9, 2.9, 26, 8, s * 14, 10, -11, mD, { p: G, cast: false });
+    cyl(2.9, 2.9, 26, 8, s * 14, 10, 11, mD, { p: G, cast: false });
+    box(4, 3.2, 50, s * 14, 0.8, 0, mD, { p: G, cast: false });
+  }
+  // 井架
+  for (var l = 0; l < 4; l++) {
+    var sx = (l % 2 ? 1 : -1) * 3.4, sz = (l < 2 ? 1 : -1) * 3.4;
+    strut(sx, 24, sz, sx * 0.32, 58, sz * 0.32, 0.42, mD, G, 5);
+  }
+  strut(-3.4, 30, 3.4, 3.4, 38, 3.4, 0.26, mD, G, 4);
+  strut(3.4, 30, -3.4, -3.4, 38, -3.4, 0.26, mD, G, 4);
+  strut(-3.0, 44, 3.0, 3.0, 50, 3.0, 0.22, mD, G, 4);
+  strut(3.0, 44, -3.0, -3.0, 50, 3.0, 0.22, mD, G, 4);
+  // 居所 / 烟囱 / 直升机甲板剪影
+  box(16, 12, 18, -14, 30, -6, mD, { p: G, cast: false, receive: false });
+  cyl(1.5, 1.8, 26, 8, 8, 36, -12, mD, { p: G, cast: false });
+  strut(4, 24, 14, 22, 26, 14, 0.7, mD, G, 5);
+  cyl(7, 7, 0.6, 14, 22, 27, 14, mD, { p: G, cast: false });
+  // 火炬臂
+  strut(16, 26, 0, 46, 46, 14, 0.8, mD, G, 5);
+  // 灯光（世界坐标）
+  ctx.addGlow(G.position.x + 46, G.position.y + 48, G.position.z + 14, 9, 0xff7a2a, 0.85);
+  ctx.addGlow(G.position.x + 1, G.position.y + 60, G.position.z, 4, 0xff3020, 0.75);
+  ctx.addGlow(G.position.x - 18, G.position.y + 24, G.position.z + 10, 4, 0xffd090, 0.7);
+  ctx.addGlow(G.position.x + 18, G.position.y + 24, G.position.z + 10, 4, 0xffd090, 0.7);
+  // 烟
+  var sm = new T.Sprite(new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0.35, depthWrite: false, color: C(0x3a4250) }));
+  sm.position.set(G.position.x + 44, G.position.y + 52, G.position.z + 14); sm.scale.set(16, 12, 1); ctx.scene.add(sm);
+})();
+
+// 油轮（右后）
+(function () {
+  var V = grp(205, WATER_Y, 118); V.rotation.y = 0.5;
+  var mH = cmat(0x232c38, 0.85, 0.1, 0.25);
+  box(96, 5, 13, 0, 2.5, 0, mH, { p: V, cast: false });
+  box(10, 6, 10, -32, 8, 0, mH, { p: V, cast: false });
+  box(12, 8, 11, -34, 13, 0, mH, { p: V, cast: false });
+  cyl(1.2, 1.4, 9, 6, -34, 21, 0, mH, { p: V, cast: false });
+  box(60, 1.6, 8, 6, 5.6, 0, mH, { p: V, cast: false });
+  // 灯（转为世界坐标）
+  function wpt(lx, ly, lz) {
+    var c = Math.cos(0.5), s = Math.sin(0.5);
+    return [V.position.x + c * lx + s * lz, WATER_Y + ly, V.position.z - s * lx + c * lz];
+  }
+  var p1 = wpt(-34, 18, 0), p2 = wpt(-34, 25, 0), p3 = wpt(-40, 10, 0);
+  ctx.addGlow(p1[0], p1[1], p1[2], 4, 0xffd28a, 0.8);
+  ctx.addGlow(p2[0], p2[1], p2[2], 3, 0xff3020, 0.8);
+  ctx.addGlow(p3[0], p3[1], p3[2], 3, 0xffd28a, 0.6);
+})();
+
+// 暮云（地平线附近，暖色受光）
+var cloudSprites = [];
+(function () {
+  var cList = [
+    [10, 420, 52, 320, 70, 0.50, 0xd08e78], [48, 460, 76, 380, 80, 0.46, 0x8c7f96],
+    [95, 430, 44, 300, 60, 0.42, 0xffa070], [140, 470, 66, 360, 74, 0.38, 0x70708c],
+    [185, 440, 50, 320, 66, 0.42, 0xc98672], [230, 470, 78, 380, 84, 0.40, 0x6c7088],
+    [275, 430, 46, 300, 60, 0.42, 0xb87c70], [318, 460, 70, 360, 76, 0.40, 0x77788e],
+    [342, 400, 40, 260, 52, 0.46, 0xffb080], [20, 380, 34, 220, 44, 0.50, 0x9c7c84]
+  ];
+  for (var i = 0; i < cList.length; i++) {
+    var c = cList[i];
+    var mat = new T.SpriteMaterial({ map: ctx.rep(texCloud, 1, 1), transparent: true, opacity: c[5], depthWrite: false, fog: false, color: C(c[6]) });
+    var sp = new T.Sprite(mat);
+    var a = c[0] * Math.PI / 180;
+    sp.position.set(Math.sin(a) * c[1], c[2], Math.cos(a) * c[1] * -1);
+    sp.scale.set(c[3], c[4], 1);
+    ctx.scene.add(sp);
+    cloudSprites.push({ sp: sp, a: a, R: c[1], spd: (0.0016 + rnd() * 0.0016) * (i % 2 ? 1 : 1) });
+  }
+})();
+
+// 落日海面光路（闪烁金斑）
+var glints = [];
+(function () {
+  var ang = -98 * Math.PI / 180;
+  var dx = Math.sin(ang), dz = -Math.cos(ang);
+  for (var i = 0; i < 28; i++) {
+    var dist = 17 + i * 6.6 + rnd() * 4;
+    var lat = (rnd() - 0.5) * (1.8 + dist * 0.085);
+    var px = 0.4 + dx * dist - dz * lat;
+    var pz = 13.6 + dz * dist + dx * lat;
+    if (dist < 36 && pz < 15.2 && px > -22 && px < 22) continue;
+    var op = 0.22 + rnd() * 0.3;
+    var sz = 1.5 + rnd() * 2.2 + dist * 0.017;
+    var sp = ctx.addGlow(px, WATER_Y + 0.4, pz, sz, i % 3 ? 0xffb060 : 0xffe0a8, op);
+    glints.push({ sp: sp, op: op, ph: rnd() * 6.28, spd: 1.3 + rnd() * 2.4, bx: sz, by: sz * 0.45 });
+    sp.scale.set(sz, sz * 0.45, 1);
+  }
+})();
+
+// 导航浮标（红色罐体 + 绿色闪灯）
+(function () {
+  var b = grp(62, WATER_Y, -8);
+  cyl(1.2, 1.35, 0.9, 14, 0, 0.45, 0, matHullRed, { p: b, cast: false });
+  cyl(1.25, 1.25, 0.18, 14, 0, 0.95, 0, matSteelDark, { p: b, cast: false });
+  cyl(0.5, 0.95, 2.4, 10, 0, 2.2, 0, matHullRed, { p: b, cast: false });
+  cyl(0.1, 0.14, 1.5, 8, 0, 4.1, 0, matSteelDark, { p: b, cast: false });
+  sphere(0.22, 0, 4.95, 0, matLampGreen, { p: b, ws: 8, hs: 6, cast: false });
+  var g = ctx.addGlow(62, WATER_Y + 4.95, -8, 1.5, 0x50ff9a, 0.6);
+  animGlow.push({ mat: matLampGreen, base: 1.8, speed: 2.4, glow: g });
+  bobbers.push({ grp: b, baseY: WATER_Y, ph: 1.7, amp: 0.14, rollAmp: 0.07, pitchAmp: 0.05 });
+})();
+// ============================================================
+    //  c-hull — 半潜式平台船体：主甲板、主梁、立柱、栏杆、甲板属具
+    // ============================================================
+    // 主甲板（x -21.5..21.5, z -31.1..15.9, 顶面 y=0）
+    box(43, 0.5, 47, 0, -0.25, -7.6, matDeck);
+    // 甲板底部纵桁 / 横梁（从甲板边缘下方可见）
+    (function () {
+      var xs = [-20.6, -10.4, 0, 10.4, 20.6];
+      for (var i = 0; i < xs.length; i++) box(0.55, 1.9, 46.4, xs[i], -1.45, -7.6, matSteelDark);
+      var zs = [-30.2, -20, -10, 0, 10, 15.2];
+      for (var j = 0; j < zs.length; j++) box(42.4, 1.9, 0.55, 0, -1.45, zs[j], matSteelDark);
+      // 舷侧红色边梁
+      box(0.5, 2.6, 47, 21.5, -1.1, -7.6, matHullRed);
+      box(0.5, 2.6, 47, -21.5, -1.1, -7.6, matHullRed);
+      box(43, 2.6, 0.5, 0, -1.1, 15.9, matHullRed);
+      box(43, 2.6, 0.5, 0, -1.1, -31.1, matHullRed);
+    })();
+    // 四根立柱（半潜式浮体立柱）+ 环向加强圈
+    (function () {
+      var cols = [[-15.5, -20.5], [15.5, -20.5], [-15.5, 4.0], [15.5, 4.0]];
+      for (var i = 0; i < cols.length; i++) {
+        var x = cols[i][0], z = cols[i][1];
+        cyl(4.6, 4.6, 26, 24, x, -14.0, z, matColumn);
+        cyl(4.82, 4.82, 0.45, 24, x, -9.2, z, matSteelDark);
+        cyl(4.82, 4.82, 0.45, 24, x, -16.2, z, matSteelDark);
+        cyl(4.95, 4.95, 0.5, 24, x, -23.0, z, matSteelDark);
+        // 立柱竖向管线
+        var sx = x + (x < 0 ? -1 : 1) * 4.2, sz = z + 2.0;
+        strut(sx, -25.4, sz, sx, -1.2, sz, 0.3, matSteelDark, null, 6);
+        strut(sx + 0.7, -25.4, sz + 0.4, sx + 0.7, -1.2, sz + 0.4, 0.16, matRust, null, 6);
+        for (var k = 0; k < 5; k++) box(1.2, 0.12, 0.12, sx + 0.3, -23 + k * 4.6, sz + 0.2, matSteelDark, { cast: false });
+      }
+      // 水下浮筒（贴近水面）
+      box(12.5, 7, 63, -15.5, -30.2, -17.5, matColumnRed);
+      box(12.5, 7, 63, 15.5, -30.2, -17.5, matColumnRed);
+      // 立柱间横向撑管（水下）
+      strut(-15.5, -17.5, 4.0, 15.5, -17.5, 4.0, 1.1, matHullRed, null, 8);
+      strut(-15.5, -17.5, -20.5, 15.5, -17.5, -20.5, 1.1, matHullRed, null, 8);
+    })();
+
+    // ---------------- 栏杆 ----------------
+    function railing(x1, z1, x2, z2, h, mat) {
+      h = h || 1.12; mat = mat || matSteel;
+      var dx = x2 - x1, dz = z2 - z1, len = Math.sqrt(dx * dx + dz * dz);
+      var n = Math.max(1, Math.round(len / 2.1));
+      var ry = Math.atan2(dx, dz) - Math.PI / 2;
+      for (var i = 0; i <= n; i++) {
+        var t = i / n, x = x1 + dx * t, z = z1 + dz * t;
+        box(0.065, h, 0.065, x, h / 2, z, mat);
+      }
+      box(len, 0.07, 0.07, (x1 + x2) / 2, h + 0.03, (z1 + z2) / 2, mat, { ry: ry });
+      box(len, 0.055, 0.055, (x1 + x2) / 2, h * 0.68, (z1 + z2) / 2, mat, { ry: ry });
+      box(len, 0.055, 0.055, (x1 + x2) / 2, h * 0.36, (z1 + z2) / 2, mat, { ry: ry });
+      box(len, 0.14, 0.03, (x1 + x2) / 2, 0.07, (z1 + z2) / 2, matSteelDark, { ry: ry });
+    }
+    railing(-21.1, 15.55, 21.1, 15.55);            // 后缘（镜头身后）
+    railing(21.15, -6.2, 21.15, 15.55);            // 右缘
+    railing(-21.15, 1.2, -21.15, 15.55);           // 左缘
+
+    // ---------------- 甲板属具 ----------------
+    // 系缆桩 + 导缆孔 + 绞车 + 缆绳
+    (function () {
+      function bollard(x, z) {
+        cyl(0.24, 0.27, 0.62, 10, x, 0.31, z, matSteelDark);
+        cyl(0.36, 0.36, 0.1, 10, x, 0.66, z, matSteelDark);
+        box(0.35, 0.3, 0.35, x, 0.15, z, matBlack, { cast: false });
+      }
+      bollard(-6.6, 14.9); bollard(-5.6, 14.9); bollard(6.2, 14.9); bollard(7.2, 14.9);
+      bollard(-17.2, 14.9); bollard(17.4, 14.9);
+      // 绞车
+      function winch(x, z) {
+        var G = grp(x, 0, z);
+        // 底座 + 黄边
+        box(2.5, 0.14, 1.95, 0, 0.07, 0, matSteelDark, { p: G });
+        box(2.55, 0.1, 0.12, 0, 0.17, 0.96, matYellow, { p: G });
+        box(2.55, 0.1, 0.12, 0, 0.17, -0.96, matYellow, { p: G });
+        // 机座
+        box(1.95, 0.3, 1.32, 0, 0.32, 0, matSteel, { p: G });
+        // 轴承座（前后）
+        box(0.22, 0.86, 0.95, -0.86, 0.62, 0, matSteelDark, { p: G });
+        box(0.22, 0.86, 0.95, 0.86, 0.62, 0, matSteelDark, { p: G });
+        // 卷筒：绳卷（黑）+ 红法兰
+        cyl(0.46, 0.46, 1.48, 18, 0, 0.9, 0, matSteel, { p: G, rz: Math.PI / 2 });
+        cyl(0.58, 0.58, 0.86, 18, 0, 0.9, 0, matBlack, { p: G, rz: Math.PI / 2 });
+        cyl(0.74, 0.74, 0.09, 18, -0.56, 0.9, 0, matRed, { p: G, rz: Math.PI / 2 });
+        cyl(0.74, 0.74, 0.09, 18, 0.56, 0.9, 0, matRed, { p: G, rz: Math.PI / 2 });
+        // 减速箱 + 电机
+        box(0.66, 0.78, 0.95, 1.26, 0.56, 0.12, matSteelWhite, { p: G });
+        cyl(0.31, 0.31, 0.78, 12, 1.26, 0.56, -0.68, matSteelDark, { p: G, rx: Math.PI / 2 });
+        cyl(0.1, 0.1, 0.14, 8, 1.26, 0.56, -1.12, matSteel, { p: G, rx: Math.PI / 2 });
+        // 排绳器 + 手轮
+        box(0.18, 0.46, 0.44, -0.1, 1.55, 0.42, matSteelDark, { p: G });
+        cyl(0.24, 0.24, 0.06, 12, 1.62, 0.62, 0.42, matRed, { p: G, rz: Math.PI / 2 });
+        return G;
+      }
+      winch(-9.4, 14.2); winch(9.4, 14.2);
+      // 缆绳拉向补给船
+      strut(-9.4, 0.8, 14.2, -11.5, WATER_Y + 3.4, 51.0, 0.05, matBlack, null, 5);
+      strut(9.4, 0.8, 14.2, 17.0, WATER_Y + 3.4, 57.6, 0.05, matBlack, null, 5);
+    })();
+
+    // 甲板舱口盖与黄黑警示带
+    (function () {
+      var hs = [[-5.6, 6.4, 2.2], [-14.6, 9.2, 1.9], [4.4, 2.2, 2.0], [-11.5, 1.0, 1.6]];
+      for (var i = 0; i < hs.length; i++) {
+        box(hs[i][2], 0.16, hs[i][2], hs[i][0], 0.08, hs[i][1], matSteelDark);
+        box(hs[i][2] + 0.2, 0.06, 0.14, hs[i][0], 0.17, hs[i][1] - hs[i][2] / 2 + 0.2, matSteel);
+        box(hs[i][2] + 0.2, 0.06, 0.14, hs[i][0], 0.17, hs[i][1] + hs[i][2] / 2 - 0.2, matSteel);
+      }
+      // 警示带（去往钻台楼梯口）
+      box(4.8, 0.02, 0.22, -4.0, 0.012, -2.45, matHazard);
+      box(0.22, 0.02, 3.2, -1.55, 0.012, -4.0, matHazard);
+      box(0.22, 0.02, 3.2, -6.45, 0.012, -4.0, matHazard);
+      // 黄色通道线
+      box(0.12, 0.016, 15.5, -1.3, 0.01, 6.2, matYellow);
+      box(0.12, 0.016, 15.5, 1.3, 0.01, 6.2, matYellow);
+      box(0.12, 0.016, 13.0, 2.1, 0.01, 2.0, matYellow);
+      box(0.12, 0.016, 13.0, 8.2, 0.01, 2.0, matYellow);
+    })();
+
+    // 甲板管线（左 / 右）
+    (function () {
+      function pipeRun(x1, x2, z, y, r, mat, n) {
+        for (var i = 0; i < n; i++) strut(x1, y + i * r * 2.1, z + i * 0.42, x2, y + i * r * 2.1, z + i * 0.42, r, mat, null, 7);
+        for (var s = 0; s <= 3; s++) {
+          var xx = x1 + (x2 - x1) * s / 3;
+          box(0.3, y + n * r * 2.1 + 0.1, 0.35 + n * 0.45, xx, (y + n * r * 2.1) / 2, z + 0.2, matSteelDark, { cast: false });
+        }
+      }
+      pipeRun(-20.8, -8.9, 1.6, 0.36, 0.11, matRust, 3);
+      pipeRun(10.6, 20.8, 12.6, 0.34, 0.12, matSteel, 2);
+      strut(20.3, 0.42, -4.0, 20.3, 0.42, 12.6, 0.17, matPipeYellow, null, 8);
+      strut(20.0, 0.42, -4.0, 20.0, 0.42, 12.6, 0.1, matRust, null, 7);
+      for (var k = 0; k < 5; k++) box(0.7, 0.36, 0.22, 20.15, 0.18, -2.6 + k * 3.4, matSteelDark, { cast: false });
+    })();
+
+    // 投光灯柱（左后 / 右后，暖光 + 光晕）
+    function floodPost(x, z, ry, h, color) {
+      var G = grp(x, 0, z); G.rotation.y = ry || 0;
+      cyl(0.12, 0.16, h || 6.2, 8, 0, (h || 6.2) / 2, 0, matSteel, { p: G });
+      box(1.3, 0.12, 0.12, 0, (h || 6.2) - 0.1, 0, matSteel, { p: G });
+      for (var s = -1; s <= 1; s += 2) {
+        var lg = grp(s * 0.5, (h || 6.2) - 0.28, 0.1, G); lg.rotation.x = 0.5; lg.rotation.y = 0.25 * s;
+        box(0.42, 0.3, 0.22, 0, 0, 0, matSteelDark, { p: lg });
+        box(0.34, 0.22, 0.05, 0, -0.02, 0.13, color === 'cool' ? matLampCool : matLampWarm, { p: lg, cast: false });
+        var gl = ctx.addGlow(0, 0, 0, 1.15, color === 'cool' ? 0xcfe2ff : 0xffcf8a, 0.42); gl.position.set(s * 0.5, (h || 6.2) - 0.3, 0.35); G.add(gl); gl.position.y = (h || 6.2); gl.position.x = s * 0.5; gl.position.z = 0.35;
+      }
+      return G;
+    }
+    floodPost(-19.6, 11.8, 0.5, 6.4, 'warm');
+    floodPost(19.6, 12.0, -0.5, 6.4, 'warm');
+    // 消防软管卷盘（左侧栏杆旁）
+    (function () {
+      var G = grp(-20.4, 0, 8.4);
+      box(0.12, 1.3, 0.12, 0, 0.65, 0, matRed, { p: G });
+      cyl(0.42, 0.42, 0.24, 14, 0.14, 1.0, 0, matRed, { p: G, rz: Math.PI / 2 });
+      cyl(0.2, 0.2, 0.3, 10, 0.14, 1.0, 0, matBlack, { p: G, rz: Math.PI / 2 });
+      box(0.5, 0.06, 0.06, 0.28, 0.72, 0.1, matRed, { p: G, ry: 0.4 });
+    })();
+// ============================================================
+    //  d-derrick — 钻台、井架、钻井设备、火炬臂、散料罐、烟囱、吊机、管排
+    // ============================================================
+    var FLOOR_Y = 8.0;
+    var flares = [];
+    function V3(x, y, z) { return new T.Vector3(x, y, z); }
+
+    // ---------- A. 钻台支架、钻台、楼梯 ----------
+    // 支架立柱 + 斜撑
+    (function () {
+      var xs = [-7.9, 0, 7.9], zs = [-20.9, -13.5, -6.1];
+      for (var i = 0; i < xs.length; i++) for (var j = 0; j < zs.length; j++) box(0.55, 7.6, 0.55, xs[i], 3.8, zs[j], matSteelDark);
+      // 正面 X 斜撑
+      for (var f = 0; f < 2; f++) {
+        var x0 = xs[f], x1 = xs[f + 1];
+        strut(x0, 0.3, -6.1, x1, 7.3, -6.1, 0.15, matSteel, null, 6);
+        strut(x0, 7.3, -6.1, x1, 0.3, -6.1, 0.15, matSteel, null, 6);
+      }
+      // 侧面斜撑
+      for (var s = -1; s <= 1; s += 2) {
+        var xs2 = s * 7.9;
+        for (var b = 0; b < 2; b++) {
+          var z0 = zs[b], z1 = zs[b + 1];
+          strut(xs2, 0.3, z0, xs2, 7.3, z1, 0.15, matSteel, null, 6);
+          strut(xs2, 7.3, z0, xs2, 0.3, z1, 0.15, matSteel, null, 6);
+        }
+      }
+      // 横梁
+      box(16.6, 0.4, 0.4, 0, 4.0, -6.05, matSteelDark);
+      box(16.6, 0.4, 0.4, 0, 4.0, -20.95, matSteelDark);
+      box(0.4, 0.4, 15.6, -7.95, 4.0, -13.5, matSteelDark);
+      box(0.4, 0.4, 15.6, 7.95, 4.0, -13.5, matSteelDark);
+      // 钻台面板
+      box(17.2, 0.4, 16.0, 0, FLOOR_Y - 0.2, -13.5, matDeckFloor);
+      // 边缘警示踢脚板
+      box(17.2, 0.16, 0.07, 0, FLOOR_Y + 0.06, -5.52, matHazard);
+      box(0.07, 0.16, 16.0, 8.58, FLOOR_Y + 0.06, -13.5, matHazard);
+      box(0.07, 0.16, 16.0, -8.58, FLOOR_Y + 0.06, -13.5, matHazard);
+      box(17.2, 0.16, 0.07, 0, FLOOR_Y + 0.06, -21.48, matHazard);
+    })();
+
+    // 钻台栏杆
+    railing(-8.35, -5.62, -1.4, -5.62, 1.1, matSteel);
+    railing(0.2, -5.62, 3.3, -5.62, 1.1, matSteel);
+    railing(-8.48, -20.7, -8.48, -11.3, 1.1, matSteel);
+    railing(-8.48, -9.4, -8.48, -5.7, 1.1, matSteel);
+    railing(8.48, -20.7, 8.48, -6.1, 1.1, matSteel);
+    railing(-8.4, -21.4, 8.4, -21.4, 1.1, matSteel);
+
+    // 钢梯：主甲板 → 钻台（两跑 + 中间平台）
+    (function () {
+      function flightX(xa, xb, y0, y1, zc, i) {
+        var n = 20, sx = (xb - xa) / n, sy = (y1 - y0) / n;
+        for (var k = 0; k < n; k++) box(Math.abs(sx) * 0.92, 0.045, 1.06, xa + sx * (k + 0.5), y0 + sy * (k + 1), zc, matSteel);
+        for (var s = -1; s <= 1; s += 2) {
+          strut(xa, y0 + 0.06, zc + s * 0.55, xb, y1 + 0.06, zc + s * 0.55, 0.075, matSteelDark, null, 6);
+          // 扶手
+          strut(xa, y0 + 1.02, zc + s * 0.55, xb, y1 + 1.02, zc + s * 0.55, 0.035, matYellow, null, 5);
+          strut(xa, y0 + 0.56, zc + s * 0.55, xb, y1 + 0.56, zc + s * 0.55, 0.03, matYellow, null, 5);
+          for (var p = 0; p <= 4; p++) { var tt = p / 4; box(0.05, 1.04, 0.05, xa + (xb - xa) * tt, y0 + (y1 - y0) * tt + 0.52, zc + s * 0.55, matYellow); }
+        }
+      }
+      function flightZ(za, zb, y0, y1, xc) {
+        var n = 20, sz = (zb - za) / n, sy = (y1 - y0) / n;
+        for (var k = 0; k < n; k++) box(1.04, 0.045, Math.abs(sz) * 0.92, xc, y0 + sy * (k + 1), za + sz * (k + 0.5), matSteel);
+        for (var s = -1; s <= 1; s += 2) {
+          strut(xc + s * 0.54, y0 + 0.06, za, xc + s * 0.54, y1 + 0.06, zb, 0.075, matSteelDark, null, 6);
+          strut(xc + s * 0.54, y0 + 1.02, za, xc + s * 0.54, y1 + 1.02, zb, 0.035, matYellow, null, 5);
+          strut(xc + s * 0.54, y0 + 0.56, za, xc + s * 0.54, y1 + 0.56, zb, 0.03, matYellow, null, 5);
+          for (var p = 0; p <= 4; p++) { var tt = p / 4; box(0.05, 1.04, 0.05, xc + s * 0.54, y0 + (y1 - y0) * tt + 0.52, za + (zb - za) * tt, matYellow); }
+        }
+      }
+      // 第一跑：x -2.0 → -7.4, y 0 → 4, z=-3.4
+      flightX(-2.0, -7.4, 0.0, 4.0, -3.4);
+      // 中间平台
+      box(2.1, 0.1, 1.55, -8.55, 4.0, -3.65, matSteel);
+      strut(-9.5, 0.02, -2.95, -9.5, 3.96, -2.95, 0.07, matSteelDark, null, 6);
+      strut(-9.5, 0.02, -4.35, -9.5, 3.96, -4.35, 0.07, matSteelDark, null, 6);
+      strut(-7.6, 0.02, -4.35, -7.6, 3.96, -4.35, 0.07, matSteelDark, null, 6);
+      railing(-9.55, -2.9, -9.55, -4.4, 1.05, matYellow);
+      railing(-9.55, -4.4, -8.55, -4.4, 1.05, matYellow);
+      railing(-9.55, -2.9, -8.35, -2.9, 1.05, matYellow);
+      // 第二跑：z -4.45 → -9.85, y 4 → 8, x=-9.1
+      flightZ(-4.45, -9.85, 4.0, 8.0, -9.1);
+      // 顶部平台（搭接钻台左缘）
+      box(1.35, 0.1, 1.6, -9.1, 8.0, -10.55, matSteel);
+      strut(-9.72, 0.02, -11.3, -9.72, 7.96, -11.3, 0.08, matSteelDark, null, 6);
+      railing(-9.75, -9.75, -9.75, -11.3, 1.05, matYellow);
+    })();
+
+    // ---------- B. 井架（50m 钢桁架） ----------
+    var DER_CZ = -13.1, DER_Y0 = 8.0, DER_Y1 = 50.0;
+    function derHW(y) {
+      var tt = Math.pow(clamp((y - DER_Y0) / (DER_Y1 - DER_Y0), 0, 1), 0.88);
+      return [lerp(5.0, 1.75, tt), lerp(4.75, 1.6, tt)];
+    }
+    (function () {
+      var levels = [8, 15, 22, 29, 36, 43, 47.5, 50];
+      var matLattice = matSteelWhite, matBrace = matSteel;
+      function corner(y, sx, sz) { var w = derHW(y); return [sx * w[0], y, DER_CZ + sz * w[1]]; }
+      var i, k, sx, sz;
+      for (k = 0; k < levels.length; k++) {
+        var y = levels[k];
+        for (sx = -1; sx <= 1; sx += 2) for (sz = -1; sz <= 1; sz += 2) {
+          var c = corner(y, sx, sz);
+          if (k === 0) {
+            box(0.9, 0.18, 0.9, c[0], y + 0.09, c[2], matSteelDark); // 底脚板
+          } else {
+            var p = corner(levels[k - 1], sx, sz);
+            strut(p[0], p[1], p[2], c[0], c[1], c[2], 0.16, matLattice, null, 6);
+          }
+        }
+        // 横杆 + 斜撑（四个面）
+        for (var f = 0; f < 4; f++) {
+          var a, b;
+          if (f === 0) { a = corner(y, -1, 1); b = corner(y, 1, 1); }
+          else if (f === 1) { a = corner(y, 1, -1); b = corner(y, -1, -1); }
+          else if (f === 2) { a = corner(y, -1, -1); b = corner(y, -1, 1); }
+          else { a = corner(y, 1, 1); b = corner(y, 1, -1); }
+          strut(a[0], a[1], a[2], b[0], b[1], b[2], 0.085, matBrace, null, 5);
+          if (k > 0) {
+            var pa, pb;
+            if (f === 0) { pa = corner(levels[k - 1], -1, 1); pb = corner(y, 1, 1); if (k % 2 === 0) { pa = corner(levels[k - 1], 1, 1); pb = corner(y, -1, 1); } }
+            else if (f === 1) { pa = corner(levels[k - 1], 1, -1); pb = corner(y, -1, -1); if (k % 2 === 0) { pa = corner(levels[k - 1], -1, -1); pb = corner(y, 1, -1); } }
+            else if (f === 2) { pa = corner(levels[k - 1], -1, -1); pb = corner(y, -1, 1); if (k % 2 === 0) { pa = corner(levels[k - 1], -1, 1); pb = corner(y, -1, -1); } }
+            else { pa = corner(levels[k - 1], 1, 1); pb = corner(y, 1, -1); if (k % 2 === 0) { pa = corner(levels[k - 1], 1, -1); pb = corner(y, 1, 1); } }
+            strut(pa[0], pa[1], pa[2], pb[0], pb[1], pb[2], 0.075, matBrace, null, 5);
+          }
+        }
+      }
+      // 背风面挡风板（下部）
+      box(8.2, 6.6, 0.07, 0, 11.6, DER_CZ - 4.42, matRustDark);
+      box(6.8, 6.6, 0.07, 0, 18.6, DER_CZ - 4.0, matRustDark);
+      // 顶部天车台
+      box(4.6, 0.28, 4.6, 0, 50.35, DER_CZ, matSteelDark);
+      railing(-2.2, DER_CZ + 2.2, 2.2, DER_CZ + 2.2, 0.95, matYellow);
+      railing(2.2, DER_CZ + 2.2, 2.2, DER_CZ - 2.2, 0.95, matYellow);
+      railing(2.2, DER_CZ - 2.2, -2.2, DER_CZ - 2.2, 0.95, matYellow);
+      railing(-2.2, DER_CZ - 2.2, -2.2, DER_CZ + 2.2, 0.95, matYellow);
+      // 天车（crown block）
+      var cy = 52.0, cz = DER_CZ;
+      box(1.35, 1.15, 3.0, 0, cy, cz, matRed);
+      for (i = 0; i < 5; i++) cyl(0.62, 0.62, 0.2, 16, 0, cy - 0.1, cz - 1.2 + i * 0.6, matSteelDark, { z: 0, rz: Math.PI / 2, x: 0 });
+      strut(-0.9, 50.5, cz - 1.2, -0.9, cy + 0.5, cz - 1.2, 0.09, matSteelDark, null, 5);
+      strut(0.9, 50.5, cz - 1.2, 0.9, cy + 0.5, cz - 1.2, 0.09, matSteelDark, null, 5);
+      strut(-0.9, 50.5, cz + 1.2, -0.9, cy + 0.5, cz + 1.2, 0.09, matSteelDark, null, 5);
+      strut(0.9, 50.5, cz + 1.2, 0.9, cy + 0.5, cz + 1.2, 0.09, matSteelDark, null, 5);
+      // 避雷针 + 航空障碍灯 + 鞭状天线
+      strut(0, cy + 0.6, cz, 0, 56.2, cz, 0.035, matSteelDark, null, 5);
+      sphere(0.3, 1.5, 52.3, cz + 1.5, matBeaconRed, { ws: 10, hs: 8 });
+      var gb = ctx.addGlow(1.5, 52.3, cz + 1.5, 7.5, 0xff3a20, 0.85);
+      animGlow.push({ mat: matBeaconRed, base: 2.6, speed: 2.2, glow: gb });
+      strut(-1.6, 51.6, cz, -1.6, 55.2, cz, 0.028, matSteelDark, null, 4);
+      strut(1.0, 51.6, cz - 1.5, 1.0, 54.4, cz - 1.5, 0.028, matSteelDark, null, 4);
+      // 井架照明灯（二层台 / 中段 / 顶部）
+      var larr = [[-4.6, 29.4, DER_CZ + 3.5], [4.6, 29.4, DER_CZ + 3.5], [-2.8, 42.6, DER_CZ + 2.4], [2.8, 42.6, DER_CZ + 2.4], [0, 49.6, DER_CZ + 2.4]];
+      for (i = 0; i < larr.length; i++) {
+        box(0.55, 0.22, 0.26, larr[i][0], larr[i][1], larr[i][2], matSteelDark, { cast: false });
+        box(0.22, 0.16, 0.2, larr[i][0], larr[i][1] - 0.14, larr[i][2] + 0.05, matLampCool, { cast: false });
+        var g = ctx.addGlow(larr[i][0], larr[i][1] - 0.2, larr[i][2] + 0.3, 1.05, 0xdcecff, 0.34);
+      }
+    })();
+
+    // ---------- C. 钻井机械：游车 / 顶驱 / 钻杆立根 / 二层台 / 绞车 / 司钻房 ----------
+    (function () {
+      var cz = DER_CZ;
+      // 顶驱
+      var td = grp(0, 31.2, cz);
+      box(1.3, 2.4, 1.5, 0, 0, 0, matRed, { p: td });
+      cyl(0.36, 0.36, 1.4, 12, -0.78, 0.3, 0, matSteelDark, { p: td });
+      cyl(0.36, 0.36, 1.4, 12, 0.78, 0.3, 0, matSteelDark, { p: td });
+      box(1.5, 0.3, 1.7, 0, -1.25, 0, matSteel, { p: td });
+      box(0.4, 1.2, 0.4, 0, 1.75, 0, matYellow, { p: td });
+      // 游车
+      var tb = grp(0, 37.6, cz);
+      box(1.2, 1.7, 0.85, 0, 0, 0, matYellow, { p: tb });
+      cyl(0.45, 0.45, 0.95, 14, 0, 0, 0, matSteelDark, { p: tb, rz: Math.PI / 2 });
+      box(0.5, 0.9, 0.5, 0, -1.15, 0, matSteel, { p: tb });
+      // 大绳（天车 → 游车）
+      for (var i = 0; i < 6; i++) {
+        var ox = -0.42 + i * 0.17;
+        strut(ox, 51.4, cz - 0.7 + (i % 2) * 1.4, ox, 38.4, cz - 0.3 + (i % 2) * 0.6, 0.032, matBlack, null, 4);
+      }
+      // 钻杆（地表 → 顶驱）
+      strut(0, 8.1, cz, 0, 30.0, cz, 0.15, matSteel, null, 8);
+      cyl(0.22, 0.22, 0.5, 10, 0, 14.5, cz, matRust);
+      cyl(0.22, 0.22, 0.5, 10, 0, 24.5, cz, matRust);
+      // 转盘
+      cyl(1.3, 1.42, 0.32, 20, 0, 8.14, cz, matSteelDark);
+      cyl(0.72, 0.72, 0.36, 16, 0, 8.2, cz, matSteel);
+      box(0.5, 0.4, 0.5, 0, 8.3, cz, matRed);
+      // 立根（setback：靠后 3 排）
+      var sxArr = [-2.6, -1.95, -1.3, -0.65, 0, 0.65, 1.3, 1.95, 2.6];
+      var szArr = [-16.9, -16.1, -15.3];
+      for (var a = 0; a < sxArr.length; a++) for (var b = 0; b < szArr.length; b++) {
+        if ((a + b) % 2 === 1 && b !== 1) continue;
+        var px2 = sxArr[a], pz2 = szArr[b];
+        strut(px2, 8.3, pz2, px2, 27.3, pz2, 0.105, (a + b) % 3 === 0 ? matSteel : matRust, null, 6);
+        cyl(0.15, 0.15, 0.32, 8, px2, 26.9, pz2, matSteelDark, { cast: false });
+        cyl(0.15, 0.15, 0.32, 8, px2, 9.5, pz2, matSteelDark, { cast: false });
+      }
+      // 二层台（monkey board）
+      box(7.2, 0.14, 1.15, 0, 27.55, cz + 1.9, matSteelDark);
+      box(7.2, 0.07, 0.07, 0, 28.6, cz + 2.45, matYellow);
+      box(7.2, 0.07, 0.07, 0, 28.1, cz + 2.45, matYellow);
+      for (var f2 = -3.5; f2 <= 3.5; f2 += 1.17) box(0.06, 1.1, 0.06, f2, 28.1, cz + 2.45, matYellow);
+      strut(-3.5, 27.5, cz + 2.4, -3.5, 27.0, cz + 3.4, 0.07, matSteel, null, 5);
+      strut(3.5, 27.5, cz + 2.4, 3.5, 27.0, cz + 3.4, 0.07, matSteel, null, 5);
+      // 绞车（drawworks）
+      var dw = grp(-3.4, FLOOR_Y, -19.5);
+      box(3.9, 0.35, 2.4, 0, 0.17, 0, matSteelDark, { p: dw });
+      box(3.6, 2.1, 2.1, 0, 1.4, 0, matSteelDark, { p: dw });
+      cyl(0.72, 0.72, 2.3, 16, 0, 1.55, 0.95, matSteel, { p: dw, rz: Math.PI / 2 });
+      box(0.9, 1.3, 1.3, -1.2, 1.2, -1.25, matRed, { p: dw });
+      box(0.9, 1.3, 1.3, 1.2, 1.2, -1.25, matRed, { p: dw });
+      // 司钻房
+      var dc = grp(5.35, FLOOR_Y, -7.45);
+      box(3.4, 0.18, 2.9, 0, 0.09, 0, matSteelDark, { p: dc });
+      box(3.3, 2.5, 2.8, 0, 1.45, 0, matSteelWhite, { p: dc });
+      box(3.05, 1.2, 0.08, 0, 1.8, 1.43, matCabinGlass, { p: dc, cast: false });
+      box(0.07, 1.24, 0.1, -0.5, 1.8, 1.46, matSteelDark, { p: dc, cast: false }); box(0.07, 1.24, 0.1, 0.5, 1.8, 1.46, matSteelDark, { p: dc, cast: false });
+      box(0.08, 1.2, 2.3, 1.67, 1.8, 0, matCabinGlass, { p: dc, cast: false });
+      box(3.7, 0.16, 3.15, 0, 2.78, 0.05, matSteelDark, { p: dc });
+      box(2.6, 0.12, 0.12, 0, 1.12, 1.3, matLampCool, { p: dc, cast: false });
+      box(0.5, 0.5, 0.9, 1.0, 3.05, -0.4, matSteel, { p: dc });
+      ctx.addGlow(5.35, FLOOR_Y + 1.9, -5.6, 1.8, 0xbfe0ff, 0.3);
+      // 节流管汇（front-left）
+      var cm = grp(-4.6, FLOOR_Y, -7.0);
+      box(2.4, 0.28, 0.9, 0, 0.14, 0, matSteelDark, { p: cm });
+      for (var v = 0; v < 4; v++) {
+        cyl(0.09, 0.09, 1.05, 8, -0.9 + v * 0.6, 0.75, 0, matSteel, { p: cm });
+        cyl(0.2, 0.2, 0.07, 10, -0.9 + v * 0.6, 1.05, 0.22, matRed, { p: cm, rx: Math.PI / 2 });
+        cyl(0.2, 0.2, 0.07, 10, -0.9 + v * 0.6, 0.72, 0.22, matRed, { p: cm, rx: Math.PI / 2 });
+      }
+      strut(-1.2, 0.5, 0, 1.2, 0.5, 0, 0.07, matPipeYellow, cm, 6);
+      // 死绳固定器
+      box(1.1, 1.2, 0.8, 7.2, FLOOR_Y + 0.6, -19.6, matRed);
+    })();
+
+    // ---------- D. 火炬臂 + 火焰 ----------
+    (function () {
+      // 火炬臂支撑塔（A 形）
+      strut(10.2, 0.1, -24.4, 11.6, 12.6, -25.6, 0.22, matSteel, null, 6);
+      strut(13.2, 0.1, -24.4, 11.6, 12.6, -25.6, 0.22, matSteel, null, 6);
+      strut(10.6, 0.1, -26.8, 11.6, 12.6, -25.6, 0.2, matSteel, null, 6);
+      strut(10.2, 6.4, -24.4, 13.2, 6.4, -24.4, 0.12, matSteel, null, 5);
+      strut(10.6, 6.4, -26.8, 11.6, 6.4, -25.7, 0.12, matSteel, null, 5);
+      // 火炬臂三角桁架：P0 → P1
+      var p0 = V3(11.2, 11.4, -25.4), p1 = V3(46.0, 26.8, -43.0);
+      var u = p1.clone().sub(p0), L = u.length(); u.normalize();
+      var up = V3(0, 1, 0);
+      var v = new T.Vector3().crossVectors(up, u).normalize();
+      var w2 = new T.Vector3().crossVectors(u, v).normalize();
+      function tp(t, ang, rad) {
+        var c = p0.clone().addScaledVector(u, L * t);
+        return [c.x + (v.x * Math.cos(ang) + w2.x * Math.sin(ang)) * rad, c.y + (v.y * Math.cos(ang) + w2.y * Math.sin(ang)) * rad, c.z + (v.z * Math.cos(ang) + w2.z * Math.sin(ang)) * rad];
+      }
+      var N = 9, rr = 0.85, angs = [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6];
+      for (var k = 0; k <= N; k++) {
+        for (var a = 0; a < 3; a++) {
+          var q = tp(k / N, angs[a], rr); var q2 = tp(k / N, angs[(a + 1) % 3], rr);
+          strut(q[0], q[1], q[2], q2[0], q2[1], q2[2], 0.05, matSteel, null, 4);
+          if (k < N) {
+            var nq = tp((k + 1) / N, angs[a], rr);
+            strut(q[0], q[1], q[2], nq[0], nq[1], nq[2], 0.085, matSteelWhite, null, 5);
+            var nq2 = tp((k + 1) / N, angs[(a + 1) % 3], rr);
+            if (k % 2 === 0) strut(q[0], q[1], q[2], nq2[0], nq2[1], nq2[2], 0.042, matSteel, null, 4);
+            else strut(q2[0], q2[1], q2[2], nq[0], nq[1], nq[2], 0.042, matSteel, null, 4);
+          }
+        }
+      }
+      // 根部铰座
+      box(1.8, 1.1, 1.6, p0.x, p0.y - 0.5, p0.z, matSteelDark);
+      // 臂端火炬头
+      var tip = p1.clone().addScaledVector(u, 0.6);
+      var ft = grp(tip.x, tip.y, tip.z);
+      ft.quaternion.setFromUnitVectors(V3(0, 1, 0), u);
+      cyl(0.34, 0.46, 2.0, 12, 0, 0, 0, matSteelDark, { p: ft });
+      cyl(0.55, 0.42, 0.5, 12, 0, 0.9, 0, matRed, { p: ft });
+      // 火焰
+      var flameG = grp(tip.x + u.x * 1.4, tip.y + u.y * 1.4, tip.z + u.z * 1.4);
+      flameG.quaternion.setFromUnitVectors(V3(0, 1, 0), u);
+      var f1 = cone(0.85, 3.6, 8, 0, 1.5, 0, matFire, { p: flameG, cast: false });
+      var f2 = cone(0.45, 2.2, 8, 0, 1.0, 0, matFireCore, { p: flameG, cast: false });
+      var gl1 = ctx.addGlow(flameG.position.x, flameG.position.y + 1.2, flameG.position.z, 11, 0xff7a24, 0.8);
+      var gl2 = ctx.addGlow(flameG.position.x, flameG.position.y + 0.8, flameG.position.z, 5, 0xffd890, 0.75);
+      flares.push({ f1: f1, f2: f2, g1: gl1, g2: gl2, base: 1.0 });
+      // 火焰上方的热烟
+      for (var s = 0; s < 4; s++) {
+        var mat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0, depthWrite: false, color: C(0x2f2c2e) });
+        var sp = new T.Sprite(mat); ctx.scene.add(sp);
+        smokes.push({ sp: sp, ph: s / 4, x: tip.x + 1.5, y: tip.y + 2.4, z: tip.z, vx: 2.6, vy: 2.6, vz: -0.5, sz: 3.4, op: 0.34, grow: 3.4 });
+      }
+    })();
+
+    // ---------- E. 散料罐、泥浆罐、机舱与排气烟囱 ----------
+    (function () {
+      // 散料罐 ×3
+      var silos = [[10.4, -26.6], [14.4, -25.8], [18.4, -26.3]];
+      for (var i = 0; i < silos.length; i++) {
+        var x = silos[i][0], z = silos[i][1];
+        cyl(1.55, 1.55, 11.2, 18, x, 7.1, z, matSilo);
+        cone(1.55, 1.5, 18, x, 13.45, z, matSilo);
+        cone(1.55, 1.6, 18, x, 0.95, z, matMudTank, { rx: Math.PI });
+        cyl(1.58, 1.58, 0.8, 18, x, 12.0, z, matOrange);
+        for (var s = -1; s <= 1; s += 2) {
+          strut(x + s * 1.25, 0.05, z + 1.2, x + s * 1.25, 1.7, z + 1.2, 0.09, matSteelDark, null, 5);
+          strut(x + s * 1.25, 0.05, z - 1.2, x + s * 1.25, 1.7, z - 1.2, 0.09, matSteelDark, null, 5);
+        }
+        strut(x + 1.62, 1.0, z, x + 1.62, 13.0, z, 0.09, matSteelDark, null, 5);
+        strut(x - 1.62, 1.0, z + 0.3, x - 1.62, 13.0, z + 0.3, 0.06, matRust, null, 5);
+        cyl(0.32, 0.36, 0.9, 10, x, 14.4, z, matSteelDark);
+      }
+      // 输料管
+      strut(10.4, 14.3, -26.6, 6.2, 11.2, -19.0, 0.16, matSteelWhite, null, 6);
+      strut(14.4, 14.5, -25.8, 6.8, 11.6, -20.2, 0.16, matSteelWhite, null, 6);
+      strut(18.4, 14.3, -26.3, 13.0, 8.5, -23.2, 0.16, matSteelWhite, null, 6);
+      // 泥浆罐 / 振动筛房
+      box(9.6, 3.6, 4.6, 11.8, 1.8, -20.6, matMudTank);
+      box(9.8, 0.2, 4.8, 11.8, 3.7, -20.6, matSteelDark);
+      box(5.0, 1.8, 0.1, 11.2, 2.2, -18.22, matLouver, { cast: false });
+      box(1.1, 2.2, 0.1, 16.4, 1.25, -18.22, matOrange, { cast: false });
+      for (var v = 0; v < 3; v++) cyl(0.36, 0.36, 0.7, 10, 9.2 + v * 2.6, 4.1, -21.4, matSteelDark);
+      strut(7.0, 1.25, -18.05, 16.6, 1.25, -18.05, 0.16, matPipeYellow, null, 7);
+      strut(8.6, 1.25, -18.05, 8.6, 8.2, -14.6, 0.13, matRust, null, 6);
+      strut(15.2, 1.25, -18.0, 15.2, 8.2, -19.4, 0.11, matRust, null, 6);
+      // 机舱
+      box(6.8, 4.6, 5.2, 6.4, 2.3, -28.4, matMudTank);
+      box(5.6, 2.7, 0.1, 6.2, 2.5, -25.72, matLouver, { cast: false });
+      box(1.2, 2.4, 0.1, 9.1, 1.3, -25.72, matSteelDark, { cast: false });
+      box(7.0, 0.22, 5.4, 6.4, 4.7, -28.4, matSteelDark);
+      // 排气烟囱 ×2 + 细排气管
+      var stx = [[5.2, -28.2], [8.0, -29.0]];
+      for (var k = 0; k < 2; k++) {
+        var sx2 = stx[k][0], sz2 = stx[k][1];
+        cyl(0.78, 0.9, 24, 14, sx2, 12.0, sz2, matSteelDark);
+        cyl(0.84, 0.84, 2.0, 14, sx2, 21.3, sz2, matSteelWhite);
+        cyl(0.86, 0.86, 1.5, 14, sx2, 23.1, sz2, matRed);
+        cyl(0.92, 0.92, 0.35, 14, sx2, 24.1, sz2, matBlack);
+        strut(sx2, 6.0, sz2 + 0.9, sx2, 10.2, sz2 + 0.6, 0.1, matSteel, null, 5);
+        strut(sx2, 9.5, sz2 + 0.7, sx2, 20.0, sz2 + 0.45, 0.08, matSteelDark, null, 5);
+        for (var s2 = 0; s2 < 6; s2++) {
+          var mat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0, depthWrite: false, color: C(0x9aa0aa) });
+          var sp = new T.Sprite(mat); ctx.scene.add(sp);
+          smokes.push({ sp: sp, ph: s2 / 6, x: sx2, y: 24.6, z: sz2, vx: 2.4, vy: 3.4, vz: 0.5, sz: 2.2, op: 0.3, grow: 3.6 });
+        }
+      }
+      // 细排气管
+      cyl(0.3, 0.36, 15, 10, 10.2, 11.5, -28.6, matSteelDark);
+      cyl(0.34, 0.34, 1.2, 10, 10.2, 17.6, -28.6, matRed);
+      for (var s3 = 0; s3 < 4; s3++) {
+        var mat2 = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0, depthWrite: false, color: C(0xaab0ba) });
+        var sp2 = new T.Sprite(mat2); ctx.scene.add(sp2);
+        smokes.push({ sp: sp2, ph: s3 / 4, x: 10.2, y: 18.3, z: -28.6, vx: 1.8, vy: 2.2, vz: 0.4, sz: 1.3, op: 0.26, grow: 2.6 });
+      }
+    })();
+
+    // ---------- F. 桩腿吊机（右舷格构臂） ----------
+    (function () {
+      cyl(1.75, 2.05, 0.6, 18, 15.8, 0.3, -3.2, matSteelDark);
+      cyl(1.2, 1.5, 5.3, 18, 15.8, 3.2, -3.2, matSteelWhite);
+      cyl(1.42, 1.42, 0.5, 18, 15.8, 5.55, -3.2, matOrange);
+      cyl(1.62, 1.62, 0.36, 18, 15.8, 6.0, -3.2, matSteelDark);
+      var CR = grp(15.8, 6.2, -3.2); CR.rotation.y = 0.56;
+      // 机房 + 配重 + 司机室
+      box(3.0, 2.4, 3.2, -1.2, 1.25, 0, matSteelWhite, { p: CR });
+      box(1.3, 1.7, 2.8, -3.0, 1.2, 0, matSteelDark, { p: CR });
+      box(1.34, 0.5, 2.84, -3.0, 1.85, 0, matHazard, { p: CR });
+      box(1.7, 2.2, 2.1, 0.9, 1.75, -1.75, matSteelWhite, { p: CR });
+      box(1.5, 1.1, 0.08, 0.9, 2.05, -2.82, matCabinGlass, { p: CR, cast: false });
+      box(0.08, 1.1, 1.7, 1.77, 2.05, -1.75, matCabinGlass, { p: CR, cast: false });
+      // A 形架
+      strut(-0.7, 2.45, -1.1, 0.1, 7.6, 0, 0.11, matSteelWhite, CR, 6);
+      strut(-0.7, 2.45, 1.1, 0.1, 7.6, 0, 0.11, matSteelWhite, CR, 6);
+      strut(0.1, 7.6, 0, 0.1, 8.1, 0, 0.16, matSteelDark, CR, 6);
+      // 吊臂格构：局部 (0.4, 1.2, 0) → (20.4, 13.4, 0)
+      var bp0 = V3(0.4, 1.4, 0), bp1 = V3(20.4, 13.4, 0);
+      var bu = bp1.clone().sub(bp0), bl = bu.length(); bu.normalize();
+      var bv = new T.Vector3().crossVectors(V3(0, 1, 0), bu).normalize();
+      var bw = new T.Vector3().crossVectors(bu, bv).normalize();
+      var hw = 0.55, NB = 7;
+      function bc(k, ci) {
+        var t = k / NB, c = bp0.clone().addScaledVector(bu, bl * t);
+        var ox = (ci === 0 || ci === 3) ? -hw : hw, oz = (ci < 2) ? -hw : hw;
+        return V3(c.x + bv.x * ox + bw.x * oz, c.y + bv.y * ox + bw.y * oz, c.z + bv.z * ox + bw.z * oz);
+      }
+      for (var c = 0; c < 4; c++) {
+        var a0 = bc(0, c), a1 = bc(NB, c);
+        strut(a0.x, a0.y, a0.z, a1.x, a1.y, a1.z, 0.085, matSteelWhite, CR, 5);
+        // 臂尖警示涂装
+        var t8 = bc(NB, c), t7 = bc(NB - 1, c);
+        var m0 = t7.clone().lerp(t8, 0.55);
+        strut(m0.x, m0.y, m0.z, t8.x, t8.y, t8.z, 0.1, matOrange, CR, 5);
+      }
+      for (var k = 0; k <= NB; k++) {
+        for (var f = 0; f < 4; f++) {
+          var q1 = bc(k, f), q2 = bc(k, (f + 1) % 4);
+          strut(q1.x, q1.y, q1.z, q2.x, q2.y, q2.z, 0.045, matSteel, CR, 4);
+          if (k < NB) {
+            var n1 = bc(k, f), n2 = bc(k + 1, (f + 1) % 4);
+            if (k % 2 === 0) strut(n1.x, n1.y, n1.z, n2.x, n2.y, n2.z, 0.04, matSteel, CR, 4);
+            else { var m1 = bc(k, (f + 1) % 4), m2 = bc(k + 1, f); strut(m1.x, m1.y, m1.z, m2.x, m2.y, m2.z, 0.04, matSteel, CR, 4); }
+          }
+        }
+      }
+      // 臂头 + 滑轮 + 吊索 + 吊钩
+      box(1.2, 0.9, 1.2, bp1.x, bp1.y, 0, matOrange, { p: CR });
+      cyl(0.5, 0.5, 0.5, 14, bp1.x + 0.3, bp1.y - 0.35, 0, matSteelDark, { p: CR, rx: Math.PI / 2 });
+      // 拉索（A 架顶 → 臂中 / 臂头）
+      var am = V3(0.1, 8.0, 0);
+      var bmid = bp0.clone().addScaledVector(bu, bl * 0.62); bmid.y += hw;
+      var btip = bp1.clone(); btip.y += hw;
+      strut(am.x, am.y, 0, bmid.x, bmid.y, 0, 0.035, matBlack, CR, 4);
+      strut(am.x, am.y, 0, btip.x, btip.y, 0, 0.035, matBlack, CR, 4);
+      strut(am.x, am.y, 0, btip.x, btip.y, 0.3, 0.035, matBlack, CR, 4);
+      strut(am.x, am.y, 0, btip.x, btip.y, -0.3, 0.035, matBlack, CR, 4);
+      // 起升绳与吊钩
+      var hx = bp1.x + 0.3, hy = 13.0, hz = 0;
+      strut(hx, bp1.y - 0.5, 0.16, hx, 4.4, 0.16, 0.032, matBlack, CR, 4);
+      strut(hx, bp1.y - 0.5, -0.16, hx, 4.4, -0.16, 0.032, matBlack, CR, 4);
+      box(0.72, 1.0, 0.42, hx, 4.0, 0, matYellow, { p: CR });
+      box(0.24, 0.9, 0.24, hx, 3.2, 0, matSteelDark, { p: CR });
+      var hk = new T.Mesh(new T.TorusGeometry(0.3, 0.085, 8, 14, Math.PI * 1.45), matSteelDark);
+      hk.position.set(hx, 2.65, 0); hk.rotation.y = Math.PI / 2; hk.rotation.z = 0.6; CR.add(hk);
+      // 航空灯
+      sphere(0.16, 0.1, 8.3, 0, matBeaconRed, { p: CR, ws: 8, hs: 6 });
+      var cg = new T.Sprite(new T.SpriteMaterial({ map: ctx.glowTex, color: 0xff3a20, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending }));
+      cg.position.set(0.1, 8.3, 0); cg.scale.set(1.35, 1.35, 1); CR.add(cg);
+      // 吊机工作灯
+      box(0.5, 0.2, 0.2, 1.7, 2.6, -2.2, matSteelDark, { p: CR, cast: false });
+      box(0.2, 0.1, 0.16, 1.7, 2.48, -2.3, matLampWarm, { p: CR, cast: false });
+      var lg2 = new T.Sprite(new T.SpriteMaterial({ map: ctx.glowTex, color: 0xffd090, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending }));
+      lg2.position.set(1.7, 2.5, -2.5); lg2.scale.set(1.5, 1.5, 1); CR.add(lg2);
+    })();
+
+    // ---------- G. 管排、集装箱、甲板杂项 ----------
+    (function () {
+      // 管排架
+      var beamY = [0.36, 0.92, 1.48];
+      var rackZ = [0.0, 3.4, 6.8];
+      for (var rz = 0; rz < rackZ.length; rz++) {
+        for (var b = 0; b < 3; b++) box(8.4, 0.14, 0.16, 13.7, beamY[b], rackZ[rz], matSteelDark);
+        box(0.16, 1.75, 0.16, 9.6, 0.875, rackZ[rz], matSteelDark);
+        box(0.16, 1.75, 0.16, 17.8, 0.875, rackZ[rz], matSteelDark);
+        strut(9.6, 0.15, rackZ[rz], 11.4, 1.62, rackZ[rz], 0.05, matSteel, null, 5);
+        strut(17.8, 0.15, rackZ[rz], 16.0, 1.62, rackZ[rz], 0.05, matSteel, null, 5);
+      }
+      // 管排（沿 Z 向铺设，三层）
+      var tiers = [0.66, 1.22, 1.78];
+      for (var t = 0; t < 3; t++) {
+        var y = tiers[t], x = 9.95;
+        var idx = 0;
+        while (x < 17.45) {
+          var mat = (idx % 7 === 3) ? matSteel : ((idx % 5 === 1) ? matPipeYellow : matRust);
+          strut(x, y, -2.2, x, y, 6.9, 0.155, mat, null, 8);
+          if (t === 0 && idx % 2 === 0) cyl(0.2, 0.2, 0.32, 8, x, y, 6.75, matSteelDark, { rx: Math.PI / 2, cast: false });
+          x += 0.41; idx++;
+        }
+      }
+      // 集装箱（靠右后栏杆）
+      function container(x, y, z, ry, mat) {
+        var G = grp(x, y, z); G.rotation.y = ry;
+        box(6.06, 2.59, 2.44, 0, 0, 0, mat, { p: G });
+        var cs = [[-2.97, -1.16], [-2.97, 1.16], [2.97, -1.16], [2.97, 1.16]];
+        for (var c = 0; c < 4; c++) box(0.14, 2.66, 0.14, cs[c][0], 0, cs[c][1], matSteelDark, { p: G });
+        box(6.1, 0.14, 2.5, 0, 1.3, 0, matSteelDark, { p: G, cast: false });
+        box(6.1, 0.14, 2.5, 0, -1.3, 0, matSteelDark, { p: G, cast: false });
+        for (var r = -1; r <= 1; r++) cyl(0.035, 0.035, 2.5, 5, 3.08, 0, r * 0.55, matSteel, { p: G, cast: false });
+      }
+      container(-16.9, 1.33, 12.55, 0.03, matContTeal);
+      container(-16.55, 3.98, 12.6, 0.1, matContOrange);
+      container(-19.9, 1.33, 7.6, 0.05, matContRed);
+      container(11.4, 1.33, -8.5, 0.12, matContBlue);
+      // 工具箱 / 焊机（楼梯旁）
+      box(1.6, 1.15, 0.9, -11.2, 0.58, -1.0, matOrange);
+      box(1.66, 0.1, 0.96, -11.2, 1.2, -1.0, matSteelWhite);
+      box(1.0, 0.85, 0.7, -12.9, 0.43, -0.7, matRed);
+      // 甲板气瓶架
+      (function () {
+        var G = grp(-13.8, 0, 3.2);
+        box(1.1, 0.08, 0.5, 0, 0.06, 0, matSteelDark, { p: G });
+        box(1.1, 1.3, 0.06, 0, 0.65, -0.24, matSteelDark, { p: G });
+        for (var i = 0; i < 3; i++) cyl(0.15, 0.15, 1.35, 10, -0.34 + i * 0.34, 0.72, 0, i === 1 ? matYellow : matOrange, { p: G });
+        box(1.0, 0.05, 0.05, 0, 1.0, 0.1, matSteel, { p: G });
+      })();
+    })();
+// ============================================================
+    //  e-quarters — 生活居所、直升机甲板与直升机、救生艇、屋顶设备
+    // ============================================================
+    var spinners = [];
+    (function () {
+      // ---------- 生活居所主楼 ----------
+      // x -22..-9.0, z -22.5..-7.2, y 0..13.2
+      box(13.2, 0.5, 15.5, -15.5, 0.25, -14.85, matSteelDark);
+      box(13, 13.2, 15.3, -15.5, 6.6, -14.85, matQuarter);
+      // 层间色带与檐口
+      box(13.14, 0.42, 15.44, -15.5, 3.45, -14.85, matOrange);
+      box(13.14, 0.3, 15.44, -15.5, 6.75, -14.85, matSteelDark);
+      box(13.14, 0.42, 15.44, -15.5, 10.0, -14.85, matOrange);
+      box(13.5, 0.4, 15.8, -15.5, 13.38, -14.85, matSteelDark);
+      // 竖向落水管
+      strut(-9.1, 0.3, -21.8, -9.1, 13.2, -21.8, 0.09, matRust, null, 6);
+      strut(-21.9, 0.3, -7.3, -21.9, 13.2, -7.3, 0.09, matRust, null, 6);
+      strut(-9.1, 0.3, -7.35, -9.1, 13.2, -7.35, 0.09, matRust, null, 6);
+
+      // 窗户
+      var floorsY = [1.85, 5.1, 8.35, 11.35];
+      var f, c;
+      function pickWin(k) {
+        var m = (k * 7 + 3) % 10;
+        if (m === 0 || m === 4) return matGlass;
+        if (m === 1 || m === 6) return matWinBlue;
+        return matWinWarm;
+      }
+      // 正面（z=-7.2）
+      for (f = 0; f < 4; f++) {
+        var y = floorsY[f];
+        for (c = 0; c < 7; c++) {
+          var x = -21.1 + c * 1.73;
+          if (f === 0 && c === 3) continue; // 门
+          box(1.36, 1.14, 0.06, x, y, -7.18, matSteelDark, { cast: false });
+          box(1.2, 0.98, 0.1, x, y, -7.15, pickWin(f * 7 + c), { cast: false });
+        }
+      }
+      // 右面（x=-9.0）
+      for (f = 0; f < 4; f++) {
+        var y2 = floorsY[f];
+        for (c = 0; c < 7; c++) {
+          var z = -21.2 + c * 2.0;
+          box(0.06, 1.14, 1.36, -8.98, y2, z, matSteelDark, { cast: false });
+          box(0.1, 0.98, 1.2, -8.95, y2, z, pickWin(f * 5 + c + 2), { cast: false });
+        }
+      }
+      // 左面（x=-22.0）
+      for (f = 0; f < 4; f++) {
+        var y3 = floorsY[f];
+        for (c = 0; c < 7; c++) {
+          var z2 = -21.2 + c * 2.0;
+          box(0.06, 1.14, 1.36, -22.02, y3, z2, matSteelDark, { cast: false });
+          box(0.1, 0.98, 1.2, -22.05, y3, z2, pickWin(f * 3 + c + 4), { cast: false });
+        }
+      }
+      // 背面（z=-22.5）
+      for (f = 0; f < 4; f++) {
+        var y4 = floorsY[f];
+        for (c = 0; c < 5; c++) {
+          var x2 = -20.5 + c * 2.4;
+          box(0.06, 1.14, 1.36, x2, y4, -22.52, matSteelDark, { cast: false, ry: Math.PI / 2 });
+          box(0.1, 0.98, 1.2, x2, y4, -22.55, pickWin(f * 4 + c + 1), { cast: false, ry: Math.PI / 2 });
+        }
+      }
+      // 侧门 + 门灯
+      box(1.3, 2.2, 0.12, -15.9, 1.15, -7.16, matSteelDark);
+      box(0.34, 0.14, 0.16, -15.9, 2.62, -7.1, matLampWarm, { cast: false });
+      ctx.addGlow(-15.9, 2.6, -6.8, 1.4, 0xffcf8a, 0.4);
+
+      // ---------- 直升机甲板 ----------
+      var HX = -15.5, HY = 17.75, HZ = -15.0, HR = 10.8;
+      (function () {
+        // 支撑：中心毂 + 8 根径向梁 + 斜撑
+        var hubY = 17.4;
+        for (var k = 0; k < 8; k++) {
+          var a = k * Math.PI / 4 + 0.2;
+          var rx = HX + Math.cos(a) * (HR - 0.4), rz = HZ + Math.sin(a) * (HR - 0.4);
+          strut(HX, hubY, HZ, rx, hubY, rz, 0.16, matSteelWhite, null, 6);
+          var mx = HX + Math.cos(a) * 6.2, mz = HZ + Math.sin(a) * 6.2;
+          strut(HX + Math.cos(a) * 4.6, 13.3, HZ + Math.sin(a) * 4.6, rx, hubY - 0.05, rz, 0.13, matSteel, null, 6);
+          // 环形边梁
+          var a2 = (k + 1) * Math.PI / 4 + 0.2;
+          strut(rx, hubY, rz, HX + Math.cos(a2) * (HR - 0.4), hubY, HZ + Math.sin(a2) * (HR - 0.4), 0.15, matSteelWhite, null, 6);
+          // 二道环
+          var r2x = HX + Math.cos(a) * 5.6, r2z = HZ + Math.sin(a) * 5.6;
+          strut(r2x, hubY, r2z, HX + Math.cos(a2) * 5.6, hubY, HZ + Math.sin(a2) * 5.6, 0.1, matSteel, null, 5);
+        }
+        cyl(1.2, 1.4, 1.2, 12, HX, 16.9, HZ, matSteelDark);
+        // 甲板面（多材质圆柱）
+        var deckG = new T.CylinderGeometry(HR, HR, 0.42, 52);
+        var deckM = new T.Mesh(deckG, [matHeliSide, matHeliTop, matHeliSide]);
+        deckM.position.set(HX, HY, HZ); deckM.castShadow = true; deckM.receiveShadow = true;
+        ctx.scene.add(deckM);
+        // 底部加强环
+        cyl(HR - 0.1, HR - 0.25, 0.3, 52, HX, HY - 0.3, HZ, matSteelDark, { cast: false });
+        // 周边安全网圈
+        var net = new T.Mesh(new T.TorusGeometry(HR + 0.85, 0.32, 6, 40), cmat(0x4a545c, 0.85, 0.1, 0.3));
+        net.rotation.x = Math.PI / 2; net.position.set(HX, HY - 0.18, HZ); net.castShadow = false; ctx.scene.add(net);
+        var net2 = new T.Mesh(new T.TorusGeometry(HR + 0.9, 0.06, 5, 40), matYellow);
+        net2.rotation.x = Math.PI / 2; net2.position.set(HX, HY + 0.06, HZ); net2.castShadow = false; ctx.scene.add(net2);
+        // 甲板边灯（绿 / 琥珀）
+        for (var li = 0; li < 16; li++) {
+          var la = li * Math.PI / 8 + 0.1;
+          var lx = HX + Math.cos(la) * (HR - 0.35), lz = HZ + Math.sin(la) * (HR - 0.35);
+          var isAmb = li % 4 === 0;
+          sphere(0.13, lx, HY + 0.32, lz, isAmb ? matLampWarm : matLampGreen, { ws: 8, hs: 6, cast: false });
+          ctx.addGlow(lx, HY + 0.34, lz, isAmb ? 0.9 : 0.78, isAmb ? 0xffc040 : 0x40ff90, 0.5);
+        }
+        // 风向袋（右前缘）
+        var wsx = HX + 8.4, wsz = HZ + 6.4, wsy = HY + 0.2;
+        cyl(0.045, 0.055, 2.9, 6, wsx, wsy + 1.45, wsz, matSteel);
+        var sg = grp(wsx, wsy + 2.75, wsz);
+        cone(0.2, 0.7, 9, 0.42, 0, 0, matOrange, { p: sg, rz: -Math.PI / 2, cast: false });
+        cone(0.14, 0.6, 9, 1.05, 0, 0, matSteelWhite, { p: sg, rz: -Math.PI / 2, cast: false });
+        cone(0.1, 0.5, 9, 1.6, 0, 0, matOrange, { p: sg, rz: -Math.PI / 2, cast: false });
+        animFlag.push({ obj: sg, mode: 'sock', ph: 0.6 });
+      })();
+
+      // ---------- 直升机（停在甲板中央，旋翼怠速旋转） ----------
+      (function () {
+        var HG = grp(HX - 0.2, HY + 0.23, HZ + 0.4); HG.rotation.y = 0.42;
+        // 机身
+        sphere(1.55, 0, 1.55, 0.2, matHeliBody, { p: HG, s: [0.95, 0.82, 1.55], ws: 20, hs: 14 });
+        sphere(1.22, 0, 1.5, 1.35, matGlass, { p: HG, s: [0.86, 0.74, 0.78], ws: 16, hs: 12 });
+        // 红色腰线
+        box(0.05, 0.26, 2.9, -1.44, 1.5, 0.15, matRed, { p: HG });
+        box(0.05, 0.26, 2.9, 1.44, 1.5, 0.15, matRed, { p: HG });
+        // 尾梁
+        bone(0, 1.82, -1.5, 0, 2.35, -6.6, 0.44, 0.13, matHeliBody, HG, 10);
+        // 垂尾 + 平尾
+        box(0.09, 1.5, 0.95, 0, 2.95, -6.25, matHeliBody, { p: HG, rz: 0.12 });
+        box(0.08, 0.55, 0.7, 0, 3.62, -6.42, matRed, { p: HG, rz: 0.12 });
+        box(2.1, 0.07, 0.55, 0, 2.15, -5.6, matHeliBody, { p: HG });
+        // 尾桨
+        var tr = grp(0, 2.95, -6.62, HG);
+        box(0.06, 1.7, 0.2, 0, 0, 0, matSteelDark, { p: tr });
+        box(0.06, 0.2, 1.7, 0, 0, 0, matSteelDark, { p: tr });
+        sphere(0.16, 0, 0, 0, matRed, { p: tr, ws: 8, hs: 6 });
+        spinners.push({ obj: tr, axis: 'x', speed: 21, phase: 0 });
+        // 发动机罩 + 排气管
+        box(1.45, 0.56, 1.9, 0, 2.42, -0.35, matHeliBody, { p: HG });
+        box(1.5, 0.14, 0.5, 0, 2.62, -1.2, matRed, { p: HG });
+        cyl(0.17, 0.2, 0.55, 8, -0.5, 2.42, -1.42, matSteelDark, { p: HG, rx: 1.2, ry: 0.3 });
+        cyl(0.17, 0.2, 0.55, 8, 0.5, 2.42, -1.42, matSteelDark, { p: HG, rx: 1.2, ry: -0.3 });
+        // 起落滑橇
+        for (var s = -1; s <= 1; s += 2) {
+          bone(s * 1.15, 0.28, -2.3, s * 1.15, 0.28, 2.2, 0.075, 0.075, matSteelDark, HG, 6);
+          strut(s * 1.15, 0.28, 0.9, s * 0.75, 0.75, 0.9, 0.06, matSteelDark, HG, 5);
+          strut(s * 1.15, 0.28, -0.9, s * 0.75, 0.75, -0.9, 0.06, matSteelDark, HG, 5);
+          strut(s * 1.15, 0.28, 2.1, s * 1.15, 0.55, 2.15, 0.06, matSteelDark, HG, 5);
+        }
+        // 旋翼桅 + 桨毂（怠速旋转）
+        cyl(0.17, 0.2, 0.75, 10, 0, 3.0, 0, matSteelDark, { p: HG });
+        var rot = grp(0, 3.42, 0, HG);
+        for (var b = 0; b < 4; b++) {
+          var bl = grp(0, 0, 0, rot); bl.rotation.y = b * Math.PI / 2;
+          box(0.3, 0.055, 6.8, 0, 0, 3.6, matSteelDark, { p: bl });
+          box(0.31, 0.06, 0.5, 0, 0, 7.05, matYellow, { p: bl });
+        }
+        sphere(0.28, 0, 0.05, 0, matRed, { p: rot, ws: 10, hs: 8 });
+        spinners.push({ obj: rot, axis: 'y', speed: 6.4, phase: 0 });
+        // 航行灯
+        sphere(0.1, -1.45, 1.7, 1.2, matBeaconRed, { p: HG, ws: 8, hs: 6 });
+        sphere(0.1, 1.45, 1.7, 1.2, matLampGreen, { p: HG, ws: 8, hs: 6 });
+        sphere(0.09, 0, 2.95, -6.7, matSteelWhite, { p: HG, ws: 8, hs: 6 });
+      })();
+
+      // ---------- 全封闭救生艇 ×2（正面悬挑） ----------
+      function lifeboat(cx, cy, cz) {
+        var G = grp(cx, cy, cz);
+        cyl(1.02, 1.02, 3.3, 16, 0, 0, 0, matOrange, { p: G, rz: Math.PI / 2 });
+        sphere(1.02, -1.65, 0, 0, matOrange, { p: G, s: [1, 1, 1], ws: 14, hs: 10 });
+        sphere(1.02, 1.65, 0, 0, matOrange, { p: G, s: [1, 1, 1], ws: 14, hs: 10 });
+        cyl(1.06, 1.06, 0.5, 16, 0.25, 0, 0, matSteelWhite, { p: G, rz: Math.PI / 2 });
+        // 舷窗
+        for (var i = -2; i <= 2; i++) box(0.44, 0.26, 0.08, i * 0.62, 0.42, 0.92, matGlass, { p: G, cast: false });
+        // 顶部舱盖
+        box(1.0, 0.2, 0.9, -0.2, 1.02, 0, matSteelWhite, { p: G });
+        box(0.9, 0.16, 0.8, 1.15, 0.96, 0, matSteelWhite, { p: G });
+        // 首尾系缆桩
+        box(0.16, 0.5, 0.3, -2.6, 0.35, 0, matSteelDark, { p: G });
+        box(0.16, 0.5, 0.3, 2.6, 0.35, 0, matSteelDark, { p: G });
+        // 吊艇架（前后各一）
+        for (var s = -1; s <= 1; s += 2) {
+          var dx = s * 1.45;
+          box(0.22, 5.7, 0.22, cx + dx, 2.85, -6.65, matSteelWhite);
+          strut(cx + dx, 5.6, -6.65, cx + dx, 6.4, -5.3, 0.1, matSteelWhite, null, 6);
+          strut(cx + dx, 6.36, -5.35, cx + dx, cy + 1.0, cz, 0.035, matBlack, null, 4);
+          strut(cx + dx, 5.2, -6.65, cx + dx, 6.0, -5.6, 0.07, matSteel, null, 5);
+          strut(cx + dx, 2.2, -6.65, cx + dx, 2.2, -7.15, 0.07, matSteel, null, 5);
+        }
+        // 艇底托架横梁
+        box(4.2, 0.14, 0.22, cx, cy - 1.08, cz, matSteelDark);
+      }
+      lifeboat(-19.4, 4.5, -5.1);
+      lifeboat(-11.7, 4.5, -5.1);
+
+      // ---------- 屋顶设备 ----------
+      // 空调机组
+      function hvac(x, z, ry) {
+        var G = grp(x, 13.55, z); G.rotation.y = ry || 0;
+        box(2.6, 1.3, 1.9, 0, 0.65, 0, matSteelWhite, { p: G });
+        box(2.2, 0.8, 0.08, 0, 0.72, 0.98, matLouver, { p: G, cast: false });
+        box(2.7, 0.1, 2.0, 0, 1.32, 0, matSteelDark, { p: G });
+      }
+      hvac(-19.6, -19.2, 0); hvac(-12.2, -20.0, 0); hvac(-19.0, -9.6, 0);
+      // 卫星天线罩
+      cyl(0.9, 1.0, 0.9, 10, -11.0, 13.85, -10.5, matSteelDark);
+      sphere(1.05, -11.0, 14.8, -10.5, matRadome, { ws: 16, hs: 12 });
+      cyl(0.7, 0.8, 0.7, 10, -20.8, 13.75, -13.0, matSteelDark);
+      sphere(0.8, -20.8, 14.45, -13.0, matRadome, { ws: 14, hs: 10 });
+      // 雷达桅（旋转天线）
+      (function () {
+        var mx = -13.5, mz = -16.2;
+        cyl(0.14, 0.2, 4.6, 8, mx, 15.7, mz, matSteelWhite);
+        box(1.2, 0.14, 1.2, mx, 17.9, mz, matSteelDark);
+        var bar = grp(mx, 18.32, mz);
+        box(3.2, 0.22, 0.26, 0, 0, 0, matSteelWhite, { p: bar });
+        cyl(0.16, 0.16, 0.36, 8, 0, -0.05, 0, matSteelDark, { p: bar });
+        animRot.push({ obj: bar, axis: 'y', phase: 0.4, speed: 2.2 });
+        strut(mx - 0.8, 18.5, mz - 0.4, mx + 0.8, 18.5, mz + 0.4, 0.035, matSteelDark, null, 4);
+        strut(mx - 0.8, 18.5, mz + 0.4, mx + 0.8, 18.5, mz - 0.4, 0.035, matSteelDark, null, 4);
+        strut(mx, 18.1, mz, mx, 21.4, mz, 0.035, matSteelDark, null, 4);
+        sphere(0.16, mx, 21.5, mz, matBeaconRed, { ws: 8, hs: 6 });
+        var g = ctx.addGlow(mx, 21.5, mz, 2.3, 0xff3a20, 0.7);
+        animGlow.push({ mat: matBeaconRed, base: 2.2, speed: 2.6, glow: g });
+        strut(mx + 0.4, 17.9, mz, mx + 0.4, 20.6, mz, 0.025, matSteelDark, null, 4);
+      })();
+    })();
+// ============================================================
+    //  f-ship — 平台补给船（PSV）、浪花尾迹、海鸥
+    // ============================================================
+    (function () {
+      var VSL = grp(4, WATER_Y, 54);
+      bobbers.push({ grp: VSL, baseY: WATER_Y, ph: 0.4, amp: 0.2, rollAmp: 0.016, pitchAmp: 0.011 });
+      var matBow = matHullWhite.clone(); matBow.side = T.DoubleSide;
+      var matBowR = matHullRed.clone(); matBowR.side = T.DoubleSide;
+      var matBowD = matHullDark.clone(); matBowD.side = T.DoubleSide;
+      // 船体（白上 / 红下）
+      box(44, 3.0, 11.6, 0.5, 1.7, 0, matHullWhite, { p: VSL });
+      box(44, 1.6, 11.4, 0.5, -0.6, 0, matHullRed, { p: VSL });
+      // 船艏楔形（-X 方向）
+      var bx0 = -21.5, bl = 9.0;
+      quadMesh([[bx0, 0.2, -5.8], [bx0 - bl, 0.9, 0], [bx0 - bl, 2.6, 0], [bx0, 3.2, -5.8]], matBow, 1, 1, VSL, true);
+      quadMesh([[bx0, 3.2, 5.8], [bx0 - bl, 2.6, 0], [bx0 - bl, 0.9, 0], [bx0, 0.2, 5.8]], matBow, 1, 1, VSL, true);
+      quadMesh([[bx0, -1.4, -5.7], [bx0 - bl, -0.3, 0], [bx0 - bl, 0.9, 0], [bx0, 0.2, -5.8]], matBowR, 1, 1, VSL, true);
+      quadMesh([[bx0, 0.2, 5.8], [bx0 - bl, 0.9, 0], [bx0 - bl, -0.3, 0], [bx0, -1.4, 5.7]], matBowR, 1, 1, VSL, true);
+      quadMesh([[bx0, 3.2, -5.8], [bx0 - bl, 2.6, 0], [bx0 - bl, 2.6, 0.01], [bx0, 3.2, 5.8]], matBowD, 1, 1, VSL, false);
+      // 舷墙
+      box(43.5, 0.85, 0.14, 0.5, 3.6, 5.72, matHullWhite, { p: VSL });
+      box(43.5, 0.85, 0.14, 0.5, 3.6, -5.72, matHullWhite, { p: VSL });
+      box(0.14, 0.85, 11.4, 22.3, 3.6, 0, matHullDark, { p: VSL });
+      // 货舱甲板
+      box(26, 0.12, 10.6, 9.0, 3.26, 0, matDeck, { p: VSL, cast: false });
+      // 甲板货物：集装箱 ×4 + 管束
+      function vCont(x, z, mat, ry) {
+        box(5.6, 2.5, 2.3, x, 4.6, z, mat, { p: VSL, ry: ry || 0 });
+        box(5.66, 0.1, 2.36, x, 5.86, z, matSteelDark, { p: VSL, ry: ry || 0, cast: false });
+      }
+      vCont(-4.2, -2.7, matContTeal, 0.03);
+      vCont(1.8, -2.6, matContRed, -0.02);
+      vCont(7.8, -2.7, matContBlue, 0.04);
+      vCont(4.4, 1.9, matContOrange, -0.03);
+      for (var i = 0; i < 4; i++) strut(11.5, 3.55 + (i % 2) * 0.34, 1.4 + (i > 1 ? 0.4 : 0), 18.2, 3.55 + (i % 2) * 0.34, 1.4 + (i > 1 ? 0.4 : 0), 0.17, i % 2 ? matRust : matSteel, VSL, 7);
+      // 甲板吊机
+      cyl(0.85, 1.05, 0.5, 12, 13.5, 3.55, -3.6, matSteelDark, { p: VSL });
+      cyl(0.55, 0.7, 3.0, 12, 13.5, 5.3, -3.6, matOrange, { p: VSL });
+      strut(13.5, 6.8, -3.6, 17.8, 10.6, -1.0, 0.34, matSteelWhite, VSL, 7);
+      strut(13.5, 6.8, -3.6, 15.8, 9.0, -2.4, 0.06, matBlack, VSL, 4);
+      box(1.1, 0.9, 1.1, 13.5, 6.9, -3.6, matSteelWhite, { p: VSL });
+      // 船艉 A 形门架
+      strut(20.4, 3.5, -4.6, 18.8, 11.2, -3.4, 0.2, matOrange, VSL, 6);
+      strut(20.4, 3.5, 4.6, 18.8, 11.2, 3.4, 0.2, matOrange, VSL, 6);
+      strut(18.8, 11.2, -3.4, 18.8, 11.2, 3.4, 0.18, matOrange, VSL, 6);
+      strut(18.8, 10.2, -3.0, 18.8, 10.2, 3.0, 0.13, matSteelWhite, VSL, 6);
+      cyl(0.32, 0.32, 1.2, 10, 18.8, 10.7, 0, matSteelDark, { p: VSL, rx: Math.PI / 2 });
+      // 上层建筑（艏部三层）
+      box(8.8, 2.9, 9.6, -9.6, 4.65, 0, matHullWhite, { p: VSL });
+      box(8.4, 2.7, 9.2, -9.9, 7.45, 0, matHullWhite, { p: VSL });
+      box(7.4, 2.5, 10.6, -10.6, 10.05, 0, matHullWhite, { p: VSL });
+      box(7.8, 0.18, 11.0, -10.6, 11.38, 0, matHullDark, { p: VSL });
+      // 驾驶室玻璃（前 + 两侧）
+      box(0.12, 1.1, 9.4, -14.32, 10.3, 0, matWinBlue, { p: VSL, cast: false });
+      box(6.0, 0.9, 0.12, -10.4, 10.3, -5.32, matWinBlue, { p: VSL, cast: false });
+      box(6.0, 0.9, 0.12, -10.4, 10.3, 5.32, matWinBlue, { p: VSL, cast: false });
+      // 侧面舷窗（2 层）
+      for (var s = -1; s <= 1; s += 2) {
+        for (var w = 0; w < 4; w++) {
+          box(1.0, 0.72, 0.08, -12.6 + w * 1.7, 7.6, s * 4.64, (w + (s > 0 ? 1 : 0)) % 2 ? matWinWarm : matWinBlue, { p: VSL, cast: false });
+          box(1.0, 0.72, 0.08, -12.6 + w * 1.7, 4.9, s * 4.84, (w + (s > 0 ? 0 : 1)) % 2 ? matWinWarm : matWinBlue, { p: VSL, cast: false });
+        }
+        // 驾驶室翼桥
+        box(1.6, 0.12, 1.1, -13.6, 9.1, s * 5.4, matHullDark, { p: VSL });
+      }
+      // 烟囱 + 桅杆 + 雷达 + 卫星罩
+      box(1.7, 2.7, 1.9, -7.1, 12.75, 0, matHullDark, { p: VSL });
+      box(1.74, 0.6, 1.94, -7.1, 13.5, 0, matRed, { p: VSL });
+      cyl(0.14, 0.2, 5.6, 8, -11.4, 14.2, 0, matSteelWhite, { p: VSL });
+      box(1.6, 0.12, 1.6, -11.4, 16.8, 0, matSteelDark, { p: VSL });
+      var srad = grp(-11.4, 17.2, 0, VSL);
+      box(2.8, 0.22, 0.26, 0, 0, 0, matSteelWhite, { p: srad });
+      spinners.push({ obj: srad, axis: 'y', speed: 1.9, phase: 1.2 });
+      sphere(0.72, -9.2, 12.0, 1.9, matRadome, { p: VSL, ws: 14, hs: 10 });
+      cyl(0.5, 0.6, 0.3, 8, -9.2, 11.55, 1.9, matSteelDark, { p: VSL });
+      sphere(0.15, -11.4, 17.9, 0, matBeaconRed, { p: VSL, ws: 8, hs: 6 });
+      // 船身工作灯
+      [[-14.4, 11.2, 4.6], [-14.4, 11.2, -4.6], [-6.4, 12.9, 4.2], [-6.4, 12.9, -4.2]].forEach(function (p) {
+        var gl = ctx.addGlow(p[0], p[1], p[2], 1.7, 0xffd090, 0.55);
+        sphere(0.12, 4 + p[0], WATER_Y + p[1], 54 + p[2], matLampWarm, { ws: 6, hs: 5, cast: false });
+        gl.position.set(p[0], p[1], p[2]); VSL.add(gl);
+      });
+      // 烟囱轻烟（世界坐标，随风）
+      for (var k = 0; k < 4; k++) {
+        var mat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0, depthWrite: false, color: C(0x8c9198) });
+        var sp = new T.Sprite(mat); ctx.scene.add(sp);
+        smokes.push({ sp: sp, ph: k / 4, x: -3.1, y: WATER_Y + 14.4, z: 54, vx: 2.2, vy: 2.0, vz: 0.4, sz: 1.5, op: 0.24, grow: 2.8 });
+      }
+    })();
+
+    // 船体周围浪花与尾迹
+    (function () {
+      var m1 = matFoam.clone(); m1.opacity = 0.42; m1.map = ctx.rep(texFoam, 2, 1);
+      var p1 = new T.Mesh(new T.PlaneGeometry(74, 26), m1);
+      p1.rotation.x = -Math.PI / 2; p1.position.set(4, WATER_Y + 0.09, 54.5); p1.renderOrder = 2;
+      ctx.scene.add(p1);
+      foamMats.push({ mat: m1, ph: 0.9 });
+      var m2 = matFoam.clone(); m2.opacity = 0.3; m2.map = ctx.rep(texFoam, 3, 1);
+      var p2 = new T.Mesh(new T.PlaneGeometry(70, 14), m2);
+      p2.rotation.x = -Math.PI / 2; p2.rotation.z = -0.1; p2.position.set(60, WATER_Y + 0.08, 54.6); p2.renderOrder = 2;
+      ctx.scene.add(p2);
+      foamMats.push({ mat: m2, ph: 2.1 });
+    })();
+
+    // ---------- 海鸥 ----------
+    (function () {
+      var matGull = cmat(0xe2e4e4, 0.75, 0, 0.4);
+      var matGullTip = cmat(0x3a3e44, 0.8, 0, 0.3);
+      var flock = [
+        [2, -12, 15, 27, 0.26, 0.2, 22], [-8, 4, 19, 30, -0.3, 1.4, 20], [10, 8, 13, 22, 0.34, 2.6, 26],
+        [-4, 20, 17, 34, -0.22, 3.3, 18], [6, -22, 21, 32, 0.28, 4.1, 24], [-14, -10, 24, 28, -0.25, 5.2, 21],
+        [16, 14, 18, 36, 0.2, 0.9, 17], [0, 6, 26, 24, -0.36, 2.2, 25], [-2, 30, 14, 30, 0.31, 3.9, 20]
+      ];
+      for (var i = 0; i < flock.length; i++) {
+        var f = flock[i];
+        var G = grp(0, 0, 0);
+        sphere(0.16, 0, 0, 0, matGull, { p: G, s: [0.8, 0.7, 2.4], ws: 8, hs: 6 });
+        sphere(0.1, 0, 0.04, 0.42, matGull, { p: G, ws: 8, hs: 6 });
+        cone(0.04, 0.14, 5, 0, 0.02, 0.56, matOrange, { p: G, rx: Math.PI / 2, cast: false });
+        var wl = grp(0.05, 0.05, 0, G), wr = grp(-0.05, 0.05, 0, G);
+        box(1.05, 0.035, 0.42, 0.55, 0, 0, matGull, { p: wl });
+        box(0.28, 0.036, 0.3, 1.05, 0, -0.02, matGullTip, { p: wl });
+        box(1.05, 0.035, 0.42, -0.55, 0, 0, matGull, { p: wr });
+        box(0.28, 0.036, 0.3, -1.05, 0, -0.02, matGullTip, { p: wr });
+        gulls.push({ g: G, wl: wl, wr: wr, cx: f[0], cz: f[1], y: f[2], r: f[3], spd: f[4], ph: f[5], fl: f[6] });
+      }
+    })();
+// ============================================================
+    //  g-anim — 逐帧动画
+    // ============================================================
+    ctx.onFrame(function (t, dt) {
+      var i, k, j;
+      // 海面波浪
+      var arr = waterPos.array;
+      for (i = 0; i < arr.length; i += 3) {
+        var wx = waterBase[i], wz = waterBase[i + 2];
+        arr[i + 1] = 0.125 * Math.sin(wx * 0.115 + t * 1.25) + 0.09 * Math.sin(wz * 0.145 - t * 1.02 + wx * 0.04) + 0.05 * Math.sin((wx + wz) * 0.26 + t * 1.9) + 0.03 * Math.sin((wx - wz) * 0.48 + t * 2.7) + 0.022 * Math.sin(wx * 0.62 - wz * 0.5 + t * 3.1);
+      }
+      waterPos.needsUpdate = true;
+      waterMesh.geometry.computeVertexNormals();
+      if (waterTexRef) { waterTexRef.offset.x = t * 0.013; waterTexRef.offset.y = t * 0.007; }
+      // 浪花呼吸
+      for (i = 0; i < foamMats.length; i++) {
+        var fm = foamMats[i];
+        fm.mat.opacity = (0.34 + 0.16 * Math.sin(t * 0.85 + fm.ph)) * (fm.mat === matFoam ? 1 : 1.05);
+      }
+      // 旋转部件（雷达 / 旋翼等）
+      for (i = 0; i < animRot.length; i++) { var r = animRot[i]; r.obj.rotation[r.axis] = r.phase + t * r.speed; }
+      for (i = 0; i < spinners.length; i++) { var sp0 = spinners[i]; sp0.obj.rotation[sp0.axis] = sp0.phase + t * sp0.speed; }
+      // 闪烁警示灯
+      for (i = 0; i < animGlow.length; i++) {
+        var gl = animGlow[i];
+        var s = Math.pow(Math.max(0, Math.sin(t * gl.speed + i * 1.3)), 2);
+        gl.mat.emissiveIntensity = 0.5 + gl.base * s;
+        if (gl.glow) gl.glow.material.opacity = 0.14 + 0.66 * s;
+      }
+      // 风向袋 / 旗帜
+      for (i = 0; i < animFlag.length; i++) {
+        var f = animFlag[i];
+        if (f.mode === 'sock') {
+          f.obj.rotation.y = 0.35 + Math.sin(t * 1.9 + f.ph) * 0.16;
+          f.obj.rotation.z = Math.sin(t * 3.1 + f.ph) * 0.08;
+          f.obj.scale.y = 1 + Math.sin(t * 8 + f.ph) * 0.05;
+        } else if (f.mode === 'tri') {
+          f.obj.rotation.y = Math.sin(t * 6.2 + f.ph) * 0.3;
+          f.obj.scale.x = 0.86 + 0.14 * Math.sin(t * 9 + f.ph);
+          f.obj.scale.y = 0.9 + 0.1 * Math.sin(t * 5.3 + f.ph);
+        } else {
+          f.obj.rotation.y = 0.25 + Math.sin(t * 4.6 + f.ph) * 0.5;
+          f.obj.rotation.z = Math.sin(t * 6.2 + f.ph) * 0.12;
+        }
+      }
+      // 火焰跳动
+      for (i = 0; i < flares.length; i++) {
+        var fl = flares[i];
+        var s1 = 1 + 0.16 * Math.sin(t * 17.3) + 0.09 * Math.sin(t * 29.1 + 1.2);
+        var s2 = 1 + 0.2 * Math.sin(t * 23.7 + 0.6) + 0.1 * Math.sin(t * 37.3);
+        fl.f1.scale.set(0.92 + 0.12 * Math.sin(t * 21.1), s1, 0.92 + 0.1 * Math.cos(t * 18.7));
+        fl.f2.scale.set(0.9 + 0.16 * Math.sin(t * 25.3 + 1), s2, 0.9 + 0.12 * Math.cos(t * 22.9));
+        fl.g1.scale.set(11 * (0.88 + 0.14 * Math.sin(t * 13.1)), 11 * (0.88 + 0.14 * Math.sin(t * 13.1)), 1);
+        fl.g1.material.opacity = 0.68 + 0.22 * Math.sin(t * 19.3);
+        fl.g2.scale.set(5 * (0.85 + 0.2 * Math.sin(t * 17.7 + 0.7)), 5 * (0.85 + 0.2 * Math.sin(t * 17.7 + 0.7)), 1);
+      }
+      // 蒸汽 / 烟
+      for (i = 0; i < smokes.length; i++) {
+        var sm = smokes[i];
+        var pp = (t * 0.1 + sm.ph) % 1;
+        sm.sp.position.set(sm.x + sm.vx * pp * pp * 2.4 + Math.sin(t * 0.7 + i * 1.7) * 0.3, sm.y + sm.vy * pp, sm.z + sm.vz * pp + Math.cos(t * 0.5 + i) * 0.15);
+        var sc = sm.sz * (0.55 + pp * sm.grow);
+        sm.sp.scale.set(sc * 1.25, sc, 1);
+        sm.sp.material.opacity = sm.op * Math.sin(Math.PI * Math.min(1, pp * 1.06));
+      }
+      // 补给船随浪起伏
+      for (i = 0; i < bobbers.length; i++) {
+        var bb = bobbers[i];
+        bb.grp.position.y = bb.baseY + bb.amp * Math.sin(t * 0.9 + bb.ph);
+        bb.grp.rotation.x = bb.rollAmp * Math.sin(t * 0.78 + bb.ph * 1.3);
+        bb.grp.rotation.z = bb.pitchAmp * Math.sin(t * 0.55 + bb.ph * 0.7 + 1.0);
+      }
+      // 海鸥盘旋
+      for (i = 0; i < gulls.length; i++) {
+        var gu = gulls[i];
+        var ang = gu.ph + t * gu.spd;
+        var gx = gu.cx + Math.cos(ang) * gu.r, gz = gu.cz + Math.sin(ang) * gu.r;
+        var gy = gu.y + Math.sin(t * 0.62 + gu.ph) * 1.5;
+        gu.g.position.set(gx, gy, gz);
+        gu.g.rotation.y = -ang + (gu.spd > 0 ? 0 : Math.PI);
+        gu.g.rotation.z = gu.spd > 0 ? 0.32 : -0.32;
+        var flp = 0.16 + 0.42 * Math.sin(t * gu.fl + gu.ph);
+        gu.wl.rotation.z = flp;
+        gu.wr.rotation.z = -flp;
+      }
+      // 落日海面光斑闪烁
+      for (i = 0; i < glints.length; i++) {
+        var gt = glints[i];
+        var tw = 0.5 + 0.5 * Math.sin(t * gt.spd + gt.ph);
+        gt.sp.material.opacity = gt.op * (0.35 + 0.65 * tw * tw);
+        var gs = 0.8 + 0.35 * tw;
+        gt.sp.scale.set(gt.bx * gs, gt.by * gs, 1);
+      }
+      // 暮云漂移
+      for (i = 0; i < cloudSprites.length; i++) {
+        var cs = cloudSprites[i];
+        cs.a += cs.spd * dt;
+        cs.sp.position.set(Math.sin(cs.a) * cs.R, cs.sp.position.y, -Math.cos(cs.a) * cs.R);
+      }
+    });
+    return { ready: true };
+  }
+};
+
+  // ============================================================
+  //  utils
+  // ============================================================
+  var seed = 20261216;
+  function rand() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rr(a, b) { return a + (b - a) * rand(); }
+  function pick(arr) { return arr[Math.floor(rand() * arr.length) % arr.length]; }
+  function deg(d) { return d * Math.PI / 180; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function gauss() { return (rand() + rand() + rand() + rand() + rand() + rand() - 3) * 0.72; }
+  function rgba(hex, a) {
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  // direction on sphere: az=0 faces -Z, positive az turns right (+X)
+  function dirPos(azDeg, elDeg, r) {
+    var a = deg(azDeg), e = deg(elDeg);
+    return new THREE.Vector3(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, -Math.cos(a) * Math.cos(e) * r);
+  }
+
+
+  // ============================================================
+  //  renderer / scene / camera
+  // ============================================================
+  var canvas = document.getElementById('scene');
+  // MSAA ("antialias: true") is disabled: edges are resolved by the temporal anti-aliasing
+  // pipeline below (sub-pixel jitter + reprojected history + neighbourhood clamp).
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = envVal(SCENE.env, 'exposure', 1.0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  var scene = new THREE.Scene();
+  // linear value: the TAA present pass sRGB-encodes the final image (sky dome covers the
+  // clear colour anyway, this just keeps the fallback colour consistent)
+  scene.background = new THREE.Color(envVal(SCENE.env, 'background', 0x1b2a40)).convertSRGBToLinear();
+  var fogCfg = envVal(SCENE.env, 'fog', [0xdcb9a4, 60, 520]);
+  scene.fog = new THREE.Fog(fogCfg[0], fogCfg[1], fogCfg[2]);
+
+  // v2：fov 可为数字或 [竖屏, 横屏]（默认 [76, 64]）；pitch 为初始俯仰（默认 0.03）；idle 控制开场漂移
+  function sceneFov(portrait) {
+    var f = envVal(SCENE.env, 'fov', [76, 64]);
+    if (typeof f === 'number') return f;
+    if (f && f.length) return portrait ? f[0] : f[1];
+    return portrait ? 76 : 64;
+  }
+  var INIT_PITCH = envVal(SCENE.env, 'pitch', 0.03);
+  var IDLE_CFG = envVal(SCENE.env, 'idle', {});
+  var VIEWPOINT = new THREE.Vector3().fromArray(envVal(SCENE.env, 'viewpoint', [0, 1.62, 10.2]));
+  var camera = new THREE.PerspectiveCamera(sceneFov(true), window.innerWidth / window.innerHeight, 0.08, 1600);
+  camera.position.copy(VIEWPOINT);
+  camera.rotation.order = 'YXZ';
+  camera.quaternion.setFromEuler(new THREE.Euler(INIT_PITCH, 0, 0, 'YXZ'));
+  scene.add(camera);
+
+  var MAX_ANISO = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+
+  function makeTex(w, h, draw, linear) {
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d');
+    draw(g, w, h);
+    var t = new THREE.CanvasTexture(cv);
+    t.encoding = linear ? THREE.LinearEncoding : THREE.sRGBEncoding;
+    t.anisotropy = MAX_ANISO;
+    return t;
+  }
+  var glowTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,.75)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,.22)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  var dotTex = makeTex(64, 64, function (g, W, H) {
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,.9)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+
+
+
+// ============================================================
+  //  ENGINE v2 — 环境自动构建（天空 / 太阳 / 灯光）与建模上下文（兼容 v1 场景模型）
+  //  （模板外壳：一般不需要修改，新场景只改上方 SCENE MODEL 区块）
+  // ============================================================
+  var frameCallbacks = [];
+
+  function envVal(obj, key, def) { return (obj && obj[key] !== undefined) ? obj[key] : def; }
+
+  (function buildEnvironment() {
+    var env = SCENE.env || {};
+
+    // ---- 天空渐变天穹（由 env.sky 色标 [位置0~1, 颜色] 生成）----
+    var skyStops = envVal(env, 'sky', [[0.0, '#0b1a36'], [0.45, '#7b7fa6'], [0.5, '#f2c8a8'], [1.0, '#6b6e78']]);
+    var skyTex = makeTex(16, 512, function (g, W, H) {
+      var gr = g.createLinearGradient(0, 0, 0, H);
+      for (var i = 0; i < skyStops.length; i++) gr.addColorStop(skyStops[i][0], skyStops[i][1]);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    });
+    var skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(600, 32, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    scene.add(skyDome);
+
+    // ---- 半球天光 ----
+    var hemi = envVal(env, 'hemi', {});
+    scene.add(new THREE.HemisphereLight(envVal(hemi, 'sky', 0x93b4ff), envVal(hemi, 'ground', 0x9a8f88), envVal(hemi, 'intensity', 0.5)));
+
+    // ---- 主方向光（太阳） + 静态阴影 ----
+    var sunCfg = envVal(env, 'sun', {});
+    var SUN_AZ = envVal(sunCfg, 'az', -70), SUN_EL = envVal(sunCfg, 'el', 28);
+    var sunTarget = new THREE.Object3D();
+    sunTarget.position.set(0, 0, envVal(env, 'sunTargetZ', -2.5));
+    scene.add(sunTarget);
+    var sun = new THREE.DirectionalLight(envVal(sunCfg, 'color', 0xffd2a6), envVal(sunCfg, 'intensity', 2.2));
+    sun.position.copy(dirPos(SUN_AZ, SUN_EL, 85)).add(sunTarget.position);
+    sun.target = sunTarget;
+    sun.castShadow = true;
+    var shadowRes = renderer.capabilities.isWebGL2 ? 3072 : 2048;
+    sun.shadow.mapSize.set(shadowRes, shadowRes);
+    var shR = envVal(sunCfg, 'shadow', 26);
+    sun.shadow.camera.near = 6; sun.shadow.camera.far = 180;
+    sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
+    sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
+    sun.shadow.bias = envVal(sunCfg, 'bias', -0.0004);
+    sun.shadow.normalBias = envVal(sunCfg, 'normalBias', 0.03);
+    scene.add(sun);
+
+    // ---- 冷色补光（与主光相对一侧，模拟天空漫射）----
+    var fill = envVal(env, 'fill', {});
+    if (fill !== false) {
+      var fillLight = new THREE.DirectionalLight(envVal(fill, 'color', 0x9fc2ff), envVal(fill, 'intensity', 0.34));
+      fillLight.position.copy(dirPos(SUN_AZ + envVal(fill, 'azOff', 150), envVal(fill, 'el', 45), 60));
+      scene.add(fillLight);
+    }
+
+    // ---- 环境光（少量，兜底）----
+    var ambI = envVal(env, 'ambient', 0.05);
+    if (ambI > 0) scene.add(new THREE.AmbientLight(envVal(env, 'ambientColor', 0xc4d4f0), ambI));
+
+    // ---- 太阳光晕（转到主光方向时可见；sun.halo:false 可关闭）----
+    if (envVal(sunCfg, 'halo', true) !== false) {
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'halo', 0xffc890), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      halo.position.copy(dirPos(SUN_AZ, SUN_EL, 520));
+      var hs = envVal(sunCfg, 'haloScale', 120); halo.scale.set(hs, hs, 1); scene.add(halo);
+      var core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'core', 0xfff4e0), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      core.position.copy(dirPos(SUN_AZ, SUN_EL, 510));
+      var cs = envVal(sunCfg, 'coreScale', 34); core.scale.set(cs, cs, 1); scene.add(core);
+    }
+  })();
+
+  // ---- 建模上下文：SCENE.build(ctx) 可用的全部工具 ----
+  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0.0, envMapIntensity: 0.8 }, o)); }
+  var aoTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(10,14,24,.55)');
+    gr.addColorStop(0.6, 'rgba(10,14,24,.22)');
+    gr.addColorStop(1, 'rgba(10,14,24,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  function addAO(x, z, r, op) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, z); m.renderOrder = 1;
+    scene.add(m);
+    return m;
+  }
+  // ---- v2 新增建模工具：颜色 / 贴图 / 平涂与精灵 / 光晕 / 实例化 / 场景控制 ----
+  function color(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
+  function rep(tex, rx, ry) {
+    var t = tex.clone(); t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry === undefined ? rx : ry);
+    return t;
+  }
+  function nearest(tex) {
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  function pixTex(draw, size) {
+    var S = size || 16;
+    var t = makeTex(S, S, function (g) { draw(g, S); });
+    nearest(t);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  function sprite(w, h, draw, scale) {
+    var S = scale || 10;
+    var t = makeTex(w * S, h * S, function (g) { g.save(); g.scale(S, S); draw(g); g.restore(); });
+    nearest(t);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  }
+  function rect(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+  function px(g, x, y, c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+  function flat(o) { return new THREE.MeshBasicMaterial(Object.assign({ toneMapped: false }, o)); }
+  function sprMat(tex, o) { return flat(Object.assign({ map: tex, transparent: true, alphaTest: 0.42, side: THREE.DoubleSide }, o)); }
+  function spriteGeo(w, h) { var g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2, 0); return g; }
+  function addSprite(tex, w, h, x, baseY, z, o) {
+    var m = new THREE.Mesh(spriteGeo(w, h), sprMat(tex, o));
+    m.position.set(x, baseY, z);
+    scene.add(m); return m;
+  }
+  function addSpriteC(tex, w, h, x, y, z, o) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sprMat(tex, o));
+    m.position.set(x, y, z);
+    scene.add(m); return m;
+  }
+  function addGlow(x, y, z, gs, c, op) {
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: c === undefined ? 0xffffff : c,
+      transparent: true, opacity: op === undefined ? 0.6 : op,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    sp.position.set(x, y, z); sp.scale.set(gs, gs, 1);
+    scene.add(sp); return sp;
+  }
+  function addInstanced(geo, mat, list, o) {
+    if (!list || !list.length) return null;
+    var im = new THREE.InstancedMesh(geo, mat, list.length);
+    var m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), eul = new THREE.Euler();
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      pos.set(it[0], it[1], it[2]);
+      var ry = it[3] || 0;
+      var sx = it[4] === undefined ? 1 : it[4];
+      var sy = it[5] === undefined ? sx : it[5];
+      var sz = it[6] === undefined ? sx : it[6];
+      if (ry) { eul.set(0, ry, 0); quat.setFromEuler(eul); } else { quat.identity(); }
+      scl.set(sx, sy, sz);
+      m4.compose(pos, quat, scl);
+      im.setMatrixAt(i, m4);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = !(o && o.cast === false);
+    im.receiveShadow = !(o && o.receive === false);
+    scene.add(im); return im;
+  }
+  var ctx = {
+    THREE: THREE, scene: scene, camera: camera, renderer: renderer,
+    std: std, flat: flat, sprMat: sprMat,
+    makeTex: makeTex, pixTex: pixTex, sprite: sprite, nearest: nearest, rep: rep, color: color,
+    glowTex: glowTex, dotTex: dotTex, aoTex: aoTex,
+    rect: rect, px: px, spriteGeo: spriteGeo, addSprite: addSprite, addSpriteC: addSpriteC, addGlow: addGlow,
+    instanced: addInstanced,
+    rand: rand, rr: rr, pick: pick, deg: deg, clamp: clamp, gauss: gauss, rgba: rgba, dirPos: dirPos,
+    ao: addAO,
+    refreshShadows: function () { renderer.shadowMap.needsUpdate = true; },
+    taaReset: function () { taa.reset(); },
+    onFrame: function (fn) { if (typeof fn === 'function') frameCallbacks.push(fn); }
+  };
+  if (typeof SCENE.build === 'function') SCENE.build(ctx);
+
+  // ============================================================
+  //  environment reflection capture + PMREM IBL + 静态阴影（不需要修改）
+  // ============================================================
+  var envRT = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  var cubeCam = new THREE.CubeCamera(0.4, 1400, envRT);
+  var ec = envVal(SCENE.env, 'envCapture', [0, 2.4, 2.2]);
+  cubeCam.position.set(ec[0], ec[1], ec[2]);
+  scene.add(cubeCam);
+  var envPMREM = null;
+  // v2：可重抓的环境反射 + PMREM IBL（追加 / 挪动物体或改天空后调用 ctx.recaptureEnv()）
+  function recaptureEnvironment() {
+    var prevShadow = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
+    cubeCam.update(renderer, scene);
+    renderer.shadowMap.enabled = prevShadow;
+    try {
+      if (typeof THREE.PMREMGenerator !== 'function') return;
+      var pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileCubemapShader();
+      if (envPMREM && envPMREM.dispose) envPMREM.dispose();
+      envPMREM = pmrem.fromCubemap(envRT.texture);
+      scene.environment = envPMREM.texture;
+      pmrem.dispose();
+    } catch (err) {
+      scene.environment = envPMREM ? envPMREM.texture : null;
+    }
+  }
+  recaptureEnvironment();
+  ctx.recaptureEnv = recaptureEnvironment;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
+  // ============================================================
+  //  temporal anti-aliasing (TAA) pipeline — replaces MSAA
+  //  - scene renders into an offscreen target with sub-pixel camera jitter
+  //    (Halton 2,3). ACES tone mapping stays baked into the materials,
+  //    the target holds tone-mapped linear colour; the present pass only
+  //    applies the sRGB encode.
+  //  - history is reprojected with the camera rotation delta only. The
+  //    viewpoint never translates (pure gyro/touch look-around), so that
+  //    reprojection is exact for every static pixel.
+  //  - a 3x3 neighbourhood clamp on the current frame removes ghosting
+  //    from the few moving things (see the ctx.onFrame callbacks registered in SCENE.build).
+  // ============================================================
+  var taa = (function () {
+    var gl = renderer.getContext();
+    var halfOK = false;
+    try {
+      if (renderer.capabilities.isWebGL2) {
+        halfOK = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+      } else {
+        halfOK = !!(gl.getExtension('OES_texture_half_float') && gl.getExtension('OES_texture_half_float_linear') && gl.getExtension('EXT_color_buffer_half_float'));
+      }
+    } catch (err) { halfOK = false; }
+
+    var JITTER_N = 8;
+    var jitter = [];
+    (function () {
+      function halton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+      for (var i = 0; i < JITTER_N; i++) jitter.push([halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+    })();
+
+    var quadScene = new THREE.Scene();
+    var quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    var quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
+    quadMesh.frustumCulled = false;
+    quadScene.add(quadMesh);
+    var QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+    var resolveMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tCurr: { value: null }, tHist: { value: null },
+        uReproj: { value: new THREE.Matrix3() },
+        uTexel: { value: new THREE.Vector2() },
+        uTanFov: { value: new THREE.Vector2() },
+        uBlend: { value: 0.15 }, uValid: { value: 0 }
+      },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tCurr; uniform sampler2D tHist;',
+        'uniform mat3 uReproj; uniform vec2 uTexel; uniform vec2 uTanFov;',
+        'uniform float uBlend; uniform float uValid;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec3 curr = texture2D(tCurr, vUv).rgb;',
+        '  if (uValid < 0.5) { gl_FragColor = vec4(curr, 1.0); return; }',
+        '  vec2 ndc = vUv * 2.0 - 1.0;',
+        '  vec3 d = vec3(ndc.x * uTanFov.x, ndc.y * uTanFov.y, -1.0);',
+        '  vec3 dp = uReproj * d;',            // current view dir -> previous frame's view dir
+        '  vec3 outc = curr;',
+        '  if (dp.z < -1e-4) {',
+        '    vec2 puv = (dp.xy / (-dp.z * uTanFov)) * 0.5 + 0.5;',
+        '    if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0) {',
+        '      vec3 hist = texture2D(tHist, puv).rgb;',
+        '      vec3 mn = curr, mx = curr;',
+        '      for (int j = -1; j <= 1; j++) {',
+        '        for (int i = -1; i <= 1; i++) {',
+        '          vec3 c = texture2D(tCurr, vUv + vec2(float(i), float(j)) * uTexel).rgb;',
+        '          mn = min(mn, c); mx = max(mx, c);',
+        '        }',
+        '      }',
+        '      hist = clamp(hist, mn, mx);',
+        '      outc = mix(hist, curr, uBlend);',
+        '    }',
+        '  }',
+        '  gl_FragColor = vec4(outc, 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+    var presentMat = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null }, uVig: { value: envVal(SCENE.env, 'vignette', 0.36) } },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tSrc; uniform float uVig; varying vec2 vUv;',
+        'vec3 lin2srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }',
+        'void main(){',
+        '  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 1.0);',
+        // gentle lens vignette for photographic depth
+        '  vec2 q = vUv - 0.5;',
+        '  c *= clamp(1.0 - dot(q, q) * uVig, 0.0, 1.0);',
+        // tiny dither hides 8-bit banding when the half-float target is unavailable
+        '  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;',
+        '  c = clamp(c + n / 255.0, 0.0, 1.0);',
+        '  gl_FragColor = vec4(lin2srgb(c), 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+
+    var state = {
+      hdr: halfOK, w: 0, h: 0, frame: 0, valid: false,
+      sceneRT: null, histA: null, histB: null, histIdx: 0,
+      baseProj: new THREE.Matrix4(), prevQuat: new THREE.Quaternion(),
+      qTmp: new THREE.Quaternion(), m4: new THREE.Matrix4(), m3: new THREE.Matrix3(),
+      tmpSize: new THREE.Vector2()
+    };
+    function makeRT(w, h, depth) {
+      var rt = new THREE.WebGLRenderTarget(w, h, {
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat, type: halfOK ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        depthBuffer: depth, stencilBuffer: false
+      });
+      rt.texture.generateMipmaps = false;
+      rt.texture.encoding = THREE.LinearEncoding;
+      return rt;
+    }
+    function disposeRTs() {
+      if (state.sceneRT) state.sceneRT.dispose();
+      if (state.histA) state.histA.dispose();
+      if (state.histB) state.histB.dispose();
+      state.sceneRT = state.histA = state.histB = null;
+    }
+    function reset() {
+      state.valid = false; state.frame = 0;
+      state.baseProj.copy(camera.projectionMatrix);
+    }
+    function resize() {
+      var s = renderer.getDrawingBufferSize(state.tmpSize);
+      var W = Math.max(1, Math.floor(s.x)), H = Math.max(1, Math.floor(s.y));
+      if (W === state.w && H === state.h && state.sceneRT) { reset(); return; }
+      disposeRTs();
+      state.w = W; state.h = H;
+      state.sceneRT = makeRT(W, H, true);
+      state.histA = makeRT(W, H, false);
+      state.histB = makeRT(W, H, false);
+      reset();
+    }
+    function render() {
+      if (!state.sceneRT) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      camera.updateMatrixWorld();
+      var j = jitter[state.frame % JITTER_N];
+      camera.projectionMatrix.copy(state.baseProj);
+      camera.projectionMatrix.elements[8] -= j[0] * 2 / state.w;  // sub-pixel NDC jitter
+      camera.projectionMatrix.elements[9] -= j[1] * 2 / state.h;
+
+      renderer.setRenderTarget(state.sceneRT);
+      renderer.render(scene, camera);
+      camera.projectionMatrix.copy(state.baseProj);
+
+      var readHist = state.histIdx === 0 ? state.histA : state.histB;
+      var writeHist = state.histIdx === 0 ? state.histB : state.histA;
+
+      state.qTmp.copy(state.prevQuat).conjugate().multiply(camera.quaternion); // q_prev^-1 * q_curr
+      state.m4.makeRotationFromQuaternion(state.qTmp);
+      state.m3.setFromMatrix4(state.m4);
+
+      var tf = Math.tan(camera.fov * Math.PI / 360);
+      resolveMat.uniforms.tCurr.value = state.sceneRT.texture;
+      resolveMat.uniforms.tHist.value = readHist.texture;
+      resolveMat.uniforms.uReproj.value.copy(state.m3);
+      resolveMat.uniforms.uTexel.value.set(1 / state.w, 1 / state.h);
+      resolveMat.uniforms.uTanFov.value.set(tf * camera.aspect, tf);
+      resolveMat.uniforms.uBlend.value = state.valid ? envVal(SCENE.env, 'taaBlend', 0.15) : 1.0;
+      resolveMat.uniforms.uValid.value = state.valid ? 1 : 0;
+
+      var prevAuto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(writeHist);
+      quadMesh.material = resolveMat;
+      renderer.render(quadScene, quadCam);
+
+      presentMat.uniforms.tSrc.value = writeHist.texture;
+      renderer.setRenderTarget(null);
+      quadMesh.material = presentMat;
+      renderer.render(quadScene, quadCam);
+      renderer.autoClear = prevAuto;
+
+      state.histIdx = 1 - state.histIdx;
+      state.valid = true;
+      state.frame++;
+      state.prevQuat.copy(camera.quaternion);
+    }
+    return { state: state, resize: resize, reset: reset, render: render };
+  })();
+  window.__taaInfo = function () { return { hdr: taa.state.hdr, w: taa.state.w, h: taa.state.h, frame: taa.state.frame, valid: taa.state.valid }; };
+  // v2：场景诊断（QA / 性能排查用）
+  window.__sceneInfo = function () {
+    var meshes = 0, instanced = 0, instances = 0, sprites = 0, points = 0, lines = 0, tris = 0;
+    scene.traverse(function (o) {
+      if (o.isSprite) { sprites++; return; }
+      if (o.isPoints) { points++; return; }
+      if (o.isLine) { lines++; return; }
+      if (!o.isMesh || !o.geometry) return;
+      meshes++;
+      var g = o.geometry;
+      var count = g.index ? g.index.count : (g.attributes && g.attributes.position ? g.attributes.position.count : 0);
+      var n = Math.round(count / 3);
+      if (o.isInstancedMesh) { instanced++; instances += o.count; n *= o.count; }
+      tris += n;
+    });
+    return {
+      three: THREE.REVISION, mode: orient.mode, started: state.started,
+      frame: taa.state.frame, hdr: taa.state.hdr, valid: taa.state.valid,
+      objects: scene.children.length, meshObjects: meshes, instancedMeshes: instanced, instances: instances,
+      sprites: sprites, points: points, lines: lines,
+      triangles: tris, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries
+    };
+  };
+  // v2：合成陀螺仪事件（QA 脚本用；等价于真实设备派发 deviceorientation）
+  window.__sceneGyro = function (alpha, beta, gamma) {
+    var ev = new Event('deviceorientation');
+    Object.defineProperty(ev, 'alpha', { value: alpha });
+    Object.defineProperty(ev, 'beta', { value: beta });
+    Object.defineProperty(ev, 'gamma', { value: gamma === undefined ? 0 : gamma });
+    Object.defineProperty(ev, 'absolute', { value: false });
+    window.dispatchEvent(ev);
+  };
+
+  // ============================================================
+  //  viewport / resize
+  // ============================================================
+  function screenAngle() {
+    var a = 0;
+    // window.orientation is the convention the classic three.js DeviceOrientationControls
+    // was proven against on mobile (90 = landscape-left). Prefer it when present and only
+    // fall back to screen.orientation.angle on browsers that dropped the legacy property.
+    if (typeof window.orientation === 'number') a = window.orientation;
+    else if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+    a = ((Math.round(a) % 360) + 360) % 360;
+    return a;
+  }
+  function updateViewport() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.fov = sceneFov(w / h < 0.8);
+    camera.updateProjectionMatrix();
+    taa.resize();
+    updateScreenLabel();
+  }
+  window.addEventListener('resize', updateViewport);
+  window.addEventListener('orientationchange', function () { setTimeout(updateViewport, 150); });
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', function () { setTimeout(updateViewport, 150); });
+  }
+  updateViewport();
+
+  // ============================================================
+  //  device orientation control
+  // ============================================================
+  var orient = {
+    mode: 'none',          // none | pending | gyro | touch
+    source: null,          // 'deviceorientation' | 'deviceorientationabsolute' | null
+    listening: false,
+    rawAlpha: null, rawBeta: null, rawGamma: null,
+    anchored: false,       // true once yawOffset / smoothQuat are seeded from a real sample
+    orientUsed: null,      // screen angle (deg) the current target quaternion was built with
+    yawOffset: 0,          // horizontal recenter offset (radians, rotation about world Y)
+    targetQuat: new THREE.Quaternion(),
+    smoothQuat: new THREE.Quaternion(),
+    hasData: false, lastEvent: 0, evCount: 0, rate: 0,
+    pendingTimer: null, rateTimer: 0
+  };
+  var state = { started: false };
+  var touch = { yaw: 0, pitch: INIT_PITCH };
+  var keys = {};
+
+  function onOrient(e, channel) {
+    if (!state.started) return;
+    if (e.alpha === null || e.alpha === undefined || e.beta === null || e.beta === undefined) return;
+    if (orient.source === null) orient.source = channel;
+    else if (orient.source !== channel) return;
+
+    var a = Number(e.alpha), b = Number(e.beta), g = Number(e.gamma || 0);
+    if (!isFinite(a) || !isFinite(b)) return;
+    orient.rawAlpha = a; orient.rawBeta = b; orient.rawGamma = g;
+    orient.evCount++; orient.lastEvent = performance.now();
+
+    if (!orient.hasData) {
+      orient.hasData = true;
+      orient.anchored = false;
+      if (orient.mode === 'pending') {
+        if (orient.pendingTimer) { clearTimeout(orient.pendingTimer); orient.pendingTimer = null; }
+        enterGyroMode();
+      }
+    }
+    // Rebuild the camera quaternion from the raw pose on every sample.
+    // Alpha / beta / gamma must NOT be smoothed independently: in landscape the gamma
+    // angle sits on its ±90° branch boundary, and the sensor representation flips
+    // (beta 0 <-> 180, alpha +180, gamma sign flip) for the very same physical pose.
+    // Interpolating Euler angles across that flip made the camera tumble. All smoothing
+    // now happens in quaternion space (see applyGyro).
+    updateGyroTarget();
+  }
+  function attachOrientation() {
+    if (orient.listening) return;
+    orient.listening = true;
+    window.addEventListener('deviceorientationabsolute', function (e) { onOrient(e, 'deviceorientationabsolute'); });
+    window.addEventListener('deviceorientation', function (e) { onOrient(e, 'deviceorientation'); });
+  }
+
+  var q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+  var zAxis = new THREE.Vector3(0, 0, 1);
+  var yAxis = new THREE.Vector3(0, 1, 0);
+  var eTmp = new THREE.Euler();
+  var qRaw = new THREE.Quaternion();
+  var qAxis = new THREE.Quaternion();
+  var qYawOff = new THREE.Quaternion();
+  var viewTmp = new THREE.Vector3();
+  var touchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  // device orientation (deg) -> camera quaternion (three world), with screen-orientation
+  // compensation. Same construction as three.js DeviceOrientationControls.
+  function rawCameraQuat(alphaDeg, betaDeg, gammaDeg, orientDeg, out) {
+    eTmp.set(deg(betaDeg), deg(alphaDeg), -deg(gammaDeg), 'YXZ');
+    out.setFromEuler(eTmp);
+    out.multiply(q1);                                   // camera looks out the back of the device
+    qAxis.setFromAxisAngle(zAxis, -deg(orientDeg));     // compensate for screen rotation
+    out.multiply(qAxis);
+    return out;
+  }
+
+  function updateGyroTarget() {
+    if (orient.rawAlpha === null) return;
+    var screenDeg = screenAngle();
+    rawCameraQuat(orient.rawAlpha, orient.rawBeta, orient.rawGamma, screenDeg, qRaw);
+
+    if (!orient.anchored) {
+      // anchor: make the current horizontal facing direction the scene front (-Z)
+      viewTmp.set(0, 0, -1).applyQuaternion(qRaw);
+      if (Math.hypot(viewTmp.x, viewTmp.z) > 0.12) {
+        orient.yawOffset = -Math.atan2(-viewTmp.x, -viewTmp.z);
+      } else {
+        orient.yawOffset = 0;
+      }
+      orient.anchored = true;
+      orient.targetQuat.copy(qRaw).premultiply(qYawOff.setFromAxisAngle(yAxis, orient.yawOffset));
+      orient.smoothQuat.copy(orient.targetQuat);      // snap: no sweep from a stale pose
+      orient.orientUsed = screenDeg;
+      return;
+    }
+    qYawOff.setFromAxisAngle(yAxis, orient.yawOffset);
+    orient.targetQuat.copy(qRaw).premultiply(qYawOff);
+    orient.orientUsed = screenDeg;
+  }
+
+  function applyGyro(dt) {
+    // screen orientation can change between sensor samples: rebuild target with the new angle
+    if (orient.anchored && screenAngle() !== orient.orientUsed) updateGyroTarget();
+    var k = Math.min(1, 1 - Math.exp(-dt * 16));
+    if (orient.smoothQuat.dot(orient.targetQuat) < 0) {
+      // keep the slerp on the short arc
+      orient.targetQuat.set(-orient.targetQuat.x, -orient.targetQuat.y, -orient.targetQuat.z, -orient.targetQuat.w);
+    }
+    orient.smoothQuat.slerp(orient.targetQuat, k);
+    camera.quaternion.copy(orient.smoothQuat);
+  }
+  function applyTouch(dt) {
+    // arrow keys (desktop convenience)
+    var ks = 0, kp = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) ks += 1;
+    if (keys['ArrowRight'] || keys['KeyD']) ks -= 1;
+    if (keys['ArrowUp'] || keys['KeyW']) kp += 1;
+    if (keys['ArrowDown'] || keys['KeyS']) kp -= 1;
+    if (ks || kp) {
+      touch.yaw += ks * 1.4 * dt;
+      touch.pitch = clamp(touch.pitch + kp * 0.9 * dt, -1.35, 1.35);
+    }
+    touchEuler.set(touch.pitch, touch.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(touchEuler);
+  }
+
+  // ============================================================
+  //  UI helpers
+  // ============================================================
+  var el = function (id) { return document.getElementById(id); };
+  var hudEl = el('hud'), startEl = el('start'), toastEl = el('toast');
+  var pillEl = el('pill'), pillText = el('pillText');
+  var sDot = el('sDot'), sState = el('sState'), sRate = el('sRate');
+  var sAlpha = el('sAlpha'), sBeta = el('sBeta'), sGamma = el('sGamma'), sExtra = el('sExtra');
+  var hintText = el('hintText'), fpsEl = el('fps');
+  var toastTimer = null;
+  // ---- 将 SCENE.meta 套用到页面：标题 / 品牌 / 文案 / 主题色 ----
+  (function applySceneMeta() {
+    var m = SCENE.meta || {};
+    if (m.title) document.title = m.title;
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt && m.themeColor) mt.setAttribute('content', m.themeColor);
+    var q = function (sel, txt) { var n = document.querySelector(sel); if (n && txt) n.textContent = txt; };
+    q('.brand-name', m.brand); q('.brand-sub', m.brandSub); q('.panel h1', m.heading);
+    q('.panel .sub', m.sub); q('.eyebrow', m.eyebrow);
+    var descEl = document.querySelector('.panel .desc');
+    if (descEl && m.desc) descEl.innerHTML = m.desc;
+    if (m.features && m.features.length) {
+      var ul = document.querySelector('.features');
+      if (ul) {
+        ul.innerHTML = '';
+        for (var fi = 0; fi < m.features.length; fi++) {
+          var li = document.createElement('li');
+          li.textContent = m.features[fi];
+          ul.appendChild(li);
+        }
+      }
+    }
+    q('#btn-gyro', m.btnGyro); q('#btn-touch', m.btnTouch);
+    if (m.reticle === false) { var ret = el('reticle'); if (ret) ret.classList.add('hidden'); }
+    var hintEl = el('hintText');
+    if (hintEl && m.hint) hintEl.textContent = m.hint;
+    var th = m.theme || {};
+    Object.keys(th).forEach(function (k) { document.documentElement.style.setProperty('--' + k, th[k]); });
+  })();
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 2600);
+  }
+  function setPill(cls, txt) {
+    pillEl.className = 'pill' + (cls ? ' ' + cls : '');
+    pillText.textContent = txt;
+    sDot.className = cls || '';
+  }
+  function updateScreenLabel() {
+    if (!sExtra) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var layout = (h >= w - 4) ? '竖屏' : '横屏';
+    sExtra.textContent = '屏幕 ' + layout + ' · ' + w + '×' + h + ' @' + (Math.round(dpr * 10) / 10) + 'x · 旋转 ' + screenAngle() + '°';
+  }
+
+  function enterGyroMode() {
+    orient.mode = 'gyro';
+    // first sample: snap straight to the current pose so the view doesn't sweep from a stale one
+    orient.anchored = false;
+    if (orient.rawAlpha !== null) updateGyroTarget();
+    setPill('gyro', '姿态控制中 · 转动手机环顾');
+    hintText.textContent = (SCENE.meta && SCENE.meta.gyroHint) || '转动手机环顾四周';
+    toast((SCENE.meta && SCENE.meta.gyroToast) || '姿态视角已开启 · 转动手机环顾四周', 2400);
+    requestWakeLock();
+  }
+  function setTouchMode(msg, silent) {
+    orient.mode = 'touch';
+    setPill('touch', '触摸拖动模式 · 拖动屏幕环顾');
+    hintText.textContent = '拖动屏幕环顾四周 · 双击归零';
+    if (!silent && msg) toast(msg, 3000);
+  }
+  function resetOrientation(msg) {
+    if (orient.mode === 'gyro') {
+      orient.anchored = false;
+      updateGyroTarget();   // re-anchor: current facing -> scene front, snap upright
+    } else {
+      touch.yaw = 0; touch.pitch = INIT_PITCH;
+    }
+    if (msg) toast(msg, 1800);
+  }
+
+  // ---------------- wake lock / fullscreen ----------------
+  var wakeLock = null;
+  function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock && document.visibilityState === 'visible') {
+        navigator.wakeLock.request('screen').then(function (wl) { wakeLock = wl; }).catch(function () {});
+      }
+    } catch (err) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && state.started) { requestWakeLock(); taa.reset(); }
+  });
+  var btnFs = el('btnFs');
+  if (!document.documentElement.requestFullscreen) { btnFs.style.display = 'none'; }
+  btnFs.addEventListener('click', function () {
+    try {
+      if (!document.fullscreenElement) {
+        var p = document.documentElement.requestFullscreen();
+        if (p && p.catch) p.catch(function () { toast('当前浏览器不支持全屏'); });
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    } catch (err) { toast('当前浏览器不支持全屏'); }
+  });
+
+  // ---------------- start flow ----------------
+  async function start(withGyro) {
+    if (state.started) return;
+    state.started = true;
+    startEl.classList.add('hidden');
+    hudEl.classList.add('show');
+    requestWakeLock();
+    if (!withGyro) {
+      setTouchMode('触摸模式 · 拖动屏幕环顾四周', false);
+      return;
+    }
+    if (!('DeviceOrientationEvent' in window)) {
+      setTouchMode('此设备不支持姿态传感器 · 已切换触摸拖动', false);
+      return;
+    }
+    // iOS 13+ requires an explicit permission request inside a user gesture
+    var needPerm = (typeof DeviceOrientationEvent.requestPermission === 'function');
+    if (needPerm) {
+      try {
+        var res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          setTouchMode('未获得「动作与方向」权限 · 已切换触摸拖动', false);
+          return;
+        }
+      } catch (err) {
+        setTouchMode('权限请求失败 · 已切换触摸拖动', false);
+        return;
+      }
+    }
+    attachOrientation();
+    if (orient.hasData) { enterGyroMode(); return; }
+    orient.mode = 'pending';
+    orient.source = null;
+    setPill('pending', '等待姿态数据…');
+    hintText.textContent = '正在接收姿态传感器数据…';
+    orient.pendingTimer = setTimeout(function () {
+      orient.pendingTimer = null;
+      if (orient.mode === 'pending') {
+        setTouchMode('未检测到姿态数据 · 已切换为触摸拖动', false);
+      }
+    }, 1900);
+  }
+  el('btn-gyro').addEventListener('click', function () { start(true); });
+  el('btn-touch').addEventListener('click', function () { start(false); });
+
+  // ---------------- HUD buttons ----------------
+  el('btnRecenter').addEventListener('click', function () {
+    resetOrientation(orient.mode === 'gyro' ? '已归零 · 当前朝向设为正面' : '视角已归零');
+  });
+  el('btnHud').addEventListener('click', function () {
+    var off = hudEl.classList.toggle('hud-off');
+    this.classList.toggle('off', off);
+  });
+
+  // ---------------- drag look (touch / mouse) ----------------
+  var drag = { active: false, id: null, x: 0, y: 0 };
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!state.started || orient.mode === 'gyro') return;
+    drag.active = true; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    var sens = 0.0042 * (camera.fov / 70);
+    touch.yaw += dx * sens;
+    touch.pitch = clamp(touch.pitch + dy * sens, -1.35, 1.35);
+  });
+  function endDrag(e) {
+    if (drag.active && (e.pointerId === drag.id || e.type === 'pointercancel')) { drag.active = false; drag.id = null; }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  // double-tap to recenter in touch mode
+  var lastTap = 0;
+  canvas.addEventListener('pointerup', function (e) {
+    if (e.pointerType === 'mouse' || !state.started || orient.mode === 'gyro') return;
+    var now = performance.now();
+    if (now - lastTap < 300) resetOrientation('视角已归零');
+    lastTap = now;
+  });
+  window.addEventListener('keydown', function (e) {
+    keys[e.code] = true;
+    if (!state.started) return;
+    if (e.code === 'KeyR' && orient.mode === 'gyro') resetOrientation('已归零 · 当前朝向设为正面');
+    if (e.code === 'KeyH') { var off = hudEl.classList.toggle('hud-off'); el('btnHud').classList.toggle('off', off); }
+  });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+
+
+// ============================================================
+  //  animation loop — 相机控制 / 渲染 / HUD 骨架（不需要修改）
+  // ============================================================
+  var clock = new THREE.Clock();
+  var time = 0;
+  var frameCount = 0, fpsTimer = 0, uiTimer = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    time += dt;
+
+    // ---- camera：开场漂移 / 陀螺仪姿态 / 触摸拖动 ----
+    if (!state.started) {
+      var idleSpeed = envVal(IDLE_CFG, 'speed', 1);
+      var idlePitch = envVal(IDLE_CFG, 'pitch', 0.04) + Math.sin(time * 0.11 * idleSpeed) * 0.025;
+      var idleYaw = Math.sin(time * 0.12 * idleSpeed) * envVal(IDLE_CFG, 'yaw', 0.42);
+      touchEuler.set(idlePitch, idleYaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(touchEuler);
+    } else if (orient.mode === 'gyro') {
+      applyGyro(dt);
+    } else {
+      applyTouch(dt);
+    }
+
+    // ---- 场景动态：SCENE.build 里用 ctx.onFrame 注册的每帧回调 ----
+    for (var fi = 0; fi < frameCallbacks.length; fi++) frameCallbacks[fi](time, dt);
+
+    taa.render();
+
+    // ---- HUD / stats ----
+    frameCount++; fpsTimer += dt; uiTimer += dt; orient.rateTimer += dt;
+    if (orient.rateTimer >= 0.5) {
+      orient.rate = Math.round(orient.evCount / orient.rateTimer);
+      orient.evCount = 0; orient.rateTimer = 0;
+    }
+    if (fpsTimer >= 0.5) {
+      var fps = Math.round(frameCount / fpsTimer);
+      fpsEl.textContent = fps + ' FPS';
+      frameCount = 0; fpsTimer = 0;
+    }
+    if (uiTimer >= 0.12) {
+      uiTimer = 0;
+      updateSensorPanel();
+    }
+  }
+
+  function updateSensorPanel() {
+    var m = orient.mode;
+    var stale = (m === 'gyro' && orient.rawAlpha !== null && (performance.now() - orient.lastEvent >= 2000));
+    if (m === 'gyro') {
+      sState.textContent = stale ? '数据中断 · 等待传感器' : '姿态传感器已连接';
+    } else if (m === 'pending') {
+      sState.textContent = '等待姿态数据…';
+    } else if (m === 'touch') {
+      sState.textContent = '触摸拖动（无姿态）';
+    } else {
+      sState.textContent = '未开启';
+    }
+    sAlpha.textContent = orient.rawAlpha === null ? '--' : orient.rawAlpha.toFixed(1) + '°';
+    sBeta.textContent = orient.rawBeta === null ? '--' : orient.rawBeta.toFixed(1) + '°';
+    sGamma.textContent = orient.rawGamma === null ? '--' : orient.rawGamma.toFixed(1) + '°';
+    sRate.textContent = (m === 'gyro' ? orient.rate : 0) + '/s';
+    if (m === 'gyro' && orient.rawAlpha === null) { sAlpha.textContent = '--'; }
+  }
+
+  updateViewport(); // refresh labels now that UI refs exist
+  animate();
+})();
+</script>
+</body>
+</html>

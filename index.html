@@ -3321,6 +3321,182 @@
         </div>
       </a>
 
+      <!-- OILRIG 海上石油钻井平台 -->
+      <a href="./oilrig/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-orange-300/50 hover:shadow-2xl hover:shadow-orange-500/10 focus:outline-none focus:ring-2 focus:ring-orange-200">
+        <div class="relative h-44 overflow-hidden bg-gradient-to-b from-[#0a1430] via-[#3a3f68] to-[#ff9a52]">
+          <svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full" aria-hidden="true">
+            <defs>
+              <linearGradient id="oilSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050d1e"/><stop offset=".32" stop-color="#16305a"/><stop offset=".56" stop-color="#3f5580"/><stop offset=".68" stop-color="#c07a64"/><stop offset=".76" stop-color="#ff9d4e"/><stop offset=".82" stop-color="#ffcf7a"/><stop offset=".86" stop-color="#e08a52"/><stop offset="1" stop-color="#e08a52"/></linearGradient>
+              <linearGradient id="oilSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d99a72"/><stop offset=".18" stop-color="#5a5a7a"/><stop offset=".5" stop-color="#22365a"/><stop offset="1" stop-color="#0e1e36"/></linearGradient>
+              <radialGradient id="oilSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3d0"/><stop offset=".18" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9a4a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+              <linearGradient id="oilDeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8078"/><stop offset="1" stop-color="#4a443f"/></linearGradient>
+              <linearGradient id="oilTower" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2f4f6"/><stop offset=".6" stop-color="#c8ced4"/><stop offset="1" stop-color="#8d97a0"/></linearGradient>
+              <linearGradient id="oilFlame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#ff9a2a"/><stop offset="1" stop-color="#ff5a18"/></linearGradient>
+            </defs>
+            <rect width="400" height="210" fill="url(#oilSky)"/>
+            <!-- 太阳与光晕 -->
+            <circle cx="318" cy="152" r="64" fill="url(#oilSun)"/>
+            <circle cx="318" cy="152" r="12" fill="#fff2cc"/>
+            <!-- 暮云 -->
+            <g fill="#ffb27a" opacity=".5"><ellipse cx="80" cy="118" rx="70" ry="7"/><ellipse cx="250" cy="108" rx="86" ry="6"/><ellipse cx="360" cy="124" rx="50" ry="5"/></g>
+            <g fill="#6a6a8c" opacity=".5"><ellipse cx="150" cy="96" rx="90" ry="8"/><ellipse cx="330" cy="88" rx="70" ry="7"/></g>
+            <!-- 海面 -->
+            <rect x="0" y="164" width="400" height="46" fill="url(#oilSea)"/>
+            <path d="M0 164 L400 164 L400 170 L0 170 Z" fill="#c89a82" opacity=".45"/>
+            <!-- 落日海面金光 -->
+            <g fill="#ffd08a"><ellipse cx="318" cy="170" rx="26" ry="1.6" opacity=".9"/><ellipse cx="310" cy="176" rx="18" ry="1.4" opacity=".7"/><ellipse cx="326" cy="182" rx="13" ry="1.3" opacity=".55"/><ellipse cx="314" cy="189" rx="9" ry="1.2" opacity=".4"/><ellipse cx="322" cy="197" rx="6" ry="1.1" opacity=".3"/></g>
+            <g stroke="#8fb0d0" stroke-width="1" opacity=".35" fill="none"><path d="M0 176 Q30 173 60 176 T120 176 T180 177"/><path d="M200 186 Q240 183 280 186 T360 187"/><path d="M40 198 Q80 195 120 198 T200 199"/><path d="M230 172 Q260 170 290 172"/></g>
+            <!-- 补给船 -->
+            <g>
+              <path d="M300 178 L356 178 L350 186 L306 186 Z" fill="#d6d9db"/>
+              <path d="M306 184 L350 184 L349 188 L307 188 Z" fill="#9c3626"/>
+              <rect x="308" y="170" width="20" height="8" fill="#e4e7e9"/>
+              <rect x="312" y="166" width="12" height="5" fill="#d6d9db"/>
+              <rect x="316" y="163" width="4" height="4" fill="#2e353c"/>
+              <rect x="317" y="164" width="2.4" height="1.2" fill="#9c3626"/>
+              <circle cx="311" cy="174" r="1.2" fill="#ffd98c"/><circle cx="316" cy="174" r="1.2" fill="#ffd98c"/><circle cx="321" cy="174" r="1.2" fill="#7fa4c0"/>
+              <rect x="330" y="172" width="12" height="6" fill="#16525c"/><rect x="332" y="168" width="11" height="6" fill="#a84e16"/>
+            </g>
+            <!-- 远海平台剪影 -->
+            <g fill="#1b222b">
+              <rect x="26" y="152" width="34" height="3"/>
+              <rect x="34" y="155" width="4" height="12"/><rect x="48" y="155" width="4" height="12"/>
+              <path d="M36 152 L40 126 L44 126 L48 152 Z"/>
+              <path d="M40 126 L40 118" stroke="#1b222b" stroke-width="1.4"/>
+            </g>
+            <circle cx="40" cy="115" r="2.4" fill="#ff7a2a"/>
+            <!-- 主平台：立柱 + 浮筒 -->
+            <g>
+              <!-- 四根立柱 -->
+              <rect x="112" y="150" width="11" height="52" fill="#b9c1c8"/>
+              <rect x="112" y="188" width="11" height="4" fill="#8f3528"/>
+              <rect x="238" y="150" width="11" height="52" fill="#b9c1c8"/>
+              <rect x="238" y="188" width="11" height="4" fill="#8f3528"/>
+              <!-- 甲板主梁与斜撑 -->
+              <rect x="96" y="142" width="170" height="9" fill="url(#oilDeck)"/>
+              <rect x="96" y="142" width="170" height="2.2" fill="#e2b41c"/>
+              <path d="M112 151 L185 142 M238 151 L170 142 M118 143 L140 151 M226 143 L204 151" stroke="#3a3f46" stroke-width="2.4" fill="none"/>
+              <!-- 水线浪花 -->
+              <ellipse cx="117" cy="189" rx="12" ry="2.4" fill="#dfe9f0" opacity=".8"/>
+              <ellipse cx="243" cy="189" rx="12" ry="2.4" fill="#dfe9f0" opacity=".8"/>
+            </g>
+            <!-- 钻台 -->
+            <rect x="128" y="132" width="100" height="9" fill="#3e444c"/>
+            <rect x="128" y="132" width="100" height="1.8" fill="#ff9a2a" opacity=".8"/>
+            <!-- 井架（白色格构） -->
+            <g stroke="url(#oilTower)" fill="none" stroke-linecap="round">
+              <path d="M168 132 L182 30 M238 132 L224 30" stroke-width="3.6"/>
+              <path d="M170 132 L183 30 M236 132 L223 30" stroke-width="1.6"/>
+            </g>
+            <g stroke="#d6dbe0" stroke-width="1.5" fill="none">
+              <path d="M170 116 L236 106 M169 100 L237 90 M172 84 L234 74 M175 68 L231 58 M178 52 L228 44 M181 40 L226 34"/>
+              <path d="M170 116 L237 90 M236 106 L169 100 M169 100 L234 74 M237 90 L172 84 M172 84 L231 58 M234 74 L175 68 M175 68 L228 44 M231 58 L178 52 M178 52 L226 34"/>
+              <path d="M190 132 L194 30 M216 132 L212 30" stroke-width="1"/>
+            </g>
+            <!-- 立根与顶驱 -->
+            <g fill="#8a4a2a"><rect x="194" y="72" width="2.4" height="52"/><rect x="199" y="70" width="2.4" height="54"/><rect x="204" y="72" width="2.4" height="52"/><rect x="209" y="71" width="2.4" height="53"/></g>
+            <rect x="197" y="56" width="16" height="10" fill="#e0561a"/>
+            <rect x="200" y="48" width="10" height="8" fill="#e2b41c"/>
+            <!-- 天车台与红灯 -->
+            <rect x="178" y="26" width="48" height="5" fill="#3e444c"/>
+            <path d="M203 26 L203 12" stroke="#c8ced4" stroke-width="1.6"/>
+            <circle cx="203" cy="11" r="3.2" fill="#ff3a20"/>
+            <!-- 井架灯 -->
+            <g fill="#eaf4ff"><circle cx="182" cy="30" r="2"/><circle cx="224" cy="30" r="2"/><circle cx="168" cy="76" r="1.8"/><circle cx="238" cy="76" r="1.8"/><circle cx="186" cy="56" r="1.6"/><circle cx="220" cy="56" r="1.6"/></g>
+            <!-- 司钻房 -->
+            <rect x="200" y="124" width="24" height="12" fill="#d4d8dc"/>
+            <rect x="203" y="127" width="18" height="6" fill="#8fc2d2" opacity=".9"/>
+            <rect x="200" y="124" width="24" height="1.6" fill="#394149"/>
+            <!-- 烟囱与烟 -->
+            <rect x="222" y="112" width="4" height="24" fill="#d4d8dc"/><rect x="222" y="113" width="4" height="3.4" fill="#b63426"/>
+            <g fill="#aab2bc" opacity=".5"><ellipse cx="232" cy="106" rx="7" ry="4"/><ellipse cx="244" cy="100" rx="10" ry="5"/><ellipse cx="260" cy="96" rx="13" ry="6"/></g>
+            <!-- 火炬臂与火焰 -->
+            <path d="M248 132 L332 104" stroke="#9aa2aa" stroke-width="2.4"/>
+            <path d="M248 136 L332 106 M260 128 L290 122 M286 118 L310 112" stroke="#9aa2aa" stroke-width="1.2"/>
+            <path d="M336 104 Q330 92 336 80 Q342 92 338 104 Z" fill="url(#oilFlame)"/>
+            <path d="M336 102 Q333 94 336 88 Q339 94 338 102 Z" fill="#fff0b0"/>
+            <circle cx="336" cy="95" r="14" fill="#ff8a3a" opacity=".3"/>
+            <!-- 吊机 -->
+            <g>
+              <rect x="256" y="126" width="12" height="18" fill="#eef1f3"/>
+              <rect x="256" y="140" width="12" height="4" fill="#e0561a"/>
+              <path d="M262 126 L262 112 L294 124" stroke="#e8ecef" stroke-width="2.6" fill="none"/>
+              <path d="M262 112 L250 124 M262 112 L268 124" stroke="#c8ced4" stroke-width="1.4"/>
+              <path d="M262 113 L290 124 M268 120 L286 126" stroke="#c8ced4" stroke-width="1"/>
+              <path d="M294 124 L294 140" stroke="#394149" stroke-width="1"/>
+              <rect x="292" y="140" width="4" height="4" fill="#e2b41c"/>
+              <circle cx="262" cy="110" r="2.6" fill="#ff5a3a"/>
+            </g>
+            <!-- 生活居所（左侧多层白楼 + 橙带 + 暖窗） -->
+            <g>
+              <rect x="58" y="86" width="44" height="58" fill="#dcd9d2"/>
+              <rect x="58" y="86" width="44" height="3" fill="#e6e3dc"/>
+              <rect x="58" y="102" width="44" height="3" fill="#e0561a"/>
+              <rect x="58" y="124" width="44" height="3" fill="#e0561a"/>
+              <g fill="#ffd98c"><rect x="63" y="92" width="6" height="6"/><rect x="73" y="92" width="6" height="6"/><rect x="86" y="92" width="6" height="6"/><rect x="63" y="108" width="6" height="6"/><rect x="82" y="108" width="6" height="6"/><rect x="92" y="108" width="6" height="6"/><rect x="63" y="130" width="6" height="6"/><rect x="73" y="130" width="6" height="6"/><rect x="92" y="130" width="6" height="6"/></g>
+              <g fill="#4d708c"><rect x="82" y="92" width="6" height="6"/><rect x="73" y="108" width="6" height="6"/></g>
+              <!-- 救生艇 -->
+              <ellipse cx="82" cy="144" rx="11" ry="4.6" fill="#e0561a"/>
+              <ellipse cx="82" cy="142" rx="11" ry="3.4" fill="#ff7a3a"/>
+              <rect x="76" y="140" width="12" height="2" fill="#fff" opacity=".8"/>
+              <!-- 屋顶设备 -->
+              <rect x="66" y="80" width="10" height="6" fill="#8c9399"/>
+              <rect x="82" y="82" width="8" height="4" fill="#b9c1c8"/>
+              <path d="M94 80 L94 68" stroke="#c8ced4" stroke-width="1.6"/>
+              <circle cx="94" cy="67" r="2" fill="#ff3a20"/>
+              <!-- 直升机甲板（悬挑） -->
+              <ellipse cx="70" cy="76" rx="36" ry="7" fill="#2f3b37"/>
+              <ellipse cx="70" cy="75" rx="36" ry="6" fill="none" stroke="#e6c21e" stroke-width="1.8"/>
+              <g stroke="#b9c1c8" stroke-width="2"><path d="M40 78 L62 86 M100 78 L78 86 M70 82 L70 90 M52 78 L58 86 M88 78 L82 86"/></g>
+              <!-- 直升机 -->
+              <g>
+                <ellipse cx="70" cy="70" rx="9" ry="3.6" fill="#e4e6e6"/>
+                <rect x="78" y="68.6" width="10" height="1.8" fill="#e4e6e6"/>
+                <path d="M86 68 L86 63" stroke="#e4e6e6" stroke-width="1.6"/>
+                <path d="M62 68 L68 66.4 L68 69.6 Z" fill="#4d708c"/>
+                <path d="M70 66 L70 63.6 M58 64 L82 64" stroke="#394149" stroke-width="1.2" opacity=".8"/>
+                <path d="M63 74 L77 74 M65 74 L65 77 L75 77 L75 74" stroke="#394149" stroke-width="1.3" fill="none"/>
+              </g>
+            </g>
+            <!-- 甲板设备：管排（右侧） -->
+            <g>
+              <rect x="262" y="152" width="60" height="2" fill="#394149"/>
+              <rect x="266" y="154" width="2" height="10" fill="#394149"/><rect x="298" y="154" width="2" height="10" fill="#394149"/><rect x="316" y="154" width="2" height="10" fill="#394149"/>
+              <g stroke="#9a5a36" stroke-width="3"><path d="M254 150 L322 150"/><path d="M254 145 L322 145"/><path d="M254 140 L322 140"/></g>
+              <g stroke="#d6b06a" stroke-width="3" stroke-dasharray="1.5 9"><path d="M254 150 L322 150"/><path d="M254 145 L322 145"/><path d="M254 140 L322 140"/></g>
+            </g>
+            <!-- 集装箱堆（左侧） -->
+            <g>
+              <rect x="14" y="136" width="40" height="16" fill="#16525c"/>
+              <rect x="16" y="120" width="40" height="16" fill="#a84e16"/>
+              <g stroke="#0d3a42" stroke-width="1.2"><path d="M20 136 L20 152 M26 136 L26 152 M32 136 L32 152 M38 136 L38 152 M44 136 L44 152 M50 136 L50 152"/></g>
+              <g stroke="#7c3a10" stroke-width="1.2"><path d="M22 120 L22 136 M28 120 L28 136 M34 120 L34 136 M40 120 L40 136 M46 120 L46 136 M52 120 L52 136"/></g>
+              <rect x="54" y="140" width="30" height="12" fill="#8a2e22"/>
+            </g>
+            <!-- 系缆绞车与浮标 -->
+            <g>
+              <rect x="230" y="150" width="16" height="7" fill="#394149"/>
+              <circle cx="238" cy="148" r="5" fill="#ff8a6a"/>
+              <circle cx="238" cy="148" r="2.6" fill="#16181b"/>
+              <rect x="272" y="163" width="2.4" height="10" fill="#b63426"/>
+              <path d="M266 173 L278 173 L276 179 L268 179 Z" fill="#b63426"/>
+              <circle cx="273" cy="162" r="2" fill="#50ff9a"/>
+            </g>
+            <!-- 海鸥 -->
+            <g stroke="#e8ecef" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M150 56 Q154 52 158 56 Q162 52 166 56"/><path d="M296 58 Q299 55 302 58 Q305 55 308 58"/><path d="M84 46 Q87 43 90 46 Q93 43 96 46"/></g>
+          </svg>
+          <div class="absolute top-3 left-3 tag px-2.5 py-1 rounded-md bg-black/40 border border-white/10 text-[11px] text-orange-100">写实 3A · 石油钻井平台 · 海上黄昏 · 手机姿态</div>
+        </div>
+        <div class="p-6">
+          <h2 class="text-xl font-semibold group-hover:text-orange-200 transition-colors">海上 · 半潜式石油钻井平台</h2>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">黄昏时分站在<b class="text-slate-200">半潜式钻井平台</b>的主甲板上：正前方是架在钢腿斜撑与钢梯上的<b class="text-slate-200">钻台</b>与白色格构<b class="text-slate-200">井架</b>，钻杆立根、顶驱、游车、二层台、天车台红灯与暖冷的照明灯；甲板上黄线、舱口盖、管排、集装箱、系缆绞车，头顶悬挑着带桁架支撑的<b class="text-slate-200">直升机甲板</b>与待命的直升机；左侧四层生活居所亮着成排暖窗，橙带饰条、<b class="text-slate-200">橘色全封闭救生艇</b>挂在吊艇架上，屋顶卫星罩与旋转雷达。转过右后方，格构臂<b class="text-slate-200">吊机</b>、散料罐、泥浆罐与冒烟的烟囱；远方<b class="text-slate-200">火炬臂</b>喷出跳动的火焰，补给船在栏杆外随浪起伏，海鸥盘旋，落日沉向海平线，金斑在波浪上闪烁。</p>
+          <div class="mt-5 flex items-center justify-between">
+            <span class="text-xs text-slate-500">手机陀螺仪环顾 · 触摸拖动 · 归零 / 进入 →</span>
+            <span class="text-orange-200 group-hover:translate-x-1 transition-transform">进入 →</span>
+          </div>
+        </div>
+      </a>
+
                   <!-- NETBAR 网吧 -->
       <a href="./netbar/" class="card group relative block overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 hover:border-fuchsia-300/50 hover:shadow-2xl hover:shadow-fuchsia-500/10 focus:outline-none focus:ring-2 focus:ring-fuchsia-200">
         <div class="relative h-48 overflow-hidden bg-gradient-to-b from-[#05060f] via-[#120a24] to-[#070912]">
