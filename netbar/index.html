@@ -1103,6 +1103,10 @@
       var occupied = { 'R-1': 0, 'R-4': 1, 'R-6': 2, 'L-2': 3, 'L-4': 4, 'L-7': 5 };
       var playersAnimated = [];
       var screenGlows = [];
+      var deskFans = [];
+      var steamSprites = [];
+      var luckyPaw = null;
+      var staffAnim = null;
       var keyTintHex = [0xffffff, 0x9fe8ff, 0xff9ad8, 0xb8ffc0, 0xffe0a0];
       var chairAccHex = [0xd2492a, 0x1aa0cc, 0xd12a74, 0x6848c8, 0x2aa866];
 
@@ -1111,7 +1115,21 @@
         return (k * 2 + (side === 1 ? 0 : 3)) % 6;
       }
 
-      // 每站隔断（左右各 9 块：站与站之间）——烟色透明亚克力 + 顶边细灯条
+      // 机位号牌贴图（A1..A8 / B1..B8）
+      var numTexCache = {};
+      function numPlateTex(label, hexCss) {
+        if (numTexCache[label]) return numTexCache[label];
+        var t = ctx.makeTex(96, 48, function (g, W, H) {
+          g.fillStyle = '#0b0d16'; g.fillRect(0, 0, W, H);
+          g.strokeStyle = hexCss; g.lineWidth = 3; g.strokeRect(3, 3, W - 6, H - 6);
+          g.fillStyle = hexCss; g.font = 'bold 27px Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.shadowColor = hexCss; g.shadowBlur = 8;
+          g.fillText(label, W / 2, H / 2 + 1);
+          g.shadowBlur = 0; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        });
+        numTexCache[label] = t; return t;
+      }
+      // 每站隔断（左右各 9 块：站与站之间）——烟色透明亚克力 + 顶边细灯条 + 机位号牌
       [-1, 1].forEach(function (sd) {
         for (var pi = 0; pi <= 8; pi++) {
           var pz = 3.975 - pi * 2.15;
@@ -1124,6 +1142,14 @@
           // 底座夹
           addBox(0.05, 0.07, 0.055, sd * 2.10, 0.80, pz, matDarkMetal);
           addBox(0.05, 0.07, 0.055, sd * 3.30, 0.80, pz, matDarkMetal);
+          // 机位号牌（双面）
+          if (pi < 8) {
+            var lab = (sd === 1 ? 'A' : 'B') + (pi + 1);
+            var css = pi % 2 ? '#ff6ac8' : '#5fe4ff';
+            var pmat = ctx.flat({ map: numPlateTex(lab, css) });
+            var pl1 = new T.Mesh(new T.PlaneGeometry(0.21, 0.105), pmat); pl1.position.set(sd * 2.17, 1.373, pz + 0.028); ctx.scene.add(pl1);
+            var pl2 = new T.Mesh(new T.PlaneGeometry(0.21, 0.105), pmat); pl2.position.set(sd * 2.17, 1.373, pz - 0.028); pl2.rotation.y = Math.PI; ctx.scene.add(pl2);
+          }
         }
       });
 
@@ -1196,6 +1222,26 @@
         });
         var lift = new T.Mesh(liftGeo, matMetal); lift.position.y = 0.30; g.add(lift);
         var base = new T.Mesh(baseGeo, matDark); base.position.y = 0.08; g.add(base);
+        return g;
+      }
+
+      function makeDeskFan(px, pz, ry) {
+        var g = new T.Group(); g.position.set(px, 0.79, pz); g.rotation.y = ry;
+        var b = new T.Mesh(new T.CylinderGeometry(0.065, 0.08, 0.022, 14), matBlack); b.position.y = 0.011; g.add(b);
+        var neck = new T.Mesh(new T.CylinderGeometry(0.012, 0.014, 0.20, 8), matDarkMetal); neck.position.y = 0.12; g.add(neck);
+        var headG = new T.Group(); headG.position.y = 0.26; g.add(headG);
+        var hub = new T.Mesh(new T.CylinderGeometry(0.034, 0.034, 0.05, 10), matDarkMetal); hub.rotation.x = Math.PI / 2; headG.add(hub);
+        var ring = new T.Mesh(new T.TorusGeometry(0.15, 0.012, 6, 20), matMetal); ring.position.z = 0.02; headG.add(ring);
+        var ring2 = new T.Mesh(new T.TorusGeometry(0.095, 0.006, 5, 16), matMetal); ring2.position.z = 0.028; headG.add(ring2);
+        var blades = new T.Group(); blades.position.z = 0.032; headG.add(blades);
+        var bladeMat = std(0x56b0de, { roughness: 0.42, envMapIntensity: 0.5 });
+        for (var i = 0; i < 3; i++) {
+          var bl = new T.Mesh(new T.BoxGeometry(0.112, 0.044, 0.008), bladeMat);
+          bl.position.set(Math.cos(i * 2.094) * 0.058, Math.sin(i * 2.094) * 0.058, 0);
+          bl.rotation.z = i * 2.094; bl.rotation.x = 0.3; blades.add(bl);
+        }
+        ctx.scene.add(g);
+        deskFans.push({ blades: blades, spd: 5.5 + rnd() * 2, ph: rnd() * 6 });
         return g;
       }
 
@@ -1296,13 +1342,15 @@
           tFan2.rotation.y = -sd * Math.PI / 2; tFan2.position.set(sd * 3.04 - sd * 0.1105, 1.0, tz); ctx.scene.add(tFan2);
           ctx.addGlow(sd * 3.04, 1.0, tz + 0.42, 0.55, 0xff5ad0, 0.14);
 
-          // 耳机挂在显示器左侧（或放桌上）
+          // 耳机挂在立式耳机架上
           var hs = new T.Group();
-          hs.position.set(sd * 2.82, 0.84, zc - 0.43 + (rnd() - 0.5) * 0.06);
-          hs.rotation.y = sd * 0.45 + (rnd() - 0.5) * 0.6;
-          var hb = new T.Mesh(headBandGeo, matHeadset); hb.position.y = 0.10; hs.add(hb);
+          hs.position.set(sd * 2.84, 0.795, zc - 0.44 + (rnd() - 0.5) * 0.05);
+          hs.rotation.y = sd * 0.35 + (rnd() - 0.5) * 0.5;
+          var hBase = new T.Mesh(new T.CylinderGeometry(0.062, 0.072, 0.014, 12), matBlack); hBase.position.y = 0.007; hs.add(hBase);
+          var hPole = new T.Mesh(new T.CylinderGeometry(0.011, 0.013, 0.255, 8), matMetal); hPole.position.y = 0.135; hs.add(hPole);
+          var hb = new T.Mesh(headBandGeo, matHeadset); hb.position.y = 0.278; hs.add(hb);
           [-1, 1].forEach(function (s) {
-            var hc = new T.Mesh(headCupGeo, matHeadset); hc.scale.set(0.8, 0.9, 1.0); hc.position.set(s * 0.10, 0.005, 0); hs.add(hc);
+            var hc = new T.Mesh(headCupGeo, matHeadset); hc.scale.set(0.78, 0.95, 1.0); hc.position.set(s * 0.10, 0.195, 0); hs.add(hc);
           });
           ctx.scene.add(hs);
 
@@ -1312,7 +1360,7 @@
           qr.rotation.y = sd * -0.4; qr.rotation.x = -0.32; qr.rotation.order = 'YXZ';
           ctx.scene.add(qr);
 
-          // 桌面杂物：饮料罐 / 泡面 / 手机
+          // 桌面杂物：饮料罐 / 泡面 / 瓶装冰红茶 / 零食袋 / 手机
           if (rnd() < 0.62) {
             var can = new T.Mesh(canGeo, matCanCols[Math.floor(rnd() * matCanCols.length)]);
             can.position.set(sd * (2.74 + rnd() * 0.16), 0.84, zc - 0.34 + rnd() * 0.12);
@@ -1323,9 +1371,29 @@
             cup.position.set(sd * (2.92 + rnd() * 0.1), 0.833, zc - 0.42 + rnd() * 0.1);
             cup.rotation.y = rnd() * 3; cup.castShadow = true; ctx.scene.add(cup);
           }
-          if (rnd() < 0.3) {
-            var ph = addBox(0.075, 0.009, 0.15, sd * (2.38 + rnd() * 0.1), 0.786, zc + (rnd() - 0.5) * 0.3, matBlack);
-            ph.rotation.y = rnd() * 1.2;
+          if (rnd() < 0.36) {
+            var btl = new T.Group(); btl.position.set(sd * (2.72 + rnd() * 0.12), 0.783, zc - 0.26 - rnd() * 0.1);
+            var btlBody = new T.Mesh(new T.CylinderGeometry(0.030, 0.034, 0.15, 12), ctx.std({ color: C(0xd8a860), transparent: true, opacity: 0.86, roughness: 0.2, envMapIntensity: 0.8 }));
+            btlBody.position.y = 0.078; btlBody.castShadow = true; btl.add(btlBody);
+            var btlLabel = new T.Mesh(new T.CylinderGeometry(0.0325, 0.0325, 0.055, 12), std(0xd84838, { roughness: 0.55 })); btlLabel.position.y = 0.075; btl.add(btlLabel);
+            var btlCap = new T.Mesh(new T.CylinderGeometry(0.02, 0.024, 0.028, 10), std(0xf2f2f2, { roughness: 0.5 })); btlCap.position.y = 0.166; btl.add(btlCap);
+            ctx.scene.add(btl);
+          }
+          if (rnd() < 0.42) {
+            var bagCol = [0xd83a3a, 0xffb03a, 0x3a8ae8, 0x4ac86a][Math.floor(rnd() * 4)];
+            var bag = new T.Mesh(new T.BoxGeometry(0.085, 0.115, 0.028), std(bagCol, { roughness: 0.55, envMapIntensity: 0.3 }));
+            bag.position.set(sd * (2.80 + rnd() * 0.08), 0.845, zc + 0.30 + rnd() * 0.1);
+            bag.rotation.set(-0.25, rnd() * 1.5, (rnd() - 0.5) * 0.4); bag.castShadow = true; ctx.scene.add(bag);
+          }
+          if (rnd() < 0.45) {
+            var phg = new T.Group(); phg.position.set(sd * (2.38 + rnd() * 0.12), 0.786, zc + (rnd() - 0.5) * 0.34); phg.rotation.y = rnd() * 1.4 - 0.7;
+            var phb = new T.Mesh(new T.BoxGeometry(0.075, 0.009, 0.15), matBlack); phg.add(phb);
+            var phs = new T.Mesh(new T.PlaneGeometry(0.062, 0.13), basic(0x27384f)); phs.rotation.x = -Math.PI / 2; phs.position.y = 0.0052; phg.add(phs);
+            ctx.scene.add(phg);
+          }
+          // 桌面小风扇（个别机位）
+          if ((sd === 1 && k === 2) || (sd === -1 && k === 5)) {
+            makeDeskFan(sd * 2.86, zc + 0.36, sd > 0 ? -Math.PI / 2 + 0.5 : Math.PI / 2 - 0.5);
           }
 
           // 椅子 + 玩家
@@ -1734,6 +1802,183 @@
       })();
 
       // ============================================================
+      //  8b. 细节补充：热泡面与蒸汽 / 门垫 / 线槽 / 喷淋管 / 监控 / 路由器 / 配电箱 / 雨伞架 / 招财猫 / 店员
+      // ============================================================
+      // 热泡面 + 筷子 + 升腾蒸汽（右排 A2 机位，靠近起点）
+      (function () {
+        var zc = stationZ[1], hx = 2.84, hz = zc - 0.30;
+        var hotCup = new T.Mesh(noodleGeo, matNoodle); hotCup.position.set(hx, 0.835, hz); hotCup.rotation.y = 0.8; hotCup.castShadow = true; ctx.scene.add(hotCup);
+        var lid = new T.Mesh(new T.CylinderGeometry(0.056, 0.056, 0.008, 14), std(0xe8e2d2, { roughness: 0.7 })); lid.position.set(hx + 0.055, 0.855, hz + 0.055); lid.rotation.z = 0.9; ctx.scene.add(lid);
+        [0, 1].forEach(function (i) {
+          var ch = new T.Mesh(new T.CylinderGeometry(0.005, 0.004, 0.24, 5), std(0xc89a5a, { roughness: 0.6 }));
+          ch.position.set(hx - 0.13 + i * 0.026, 0.86, hz + 0.02); ch.rotation.z = 1.0 + i * 0.06; ch.rotation.y = 0.4; ctx.scene.add(ch);
+        });
+        for (var si = 0; si < 3; si++) {
+          var sp = new T.Sprite(new T.SpriteMaterial({ map: hazeTex, color: 0xcfe2ff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+          sp.position.set(hx, 0.92, hz); sp.scale.set(0.14, 0.2, 1); ctx.scene.add(sp);
+          steamSprites.push({ sp: sp, ph: si * 0.33, x: hx, z: hz });
+        }
+      })();
+
+      // 入口门垫「欢迎光临」
+      (function () {
+        var doorMatTex = ctx.makeTex(256, 128, function (g, W, H) {
+          g.fillStyle = '#3a1518'; g.fillRect(0, 0, W, H);
+          g.strokeStyle = '#c8a24a'; g.lineWidth = 5; g.strokeRect(8, 8, W - 16, H - 16);
+          for (var i = 0; i < 500; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.22)' : 'rgba(255,220,180,.05)'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 1); }
+          g.textAlign = 'center';
+          g.fillStyle = '#e0b860'; g.font = 'bold 32px "Microsoft YaHei", sans-serif'; g.fillText('欢 迎 光 临', W / 2, 60);
+          g.fillStyle = '#c8a24a'; g.font = 'bold 15px sans-serif'; g.fillText('WELCOME · MIDNIGHT NET CAFE', W / 2, 90);
+          g.textAlign = 'left';
+        });
+        var matM = new T.Mesh(new T.PlaneGeometry(1.85, 0.86), ctx.std({ map: doorMatTex, roughness: 0.95, envMapIntensity: 0.08 }));
+        matM.rotation.x = -Math.PI / 2; matM.rotation.z = Math.PI; matM.position.set(0, 0.012, 10.42); matM.receiveShadow = true; ctx.scene.add(matM);
+      })();
+
+      // 桌边地面线槽
+      [-1, 1].forEach(function (sd) {
+        addBox(0.07, 0.028, deskLen, sd * 3.23, 0.014, deskZc, std(0x15171e, { roughness: 0.7, envMapIntensity: 0.15 }), { cast: false });
+      });
+
+      // 消防喷淋管（红色横管 + 喷头）
+      (function () {
+        var matPipe = std(0xb02a24, { roughness: 0.45, metalness: 0.4, envMapIntensity: 0.45 });
+        [9.6, 0.6, -8.8].forEach(function (pz) {
+          var pipe = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 8.4, 8), matPipe);
+          pipe.rotation.z = Math.PI / 2; pipe.position.set(0, 3.15, pz); ctx.scene.add(pipe);
+          [-3.6, -1.2, 1.2, 3.6].forEach(function (hx) {
+            var head = new T.Mesh(new T.CylinderGeometry(0.012, 0.02, 0.07, 6), matMetal); head.position.set(hx, 3.105, pz); ctx.scene.add(head);
+          });
+        });
+      })();
+
+      // 半球监控摄像头（入口右上方）
+      (function () {
+        var cctv = new T.Group(); cctv.position.set(3.2, 3.26, 10.3);
+        var cbase = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.045, 16), matWhite); cbase.position.y = -0.022; cctv.add(cbase);
+        var cdome = new T.Mesh(new T.SphereGeometry(0.085, 14, 10, 0, 6.283, Math.PI / 2, Math.PI / 2), std(0x14161c, { roughness: 0.2, metalness: 0.3, envMapIntensity: 0.9 })); cdome.position.y = -0.045; cctv.add(cdome);
+        var cled = new T.Mesh(new T.SphereGeometry(0.011, 6, 5), basic(0xff3a3a)); cled.position.set(0.03, -0.065, 0.03); cctv.add(cled);
+        ctx.scene.add(cctv);
+      })();
+
+      // 墙面路由器（左上角，三根天线 + 指示灯）
+      (function () {
+        var rg = new T.Group(); rg.position.set(-5.05, 2.22, Z1 - 0.13); rg.rotation.y = Math.PI;
+        var rb = new T.Mesh(new T.BoxGeometry(0.30, 0.15, 0.05), std(0x16181f, { roughness: 0.5, envMapIntensity: 0.3 })); rb.castShadow = true; rg.add(rb);
+        for (var a = -1; a <= 1; a++) {
+          var ant = new T.Mesh(new T.CylinderGeometry(0.007, 0.009, 0.22, 6), matBlack);
+          ant.position.set(a * 0.11, 0.17, -0.01); ant.rotation.z = a * 0.22; ant.rotation.x = -0.12; rg.add(ant);
+        }
+        for (var l = 0; l < 4; l++) {
+          var led = new T.Mesh(new T.PlaneGeometry(0.016, 0.012), basic([0x4be08a, 0x4be08a, 0x36d8ff, 0xffb03a][l]));
+          led.position.set(-0.09 + l * 0.045, -0.045, 0.0265); rg.add(led);
+        }
+        ctx.scene.add(rg);
+        ctx.addGlow(-5.05, 2.22, Z1 - 0.36, 0.75, 0x36d8ff, 0.08);
+      })();
+
+      // 墙面配电箱（入口右侧）
+      (function () {
+        addBox(0.34, 0.46, 0.09, 1.40, 1.56, Z1 - 0.085, std(0x8a929e, { roughness: 0.5, metalness: 0.3, envMapIntensity: 0.5 }));
+        addBox(0.29, 0.40, 0.012, 1.40, 1.56, Z1 - 0.136, std(0xa8b0bc, { roughness: 0.45, metalness: 0.35, envMapIntensity: 0.55 }));
+        var l1 = new T.Mesh(new T.PlaneGeometry(0.018, 0.018), basic(0xff4a4a)); l1.position.set(1.30, 1.73, Z1 - 0.145); l1.rotation.y = Math.PI; ctx.scene.add(l1);
+        var l2 = new T.Mesh(new T.PlaneGeometry(0.018, 0.018), basic(0x4be08a)); l2.position.set(1.38, 1.73, Z1 - 0.145); l2.rotation.y = Math.PI; ctx.scene.add(l2);
+        addBox(0.02, 0.09, 0.02, 1.50, 1.56, Z1 - 0.148, matDarkMetal, { cast: false });
+      })();
+
+      // 入口雨伞架（两把收起的雨伞）
+      (function () {
+        var ux = 1.42, uz = 11.02;
+        var matHold = std(0x3a3e48, { roughness: 0.4, metalness: 0.6, envMapIntensity: 0.6, side: T.DoubleSide });
+        var holder = new T.Mesh(new T.CylinderGeometry(0.125, 0.115, 0.46, 16, 1, true), matHold); holder.position.set(ux, 0.23, uz); ctx.scene.add(holder);
+        var hBot = new T.Mesh(new T.CylinderGeometry(0.115, 0.115, 0.02, 16), matDark); hBot.position.set(ux, 0.01, uz); ctx.scene.add(hBot);
+        function umb(ox, oz, lean, colHex, hsHex) {
+          var ug = new T.Group(); ug.position.set(ux + ox, 0.05, uz + oz); ug.rotation.z = lean; ug.rotation.x = lean * 0.7;
+          var canopy = new T.Mesh(new T.ConeGeometry(0.044, 0.70, 8), std(colHex, { roughness: 0.5, envMapIntensity: 0.4 })); canopy.position.y = 0.39; canopy.rotation.x = Math.PI; canopy.castShadow = true; ug.add(canopy);
+          var shaft = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.86, 6), matMetal); shaft.position.y = 0.45; ug.add(shaft);
+          var handle = new T.Mesh(new T.TorusGeometry(0.038, 0.010, 5, 10, Math.PI), std(hsHex, { roughness: 0.4 })); handle.position.y = 0.90; ug.add(handle);
+          ctx.scene.add(ug);
+        }
+        umb(-0.04, 0.02, 0.14, 0x2a6ad8, 0x1a1c22);
+        umb(0.05, -0.03, -0.12, 0xd2492a, 0x3a2a1a);
+      })();
+
+      // 收银台：招财猫 / 刷卡机 / 笔筒 / 小票卷 / 店员高脚凳 + 店员
+      (function () {
+        // 招财猫（面朝店内）
+        var g = new T.Group(); g.position.set(-3.98, 1.085, 9.26); g.rotation.y = Math.PI;
+        var matCat = std(0xf2f0e8, { roughness: 0.32, envMapIntensity: 0.6 });
+        var body = new T.Mesh(new T.SphereGeometry(1, 14, 12), matCat); body.scale.set(0.084, 0.104, 0.074); body.position.y = 0.09; body.castShadow = true; g.add(body);
+        var head = new T.Mesh(new T.SphereGeometry(0.07, 14, 12), matCat); head.position.set(0, 0.205, 0.005); g.add(head);
+        [-1, 1].forEach(function (s) {
+          var ear = new T.Mesh(new T.ConeGeometry(0.026, 0.05, 8), matCat); ear.position.set(s * 0.042, 0.268, 0.005); ear.rotation.z = -s * 0.25; g.add(ear);
+          var earIn = new T.Mesh(new T.SphereGeometry(0.013, 6, 5), std(0xe89a9a)); earIn.scale.set(1, 0.8, 0.5); earIn.position.set(s * 0.042, 0.262, 0.018); g.add(earIn);
+          var eye = new T.Mesh(new T.SphereGeometry(0.009, 6, 5), matBlack); eye.position.set(s * 0.026, 0.214, 0.064); g.add(eye);
+        });
+        var collar = new T.Mesh(new T.TorusGeometry(0.056, 0.010, 6, 16), std(0xd82828, { roughness: 0.5 })); collar.rotation.x = Math.PI / 2; collar.position.y = 0.155; g.add(collar);
+        var bell = new T.Mesh(new T.SphereGeometry(0.015, 8, 6), matGold); bell.position.set(0, 0.148, 0.056); g.add(bell);
+        var coin = new T.Mesh(new T.CylinderGeometry(0.042, 0.042, 0.012, 14), matGold); coin.rotation.x = Math.PI / 2; coin.position.set(0, 0.096, 0.070); g.add(coin);
+        var pawL = new T.Mesh(new T.SphereGeometry(0.025, 8, 6), matCat); pawL.position.set(-0.074, 0.12, 0.04); g.add(pawL);
+        var pawPivot = new T.Group(); pawPivot.position.set(0.082, 0.15, 0.02); g.add(pawPivot);
+        var pawR = new T.Mesh(new T.SphereGeometry(0.025, 8, 6), matCat); pawR.scale.set(0.85, 1.35, 0.85); pawR.position.set(0, 0.058, 0); pawPivot.add(pawR);
+        luckyPaw = pawPivot;
+        ctx.scene.add(g);
+
+        // 刷卡机
+        var ct = new T.Group(); ct.position.set(-2.40, 1.085, 9.12); ct.rotation.y = 0.35;
+        var cb = new T.Mesh(new T.BoxGeometry(0.085, 0.034, 0.15), matBlack); cb.position.y = 0.018; cb.rotation.x = -0.18; ct.add(cb);
+        var cs = new T.Mesh(new T.PlaneGeometry(0.06, 0.05), basic(0x4a8a6a)); cs.position.set(0, 0.043, 0.034); cs.rotation.x = -Math.PI / 2 - 0.18; ct.add(cs);
+        ctx.scene.add(ct);
+
+        // 笔筒与笔
+        var penCup = new T.Mesh(new T.CylinderGeometry(0.035, 0.032, 0.09, 10), std(0x2a3a5a, { roughness: 0.5 })); penCup.position.set(-3.42, 1.13, 9.10); ctx.scene.add(penCup);
+        [0, 1, 2].forEach(function (i) {
+          var pen = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 0.15, 5), std([0xd82828, 0x222428, 0x2a6ad8][i]));
+          pen.position.set(-3.42 + (i - 1) * 0.012, 1.20, 9.10 + (i % 2) * 0.012); pen.rotation.z = (i - 1) * 0.18; ctx.scene.add(pen);
+        });
+        // 小票卷
+        var rc = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.07, 10), std(0xf2f2ee, { roughness: 0.7 })); rc.rotation.z = Math.PI / 2; rc.position.set(-3.56, 1.11, 9.12); ctx.scene.add(rc);
+
+        // 店员高脚凳
+        var stSeat = new T.Mesh(new T.CylinderGeometry(0.17, 0.17, 0.07, 14), matChair); stSeat.position.set(-4.22, 0.62, 10.16); ctx.scene.add(stSeat);
+        var stLift = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 0.42, 8), matMetal); stLift.position.set(-4.22, 0.38, 10.16); ctx.scene.add(stLift);
+        var stBase = new T.Mesh(new T.CylinderGeometry(0.20, 0.22, 0.04, 14), matDark); stBase.position.set(-4.22, 0.02, 10.16); ctx.scene.add(stBase);
+
+        // 店员（站在收银台后，双手搭在台面上，随时招呼客人）
+        var sg = new T.Group(); sg.position.set(-3.42, 0, 9.98); sg.rotation.y = Math.PI;
+        var matApron = std(0x243c48, { roughness: 0.85, envMapIntensity: 0.2 });
+        var matLeg = std(0x15171e, { roughness: 0.9, envMapIntensity: 0.1 });
+        var skin2 = matSkins[1];
+        [-1, 1].forEach(function (s) {
+          var leg = new T.Mesh(new T.CylinderGeometry(0.07, 0.075, 0.82, 10), matLeg); leg.position.set(s * 0.10, 0.41, 0); sg.add(leg);
+          var shoe = new T.Mesh(new T.BoxGeometry(0.11, 0.07, 0.24), matWhite); shoe.position.set(s * 0.10, 0.035, 0.04); sg.add(shoe);
+        });
+        var torso = new T.Mesh(new T.SphereGeometry(1, 14, 12), matApron); torso.scale.set(0.21, 0.31, 0.15); torso.position.set(0, 1.13, 0); torso.castShadow = true; sg.add(torso);
+        var zip = new T.Mesh(new T.BoxGeometry(0.014, 0.44, 0.012), std(0x8a9aaa, { roughness: 0.5 })); zip.position.set(0, 1.10, 0.146); sg.add(zip);
+        // 胸前工牌
+        var badge = new T.Mesh(new T.BoxGeometry(0.055, 0.07, 0.008), std(0xe8e8e2, { roughness: 0.5 })); badge.position.set(0.085, 1.22, 0.128); badge.rotation.x = -0.12; sg.add(badge);
+        // 手臂
+        limb(sg, -0.20, 1.33, 0, -0.27, 1.12, 0.06, 0.055, matApron);
+        limb(sg, -0.27, 1.12, 0.06, -0.26, 1.10, 0.30, 0.048, matApron);
+        var handL = new T.Mesh(new T.SphereGeometry(0.042, 8, 6), skin2); handL.position.set(-0.26, 1.10, 0.31); sg.add(handL);
+        limb(sg, 0.20, 1.33, 0, 0.26, 1.10, 0.10, 0.055, matApron);
+        limb(sg, 0.26, 1.10, 0.10, 0.18, 1.13, 0.32, 0.048, matApron);
+        var handR = new T.Mesh(new T.SphereGeometry(0.042, 8, 6), skin2); handR.position.set(0.18, 1.13, 0.33); sg.add(handR);
+        var neck = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 0.10, 8), skin2); neck.position.set(0, 1.45, 0); sg.add(neck);
+        var headG = new T.Group(); headG.position.set(0, 1.57, 0.01); sg.add(headG);
+        var hm2 = new T.Mesh(new T.SphereGeometry(0.105, 16, 14), skin2); hm2.scale.set(0.9, 1.05, 0.95); headG.add(hm2);
+        var hairTop = new T.Mesh(new T.SphereGeometry(0.112, 16, 12, 0, 6.283, 0, 1.45), matHairs[0]); hairTop.scale.set(0.94, 1.02, 1.0); hairTop.position.set(0, 0.012, -0.012); headG.add(hairTop);
+        var fringe = new T.Mesh(new T.BoxGeometry(0.155, 0.045, 0.035), matHairs[0]); fringe.position.set(0, 0.072, 0.082); fringe.rotation.x = 0.25; headG.add(fringe);
+        [-1, 1].forEach(function (s) {
+          var eye = new T.Mesh(new T.SphereGeometry(0.011, 6, 5), matBlack); eye.position.set(s * 0.036, 0.008, 0.094); eye.scale.set(1.2, 0.8, 0.6); headG.add(eye);
+          var brow = new T.Mesh(new T.BoxGeometry(0.036, 0.007, 0.01), matHairs[0]); brow.position.set(s * 0.038, 0.034, 0.098); brow.rotation.z = -s * 0.1; headG.add(brow);
+        });
+        var nose = new T.Mesh(new T.SphereGeometry(0.013, 6, 5), skin2); nose.position.set(0, -0.012, 0.102); nose.scale.set(0.8, 1.1, 0.9); headG.add(nose);
+        staffAnim = { head: headG, g: sg };
+        ctx.scene.add(sg);
+      })();
+
+      // ============================================================
       //  9. 天花灯管 + 吊旗 + 空调出风/风感薄雾
       // ============================================================
       var flickerTubes = [];
@@ -1849,6 +2094,25 @@
         }
         // 壁扇旋转
         for (var f = 0; f < fans.length; f++) fans[f].blades.rotation.z = time * fans[f].spd + fans[f].ph;
+        // 桌面小风扇
+        for (var df = 0; df < deskFans.length; df++) deskFans[df].blades.rotation.z = time * deskFans[df].spd + deskFans[df].ph;
+        // 招财猫挥爪
+        if (luckyPaw) luckyPaw.rotation.z = -0.30 + Math.sin(time * 2.1) * 0.38;
+        // 店员张望点头
+        if (staffAnim) {
+          staffAnim.head.rotation.y = Math.sin(time * 0.5) * 0.26;
+          staffAnim.head.rotation.x = Math.sin(time * 0.8 + 1.0) * 0.05;
+          staffAnim.g.position.y = Math.sin(time * 1.3) * 0.004;
+        }
+        // 泡面蒸汽升腾
+        for (var st = 0; st < steamSprites.length; st++) {
+          var ss = steamSprites[st];
+          var tt = (time * 0.38 + ss.ph) % 1;
+          ss.sp.position.set(ss.x + Math.sin(time * 1.3 + ss.ph * 9) * 0.03 + tt * 0.03, 0.90 + tt * 0.34, ss.z + Math.cos(time * 1.1 + ss.ph * 7) * 0.03);
+          var sc = 0.10 + tt * 0.20;
+          ss.sp.scale.set(sc, sc * 1.55, 1);
+          ss.sp.material.opacity = Math.sin(tt * Math.PI) * 0.34;
+        }
         // 吊旗轻摆
         for (var b = 0; b < banners.length; b++) {
           var bn = banners[b];
