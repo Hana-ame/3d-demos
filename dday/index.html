@@ -1,0 +1,3255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0c1626" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>模板 v2 · STARTER V2 — 手机姿态 3D 场景模板</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) { document.write('<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>'); }</script>
+<style>
+  :root {
+    --leaf: #8fd8ff;
+    --sun: #ffc27a;
+    --ink: #eaf1fb;
+    --glass: rgba(10, 18, 32, 0.55);
+    --line: rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: var(--bg, #081020); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+    touch-action: none; overscroll-behavior: none;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  #hud.show { opacity: 1; }
+  .hud-tl { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; transition: opacity .3s; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 10px var(--leaf); }
+  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+  .brand-sub { font-size: 9px; letter-spacing: .22em; opacity: .55; }
+  .fps { font-size: 10px; font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.08); opacity: .8; margin-left: 2px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11px; letter-spacing: .04em; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .pill.gyro i { background: var(--leaf); box-shadow: 0 0 9px var(--leaf); animation: pulse 1.6s ease-in-out infinite; }
+  .pill.pending i { background: var(--sun); box-shadow: 0 0 9px var(--sun); animation: pulse .8s ease-in-out infinite; }
+  .pill.touch i { background: var(--sun, #ffd08a); box-shadow: 0 0 9px var(--sun, #ffd08a); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  .hud-tr { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
+  .hbtn {
+    appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--ink);
+    font-size: 12px; letter-spacing: .08em; padding: 8px 12px; border-radius: 12px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); touch-action: manipulation;
+    transition: background .2s, transform .15s, opacity .2s;
+  }
+  .hbtn:active { transform: scale(.94); background: rgba(255,255,255,.16); }
+  .hbtn.off { opacity: .45; }
+  .hbtn:disabled { opacity: .3; }
+
+  #reticle { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: .55; transition: opacity .3s; pointer-events: none; }
+  #reticle::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.65); }
+  #reticle i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  #reticle.hidden { display: none; }
+
+  #sensor {
+    position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 208px; padding: 10px 12px 9px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 11px; transition: opacity .3s;
+  }
+  .s-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .s-head i { width: 6px; height: 6px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .s-head i.gyro { background: var(--leaf); box-shadow: 0 0 8px var(--leaf); }
+  .s-head i.pending { background: var(--sun); }
+  .s-head i.touch { background: var(--sun, #ffd08a); }
+  #sState { font-weight: 600; letter-spacing: .03em; }
+  .s-rate { margin-left: auto; opacity: .55; font-variant-numeric: tabular-nums; font-size: 10px; }
+  .s-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .s-vals div { background: rgba(0,0,0,.26); border-radius: 8px; padding: 5px 6px; display: flex; flex-direction: column; gap: 1px; }
+  .s-vals span { opacity: .5; font-size: 9px; letter-spacing: .06em; }
+  .s-vals b { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .s-foot { margin-top: 7px; opacity: .5; font-size: 10px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #hint {
+    position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 7px 14px; border-radius: 999px; background: rgba(8, 14, 26, 0.45); border: 1px solid var(--line);
+    font-size: 11px; letter-spacing: .08em; white-space: nowrap; opacity: .85; transition: opacity .3s;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #hud.hud-off .hud-tl, #hud.hud-off #sensor, #hud.hud-off #hint, #hud.hud-off #reticle { opacity: 0; }
+  #hud.hud-off .hud-tl *, #hud.hud-off #sensor *, #hud.hud-off #hint, #hud.hud-off #reticle { pointer-events: none; }
+
+  #toast {
+    position: fixed; left: 50%; top: calc(96px + env(safe-area-inset-top)); transform: translate(-50%, -8px);
+    z-index: 8; max-width: 86vw; padding: 9px 15px; border-radius: 999px; font-size: 12px; letter-spacing: .03em;
+    background: rgba(10, 16, 30, 0.80); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; text-align: center; line-height: 1.35;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Start overlay ---------- */
+  #start {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(6, 12, 24, 0.42) 0%, rgba(6, 12, 24, 0.68) 60%, rgba(5, 9, 20, 0.86) 100%);
+    transition: opacity .6s ease, visibility .6s; overflow-y: auto;
+  }
+  #start.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .panel {
+    width: min(100%, 430px); padding: 26px 22px 22px; border-radius: 24px;
+    background: linear-gradient(165deg, rgba(18, 28, 46, 0.78), rgba(8, 14, 26, 0.72));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    text-align: center;
+  }
+  .eyebrow { font-size: 10px; letter-spacing: .3em; color: var(--leaf); opacity: .92; margin-bottom: 12px; }
+  .panel h1 {
+    font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: .12em; margin-left: .12em;
+    background: linear-gradient(180deg, var(--titleA, #ffffff) 10%, var(--titleB, #ffe4c4) 55%, var(--titleC, #a8dcff) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 14px rgba(150, 200, 255, 0.28));
+  }
+  .panel .sub { font-size: 10px; letter-spacing: .34em; opacity: .55; margin: 6px 0 16px; }
+  .panel .desc { font-size: 13.5px; line-height: 1.75; opacity: .88; text-align: left; margin-bottom: 14px; }
+  .panel .desc b { color: var(--sun); font-weight: 600; }
+  .features { list-style: none; text-align: left; margin: 0 0 18px; display: flex; flex-direction: column; gap: 7px; }
+  .features li { position: relative; padding-left: 18px; font-size: 12px; opacity: .78; line-height: 1.4; }
+  .features li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg); background: var(--leaf); opacity: .85; }
+  .btn-main {
+    display: block; width: 100%; appearance: none; border: 0; cursor: pointer; touch-action: manipulation;
+    padding: 15px 16px; border-radius: 16px; font-size: 16px; font-weight: 700; letter-spacing: .14em;
+    color: var(--btnInk, #0c1a2c); background: linear-gradient(135deg, var(--btnA, #bfe4ff) 0%, var(--btnB, #ffd2a0) 100%);
+    box-shadow: 0 10px 28px rgba(160, 205, 255, 0.30), inset 0 1px 0 rgba(255,255,255,.55);
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn-main:active { transform: scale(.97); box-shadow: 0 4px 14px rgba(160, 205, 255, 0.22); }
+  .btn-ghost {
+    display: block; width: 100%; margin-top: 10px; appearance: none; cursor: pointer; touch-action: manipulation;
+    padding: 12px 14px; border-radius: 14px; font-size: 13px; letter-spacing: .06em;
+    color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    transition: background .2s, transform .15s;
+  }
+  .btn-ghost:active { transform: scale(.97); background: rgba(255,255,255,.14); }
+  .foot { margin-top: 14px; font-size: 10px; line-height: 1.6; opacity: .45; letter-spacing: .02em; }
+  #cdn-err { display: none; margin-top: 12px; font-size: 12px; color: #ff9c8a; }
+
+  @media (max-height: 660px), (max-width: 350px) {
+    .panel { padding: 20px 18px 18px; }
+    .panel h1 { font-size: 34px; }
+    .panel .desc { font-size: 12.5px; margin-bottom: 10px; }
+    .features { margin-bottom: 14px; gap: 5px; }
+    .features li { font-size: 11px; }
+  }
+  @media (max-width: 520px) {
+    .brand-sub { display: none; }
+    #hint { display: none; }
+  }
+  @media (max-width: 420px) {
+    #sensor { width: 176px; }
+    .hbtn { padding: 8px 10px; font-size: 11.5px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #sensor { width: 178px; padding: 8px 10px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .s-foot { display: none; }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="hud-tl">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">模板 v2</span>
+      <span class="brand-sub">TEMPLATE V2</span>
+      <span class="fps" id="fps">-- FPS</span>
+    </div>
+    <div class="pill" id="pill"><i id="pillDot"></i><span id="pillText">等待开启</span></div>
+  </div>
+  <div class="hud-tr">
+    <button class="hbtn" id="btnRecenter" type="button">归零</button>
+    <button class="hbtn" id="btnFs" type="button">全屏</button>
+    <button class="hbtn" id="btnHud" type="button">界面</button>
+  </div>
+  <div id="reticle"><i></i></div>
+  <div id="sensor">
+    <div class="s-head"><i id="sDot"></i><span id="sState">未开启</span><span class="s-rate" id="sRate">0/s</span></div>
+    <div class="s-vals">
+      <div><span>α</span><b id="sAlpha">--</b></div>
+      <div><span>β</span><b id="sBeta">--</b></div>
+      <div><span>γ</span><b id="sGamma">--</b></div>
+    </div>
+    <div class="s-foot" id="sExtra">屏幕 --</div>
+  </div>
+  <div id="hint"><span id="hintText">转动手机环顾四周</span></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="start">
+  <div class="panel">
+    <div class="eyebrow">手机姿态 · 3D 魔窗漫游</div>
+    <h1>模板 v2</h1>
+    <div class="sub">STARTER V2 · DEVICE ORIENTATION</div>
+    <p class="desc">只需修改本文件顶部的 <b>SCENE MODEL</b> 区块即可生成一个新场景。模板 v2 在 v1 观察与渲染外壳之上，把历次场景反复手写的<b>像素贴图、精灵、光晕、实例化、静态阴影刷新</b>等工具收进 <b>ctx</b>，并补充 <b>fov / exposure / idle</b> 等环境参数与 <b>window.__sceneInfo()</b> 诊断接口。</p>
+    <ul class="features">
+      <li>陀螺仪 / 方向传感器实时驱动视角，横竖屏切换不翻滚</li>
+      <li>TAA 时间抗锯齿 + ACES 色调映射 + PMREM 环境反射 + 静态阴影</li>
+      <li>v2 ctx 工具：像素贴图 / 精灵 / 光晕 / 实例化 / 阴影刷新 / 环境重抓</li>
+      <li>无传感器自动降级触摸拖动，双击或 R 键归零</li>
+    </ul>
+    <button id="btn-gyro" class="btn-main" type="button">开启姿态视角</button>
+    <button id="btn-touch" class="btn-ghost" type="button">仅用触摸查看（拖动屏幕）</button>
+    <div class="foot">需 HTTPS 访问 · iOS 会弹出「动作与方向」授权 · 建议用系统浏览器 Safari / Chrome 打开</div>
+    <div id="cdn-err">Three.js 加载失败：请检查网络后刷新。</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  if (!window.THREE) { var ce = document.getElementById('cdn-err'); if (ce) ce.style.display = 'block'; return; }
+
+
+// ============================================================
+  //  SCENE MODEL — 诺曼底登陆 · 奥马哈海滩（模板 v2）
+  //  D-DAY · 6 JUNE 1944 · OMAHA BEACH · NORMANDIE
+  //  黎明低阳 · 灰云与硝烟 · 滩头障碍 · 希金斯登陆艇 · 谢尔曼 DD 坦克 ·
+  //  诺曼底陡崖 · WN-62 德军强固点 · 近海驱逐舰与战列舰 · 齐柏林飞艇与运输机群
+  // ============================================================
+  var SCENE = {
+    meta: {
+      title: '诺曼底登陆 · 奥马哈海滩 — 手机姿态 3D 场景',
+      brand: '诺曼底登陆',
+      brandSub: 'D-DAY · OMAHA BEACH',
+      heading: '诺曼底登陆 · 奥马哈海滩',
+      eyebrow: '6 JUNE 1944 · 06:40 · NORMANDIE',
+      sub: 'D-DAY · OMAHA BEACH · DEVICE ORIENTATION',
+      desc: '1944 年 6 月 6 日清晨的奥马哈海滩，阴云低垂、硝烟弥漫：正前方是布满<strong>捷克刺猬、木桩地雷与比利时门</strong>的滩涂，尽头是 30 米高的<strong>诺曼底陡崖</strong>与德军 WN-62 强固点的混凝土掩体、战壕与铁丝网；<strong>左右两侧</strong>，谢尔曼 DD 水陆坦克与燃烧的残骸、步兵们在弹坑间冲向卵石堤；<strong>转身</strong>，灰绿的海面上<strong>希金斯登陆艇</strong>蜂拥靠岸，近海驱逐舰主炮闪着橘红炮口焰，远处战列舰、运输船队与<strong>防空气球</strong>排成一线，C-47 机群掠过泛着微光的黎明天际。<strong>转动手机环顾四周</strong>，炮击水柱、曳光弹、升腾的烟柱与奔跑的士兵让整个登陆场活了起来。',
+      hint: '转动手机环顾四周 · 抬头看陡崖与烟柱 · 转身看海面上的登陆舰队',
+      gyroHint: '转动手机环顾四周 · 抬头看崖顶掩体 · 转身是登陆舰队与海面水柱',
+      gyroToast: '姿态视角已开启 · 诺曼底登陆奥马哈海滩',
+      themeColor: '#1a2228',
+      features: [
+        '奥马哈海滩 D-Day 登陆场 · 诺曼底陡崖 · WN-62 掩体 · 捷克刺猬 · 希金斯登陆艇 · 谢尔曼 DD · 驱逐舰与战列舰 · 防空气球 · C-47 机群',
+        'TAA 时间抗锯齿 + ACES 色调映射 + PMREM 环境反射 + 静态 3072 阴影',
+        '炮击爆炸 / 海面水柱 / 曳光弹 / 炮口焰 / 烟柱与火焰 / 登陆艇起伏 / 士兵冲锋 / 旗帜 / 机群逐帧动画',
+        '手机陀螺仪环顾，无传感器自动降级触摸拖动，横竖屏不翻滚'
+      ],
+      theme: {
+        leaf: '#ffd9a0', sun: '#ffb36b', ink: '#f2f5f7', glass: 'rgba(14, 20, 26, 0.58)',
+        bg: '#0e141a', titleA: '#f4f6f8', titleB: '#ffd6a6', titleC: '#a9c2d4',
+        btnInk: '#11181e', btnA: '#ffd9a8', btnB: '#c4d8e6'
+      }
+    },
+    env: {
+      background: 0x7d8890,
+      fog: [0x9aa2a6, 88, 640],
+      viewpoint: [0, 1.72, 16.2],
+      fov: [80, 64],
+      pitch: 0.03,
+      exposure: 0.9,
+      vignette: 0.5,
+      taaBlend: 0.14,
+      idle: { yaw: -0.07, pitch: 0.02, speed: 0.8 },
+      sky: [[0.00, '#141f2c'], [0.13, '#203246'], [0.27, '#3b5064'], [0.38, '#5f7484'], [0.448, '#8b999f'], [0.486, '#d3b08c'], [0.505, '#e9c298'], [0.526, '#a3908a'], [0.60, '#76828c'], [0.78, '#525f6d'], [1.00, '#3a4653']],
+      sun: { az: 158, el: 10, color: 0xffc690, intensity: 2.9, shadow: 96, bias: -0.0004, normalBias: 0.07, halo: 0xffc488, haloScale: 220, core: 0xfff2dc, coreScale: 60 },
+      sunTargetZ: -26,
+      hemi: { sky: 0x7d96b4, ground: 0x4c483e, intensity: 0.5 },
+      fill: { color: 0x8fb0d4, intensity: 0.3, azOff: 152, el: 34 },
+      ambient: 0.045,
+      ambientColor: 0xbccbdc,
+      envCapture: [0, 2.2, 6]
+    },
+    build: function (ctx) {
+      var T = ctx.THREE;
+      var rnd = ctx.rand;
+      var DEG = Math.PI / 180;
+      function C(hex) { return ctx.color(hex); }
+      function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+
+      // ------------------------------------------------------------
+      //  基础建模工具
+      // ------------------------------------------------------------
+      function box(w, h, d, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.ry) m.rotation.y = o.ry;
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function cyl(rt, rb, h, seg, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg, 1, !!(o && o.open)), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        if (o && o.ry) m.rotation.y = o.ry;
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function plane(w, h, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !!(o && o.cast);
+        m.receiveShadow = !!(o && o.receive);
+        if (o && o.rx !== undefined) m.rotation.x = o.rx;
+        if (o && o.ry !== undefined) m.rotation.y = o.ry;
+        if (o && o.rz !== undefined) m.rotation.z = o.rz;
+        if (o && o.p) o.p.add(m); else ctx.scene.add(m);
+        return m;
+      }
+      function grp(x, y, z, p) {
+        var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0);
+        (p || ctx.scene).add(g); return g;
+      }
+      function sphere(r, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.SphereGeometry(r, (o && o.ws) || 14, (o && o.hs) || 10), mat);
+        m.position.set(x, y, z);
+        if (o && o.sx) m.scale.set(o.sx, o.sy || o.sx, o.sz || o.sx);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function cone(r, h, seg, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.ConeGeometry(r, h, seg || 10), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        if (o && o.ry) m.rotation.y = o.ry;
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function strut(x1, y1, z1, x2, y2, z2, r, mat, parent, seg) {
+        var a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2);
+        var len = a.distanceTo(b);
+        var m = new T.Mesh(new T.CylinderGeometry(r, r, len, seg || 6), mat);
+        m.position.copy(a).add(b).multiplyScalar(0.5);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        m.castShadow = true; m.receiveShadow = true;
+        (parent || ctx.scene).add(m);
+        return m;
+      }
+      function beam(x, y, z, dx, dy, dz, len, w, d, mat, parent) {
+        var m = new T.Mesh(new T.BoxGeometry(w, len, d), mat);
+        m.position.set(x, y, z);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(dx, dy, dz).normalize());
+        m.castShadow = true; m.receiveShadow = true;
+        (parent || ctx.scene).add(m);
+        return m;
+      }
+      function blob(x, z, w, d, op, y, parent) {
+        var m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: ctx.aoTex, transparent: true, opacity: op === undefined ? 0.42 : op, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.position.set(x, y === undefined ? 0.045 : y, z); m.renderOrder = 1;
+        (parent || ctx.scene).add(m);
+        return m;
+      }
+      function lathe(pts, seg, mat, x, y, z, p, o) {
+        var v = [];
+        for (var i = 0; i < pts.length; i++) v.push(new T.Vector2(pts[i][0], pts[i][1]));
+        var m = new T.Mesh(new T.LatheGeometry(v, seg || 24), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        if (o && o.ry) m.rotation.y = o.ry;
+        (p || ctx.scene).add(m);
+        return m;
+      }
+      function extrude(shape, depth, mat, x, y, z, o) {
+        var m = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false }), mat);
+        m.position.set(x || 0, y || 0, z || 0);
+        if (o && o.ry) m.rotation.y = o.ry;
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+
+      // ------------------------------------------------------------
+      //  贴图缓存 / 带重复贴图的盒体与圆柱
+      // ------------------------------------------------------------
+      var matCache = {}, texIds = [], texSeq = 0;
+      function tid(tex) { var i = texIds.indexOf(tex); if (i < 0) { i = texSeq++; texIds.push(tex); } return i; }
+      function tmat(tex, rx, ry, o) {
+        var key = tid(tex) + '|' + rx.toFixed(2) + '|' + ry.toFixed(2) + '|' + (o && o.k ? o.k : '');
+        if (!matCache[key]) {
+          var opt = {};
+          if (o) for (var kk in o) if (kk !== 'k') opt[kk] = o[kk];
+          opt.map = ctx.rep(tex, rx, ry);
+          matCache[key] = ctx.std(opt);
+        }
+        return matCache[key];
+      }
+      function texBox(w, h, d, x, y, z, tex, dens, o, p) {
+        var mz = tmat(tex, w / dens, h / dens, o), mx = tmat(tex, d / dens, h / dens, o), my = tmat(tex, w / dens, d / dens, o);
+        var m = new T.Mesh(new T.BoxGeometry(w, h, d), [mx, mx, my, my, mz, mz]);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        (p || ctx.scene).add(m);
+        return m;
+      }
+      function texCyl(rt, rb, h, seg, x, y, z, tex, dens, o, p) {
+        var circ = Math.PI * (rt + rb);
+        var m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), tmat(tex, circ / dens, h / dens, o));
+        m.position.set(x, y, z);
+        m.castShadow = true; m.receiveShadow = true;
+        if (o && o.ry) m.rotation.y = o.ry;
+        (p || ctx.scene).add(m);
+        return m;
+      }
+
+      // ============================================================
+      //  1. 程序化贴图
+      // ============================================================
+      // 1.1 干沙（带沙纹与碎贝壳斑点）
+      var texSand = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#b5a688'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 90; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 30 + rnd() * 90;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.55 ? 'rgba(120,106,84,' + (0.04 + rnd() * 0.06).toFixed(3) + ')' : 'rgba(236,226,204,' + (0.04 + rnd() * 0.05).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var r1 = 0; r1 < 26; r1++) {
+          var yy = rnd() * H;
+          g.strokeStyle = 'rgba(110,96,74,' + (0.05 + rnd() * 0.06).toFixed(3) + ')';
+          g.lineWidth = 1.4 + rnd() * 1.8;
+          g.beginPath();
+          for (var xx = -10; xx <= W + 10; xx += 14) {
+            var wy = yy + Math.sin(xx * 0.035 + r1) * 4 + Math.sin(xx * 0.09 + r1 * 2) * 1.6;
+            if (xx === -10) g.moveTo(xx, wy); else g.lineTo(xx, wy);
+          }
+          g.stroke();
+        }
+        for (var n = 0; n < 5200; n++) {
+          var px = rnd() * W, py = rnd() * H;
+          g.fillStyle = rnd() < 0.5 ? 'rgba(88,76,58,.14)' : 'rgba(240,232,214,.16)';
+          g.fillRect(px, py, 1 + rnd() * 1.8, 1 + rnd() * 1.8);
+        }
+        for (var p2 = 0; p2 < 160; p2++) {
+          var cx = rnd() * W, cy = rnd() * H, rr = 1 + rnd() * 2.6;
+          g.fillStyle = rnd() < 0.5 ? 'rgba(70,62,52,.55)' : 'rgba(232,226,212,.62)';
+          g.beginPath(); g.ellipse(cx, cy, rr, rr * 0.75, rnd() * 3, 0, 6.29); g.fill();
+        }
+      });
+
+      // 1.2 湿沙（深色镜面感，带水痕）
+      var texWetSand = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#6b6558'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 70; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 30 + rnd() * 100;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.5 ? 'rgba(26,22,18,' + (0.08 + rnd() * 0.1).toFixed(3) + ')' : 'rgba(164,160,150,' + (0.05 + rnd() * 0.07).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var s = 0; s < 34; s++) {
+          var yy = rnd() * H;
+          g.strokeStyle = 'rgba(214,214,208,' + (0.05 + rnd() * 0.08).toFixed(3) + ')';
+          g.lineWidth = 1 + rnd() * 2.4;
+          g.beginPath();
+          for (var xx = -10; xx <= W + 10; xx += 16) {
+            var wy = yy + Math.sin(xx * 0.028 + s * 1.3) * 5 + Math.sin(xx * 0.08 + s) * 1.8;
+            if (xx === -10) g.moveTo(xx, wy); else g.lineTo(xx, wy);
+          }
+          g.stroke();
+        }
+        for (var n = 0; n < 4200; n++) {
+          g.fillStyle = rnd() < 0.5 ? 'rgba(30,26,22,.16)' : 'rgba(200,196,186,.1)';
+          g.fillRect(rnd() * W, rnd() * H, 1.4, 1.4);
+        }
+      });
+
+      // 1.3 海水（灰绿波带）
+      var texWater = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#4b5c62'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 90; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 26 + rnd() * 80;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.5 ? 'rgba(28,40,46,.16)' : 'rgba(160,178,182,.12)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var w = 0; w < 90; w++) {
+          var yy = rnd() * H, len = 30 + rnd() * 130, xs = rnd() * W;
+          g.strokeStyle = rnd() < 0.6 ? 'rgba(196,208,208,' + (0.08 + rnd() * 0.12).toFixed(3) + ')' : 'rgba(18,30,36,' + (0.1 + rnd() * 0.12).toFixed(3) + ')';
+          g.lineWidth = 1 + rnd() * 2.6;
+          g.beginPath();
+          for (var t = 0; t <= len; t += 10) { var px = xs + t, py = yy + Math.sin(t * 0.09 + w) * 3; if (t === 0) g.moveTo(px, py); else g.lineTo(px, py); }
+          g.stroke();
+        }
+        for (var n = 0; n < 2400; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(210,222,222,.1)' : 'rgba(14,24,28,.12)'; g.fillRect(rnd() * W, rnd() * H, 2, 1.2); }
+      });
+
+      // 1.4 浪花条（透明底，横向可平铺）
+      var texFoam = ctx.makeTex(512, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 46; i++) {
+          var x = rnd() * W, y = H * 0.5 + (rnd() - 0.5) * H * 0.62, rx = 26 + rnd() * 70, ry = 2 + rnd() * 6;
+          var gr = g.createRadialGradient(x, y, 0, x, y, rx);
+          gr.addColorStop(0, 'rgba(244,248,250,' + (0.35 + rnd() * 0.4).toFixed(3) + ')');
+          gr.addColorStop(0.6, 'rgba(226,236,240,' + (0.14 + rnd() * 0.16).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(226,236,240,0)');
+          g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y);
+          g.fillStyle = gr; g.fillRect(x - rx, y - rx, rx * 2, rx * 2);
+          g.restore();
+        }
+        for (var d = 0; d < 420; d++) {
+          g.fillStyle = 'rgba(248,252,252,' + (0.3 + rnd() * 0.5).toFixed(2) + ')';
+          g.beginPath(); g.arc(rnd() * W, H * 0.5 + (rnd() - 0.5) * H * 0.74, 0.6 + rnd() * 1.6, 0, 6.29); g.fill();
+        }
+      });
+
+      // 1.5 卵石堤（shingle）
+      var texPebble = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#6f6a60'; g.fillRect(0, 0, W, H);
+        var tones = ['#8c867a', '#7b756a', '#9a938a', '#6a655c', '#a39c90', '#5d5850', '#857e73', '#b0a99c', '#746c5e'];
+        for (var i = 0; i < 2300; i++) {
+          var x = rnd() * W, y = rnd() * H, rx = 3 + rnd() * 7, ry = 2 + rnd() * 4.4, rot = rnd() * 3.14;
+          g.fillStyle = 'rgba(20,18,14,.5)';
+          g.beginPath(); g.ellipse(x + 1, y + 1.4, rx, ry, rot, 0, 6.29); g.fill();
+          g.fillStyle = tones[Math.floor(rnd() * tones.length)];
+          g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 6.29); g.fill();
+          g.fillStyle = 'rgba(255,252,244,.16)';
+          g.beginPath(); g.ellipse(x - rx * 0.25, y - ry * 0.3, rx * 0.45, ry * 0.4, rot, 0, 6.29); g.fill();
+        }
+      });
+
+      // 1.6 陡崖细节（偏亮，供顶点色相乘着色）
+      var texBluff = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#999a86'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 130; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 14 + rnd() * 64;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.5 ? 'rgba(58,64,44,' + (0.1 + rnd() * 0.16).toFixed(3) + ')' : 'rgba(236,228,208,' + (0.08 + rnd() * 0.14).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var s = 0; s < 2600; s++) {
+          var gx = rnd() * W, gy = rnd() * H;
+          g.strokeStyle = rnd() < 0.6 ? 'rgba(52,62,38,' + (0.12 + rnd() * 0.18).toFixed(2) + ')' : 'rgba(214,210,188,' + (0.1 + rnd() * 0.14).toFixed(2) + ')';
+          g.lineWidth = 1 + rnd();
+          g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + (rnd() - 0.5) * 4, gy - 2 - rnd() * 5); g.stroke();
+        }
+        for (var n = 0; n < 3000; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(40,46,32,.1)' : 'rgba(230,226,210,.1)'; g.fillRect(rnd() * W, rnd() * H, 1.4, 1.4); }
+      });
+
+      // 1.7 风化混凝土（掩体）
+      var texConcrete = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#8f8e86'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 70; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 20 + rnd() * 78;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.55 ? 'rgba(44,42,36,' + (0.06 + rnd() * 0.1).toFixed(3) + ')' : 'rgba(206,204,192,' + (0.05 + rnd() * 0.08).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var k = 0; k < 4; k++) { g.fillStyle = 'rgba(30,28,24,.22)'; g.fillRect(0, k * H / 4, W, 2.4); g.fillStyle = 'rgba(220,218,206,.16)'; g.fillRect(0, k * H / 4 + 2.4, W, 1.6); }
+        for (var d = 0; d < 26; d++) {
+          var dx = rnd() * W, dy = rnd() * H * 0.4, dl = 40 + rnd() * 160;
+          var lg = g.createLinearGradient(dx, dy, dx, dy + dl);
+          lg.addColorStop(0, 'rgba(30,28,22,.28)'); lg.addColorStop(1, 'rgba(30,28,22,0)');
+          g.fillStyle = lg; g.fillRect(dx, dy, 2 + rnd() * 6, dl);
+        }
+        for (var n = 0; n < 3600; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(40,38,32,.12)' : 'rgba(214,212,200,.12)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 1.6, 1 + rnd() * 1.6); }
+      });
+
+      // 1.8 湿木（木桩 / 木箱 / 船内）
+      var texWood = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#5a4634'; g.fillRect(0, 0, W, H);
+        for (var p = 0; p < 4; p++) {
+          var x0 = p * W / 4;
+          g.fillStyle = 'rgba(18,12,8,.55)'; g.fillRect(x0, 0, 3, H);
+          g.fillStyle = 'rgba(190,160,120,.12)'; g.fillRect(x0 + 3, 0, 2, H);
+          for (var l = 0; l < 12; l++) {
+            g.strokeStyle = rnd() < 0.5 ? 'rgba(30,20,12,.22)' : 'rgba(140,110,76,.16)';
+            g.lineWidth = 1;
+            var lx = x0 + 6 + rnd() * (W / 4 - 12);
+            g.beginPath(); g.moveTo(lx, 0); g.bezierCurveTo(lx + 4, H * 0.3, lx - 4, H * 0.6, lx + 2, H); g.stroke();
+          }
+        }
+        for (var n = 0; n < 500; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(20,14,8,.16)' : 'rgba(170,140,100,.1)'; g.fillRect(rnd() * W, rnd() * H, 1.4, 3 + rnd() * 8); }
+      });
+
+      // 1.9 登陆艇船壳钢板（灰蓝漆 + 锈痕 + 铆钉）
+      var texHull = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#6c7a81'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 60; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 24 + rnd() * 84;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.55 ? 'rgba(34,42,46,' + (0.07 + rnd() * 0.1).toFixed(3) + ')' : 'rgba(176,188,190,' + (0.05 + rnd() * 0.07).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var s = 0; s < 4; s++) { g.fillStyle = 'rgba(18,22,24,.42)'; g.fillRect(s * W / 4, 0, 3, H); }
+        for (var r2 = 0; r2 < 3; r2++) { g.fillStyle = 'rgba(18,22,24,.36)'; g.fillRect(0, r2 * H / 3 + 20, W, 2.6); }
+        for (var ry = 0; ry < 3; ry++) for (var rx = 0; rx < 4; rx++) {
+          for (var c = 0; c < 12; c++) {
+            var px = rx * W / 4 + 10 + c * (W / 4 - 20) / 11, py = ry * H / 3 + 30;
+            g.fillStyle = 'rgba(20,24,26,.55)'; g.beginPath(); g.arc(px, py, 2.2, 0, 6.29); g.fill();
+            g.fillStyle = 'rgba(200,210,212,.35)'; g.beginPath(); g.arc(px - 0.8, py - 0.8, 1.1, 0, 6.29); g.fill();
+          }
+        }
+        for (var u = 0; u < 30; u++) {
+          var ux = rnd() * W, uy = rnd() * H * 0.6, ul = 30 + rnd() * 120;
+          var lg = g.createLinearGradient(ux, uy, ux, uy + ul);
+          lg.addColorStop(0, 'rgba(134,78,40,' + (0.24 + rnd() * 0.24).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(134,78,40,0)');
+          g.fillStyle = lg; g.fillRect(ux, uy, 2 + rnd() * 5, ul);
+        }
+        var wl = g.createLinearGradient(0, H * 0.78, 0, H); wl.addColorStop(0, 'rgba(20,24,24,0)'); wl.addColorStop(1, 'rgba(20,24,24,.42)');
+        g.fillStyle = wl; g.fillRect(0, H * 0.78, W, H * 0.22);
+      });
+
+      // 1.10 锈蚀钢（刺猬 / 障碍）
+      var texRust = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#3e3a36'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 90; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 8 + rnd() * 42;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.45 ? 'rgba(132,72,34,' + (0.16 + rnd() * 0.2).toFixed(3) + ')' : (rnd() < 0.5 ? 'rgba(14,12,10,' + (0.2 + rnd() * 0.22).toFixed(3) + ')' : 'rgba(128,132,134,' + (0.08 + rnd() * 0.1).toFixed(3) + ')'));
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var n = 0; n < 1600; n++) { g.fillStyle = rnd() < 0.55 ? 'rgba(12,10,8,.22)' : 'rgba(150,96,52,.14)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2.4, 1 + rnd() * 2.4); }
+      });
+
+      // 1.11 橄榄绿军漆（谢尔曼坦克 / 军车）
+      var texOlive = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#4f5537'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 70; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 14 + rnd() * 50;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.5 ? 'rgba(24,28,16,.12)' : 'rgba(128,124,84,.12)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var s = 0; s < 90; s++) {
+          g.strokeStyle = rnd() < 0.5 ? 'rgba(28,32,18,.2)' : 'rgba(118,114,78,.16)';
+          g.lineWidth = 1;
+          var sx = rnd() * W, sy = rnd() * H;
+          g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (rnd() - 0.5) * 30, sy + (rnd() - 0.5) * 12); g.stroke();
+        }
+        for (var n = 0; n < 900; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(20,24,12,.12)' : 'rgba(150,142,100,.1)'; g.fillRect(rnd() * W, rnd() * H, 1.4, 1.4); }
+      });
+
+      // 1.12 麻布（沙袋 / 帆布）
+      var texBurlap = ctx.makeTex(128, 128, function (g, W, H) {
+        g.fillStyle = '#9a8c6a'; g.fillRect(0, 0, W, H);
+        for (var y = 0; y < H; y += 4) { g.fillStyle = 'rgba(52,44,28,.2)'; g.fillRect(0, y, W, 1.4); }
+        for (var x = 0; x < W; x += 4) { g.fillStyle = 'rgba(220,204,166,.18)'; g.fillRect(x, 0, 1.2, H); }
+        for (var i = 0; i < 40; i++) {
+          var bx = rnd() * W, by = rnd() * H, br = 6 + rnd() * 20;
+          var gr = g.createRadialGradient(bx, by, 0, bx, by, br);
+          gr.addColorStop(0, rnd() < 0.55 ? 'rgba(50,42,26,.16)' : 'rgba(200,182,146,.14)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(bx - br, by - br, br * 2, br * 2);
+        }
+      });
+
+      // 1.13 烟团 / 火焰 / 水柱 / 闪光 / 云（精灵用）
+      function puffTex(size, stops) {
+        return ctx.makeTex(size, size, function (g, W, H) {
+          g.clearRect(0, 0, W, H);
+          // 密集柔和云团：中心密、边缘稀，整体再做一次径向衰减以消除方形边界与同心圆环
+          for (var i = 0; i < 46; i++) {
+            var a = rnd() * 6.28, d = Math.pow(rnd(), 0.85) * W * 0.23;
+            var x = W * 0.5 + Math.cos(a) * d, y = H * 0.5 + Math.sin(a) * d, r = W * (0.15 + rnd() * 0.17);
+            var gr = g.createRadialGradient(x, y, 0, x, y, r);
+            gr.addColorStop(0, stops[0]); gr.addColorStop(0.42, stops[1]); gr.addColorStop(0.75, stops[2] || 'rgba(255,255,255,.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+          }
+          g.globalCompositeOperation = 'destination-in';
+          var fade = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.5);
+          fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.6, 'rgba(0,0,0,.9)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = fade; g.fillRect(0, 0, W, H);
+          g.globalCompositeOperation = 'source-over';
+        });
+      }
+      var texSmoke = puffTex(256, ['rgba(255,255,255,.3)', 'rgba(255,255,255,.2)', 'rgba(255,255,255,.07)']);
+      var texFlak = puffTex(256, ['rgba(255,255,255,.36)', 'rgba(255,255,255,.22)', 'rgba(255,255,255,.08)']);
+      var texCloud = puffTex(256, ['rgba(255,255,255,.34)', 'rgba(255,255,255,.24)', 'rgba(255,255,255,.1)']);
+      var texFire = ctx.makeTex(128, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        var blobs = [[64, 74, 42, 'rgba(255,92,20,.85)'], [58, 66, 28, 'rgba(255,168,40,.95)'], [68, 58, 20, 'rgba(255,238,170,.98)'], [48, 82, 22, 'rgba(255,120,30,.7)'], [80, 80, 20, 'rgba(255,110,24,.7)']];
+        for (var i = 0; i < blobs.length; i++) {
+          var b = blobs[i];
+          var gr = g.createRadialGradient(b[0], b[1], 0, b[0], b[1], b[2]);
+          gr.addColorStop(0, b[3]); gr.addColorStop(0.6, b[3].replace(/[\d.]+\)$/, '0.35)')); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(b[0] - b[2], b[1] - b[2], b[2] * 2, b[2] * 2);
+        }
+      });
+      var texFlash = ctx.makeTex(128, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        var cx = 64, cy = 64;
+        for (var i = 0; i < 12; i++) {
+          var a = i * Math.PI / 6 + (i % 2) * 0.12, len = i % 2 ? 44 : 60;
+          g.strokeStyle = 'rgba(255,236,190,.9)'; g.lineWidth = i % 2 ? 3 : 5;
+          g.beginPath(); g.moveTo(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5); g.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len); g.stroke();
+        }
+        var gr = g.createRadialGradient(cx, cy, 0, cx, cy, 34);
+        gr.addColorStop(0, 'rgba(255,255,245,1)'); gr.addColorStop(0.4, 'rgba(255,220,150,.85)'); gr.addColorStop(1, 'rgba(255,180,90,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      });
+      var texSplash = ctx.makeTex(128, 256, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 120; i++) {
+          var x = W * 0.5 + (rnd() - 0.5) * W * 0.52, y = rnd() * H * 0.9, r = 2 + rnd() * 9;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(248,252,254,' + (0.35 + rnd() * 0.5).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(240,246,250,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var s = 0; s < 26; s++) {
+          var sx = W * 0.5 + (rnd() - 0.5) * W * 0.4;
+          g.strokeStyle = 'rgba(250,252,254,' + (0.3 + rnd() * 0.4).toFixed(2) + ')'; g.lineWidth = 1.4 + rnd() * 2;
+          g.beginPath(); g.moveTo(sx, H * 0.96); g.quadraticCurveTo(sx + (rnd() - 0.5) * 14, H * 0.5, sx + (rnd() - 0.5) * 30, rnd() * H * 0.3); g.stroke();
+        }
+      });
+
+      // 1.14 美军 48 星旗
+      var texFlag = ctx.makeTex(256, 160, function (g, W, H) {
+        for (var s = 0; s < 13; s++) { g.fillStyle = s % 2 ? '#efe9dc' : '#a8262c'; g.fillRect(0, s * H / 13, W, H / 13 + 1); }
+        g.fillStyle = '#22315e'; g.fillRect(0, 0, W * 0.42, H * 7 / 13);
+        for (var r = 0; r < 6; r++) for (var c = 0; c < 8; c++) {
+          g.fillStyle = '#f2efe6';
+          g.beginPath(); g.arc(6 + c * (W * 0.42 - 12) / 7, 6 + r * (H * 7 / 13 - 12) / 5, 2.6, 0, 6.29); g.fill();
+        }
+      });
+
+      // 1.15 船身舷号（透明底白色喷字）
+      var texBoatNum = ctx.makeTex(256, 64, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        g.fillStyle = 'rgba(238,240,238,.92)';
+        g.font = 'bold 40px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('PA 26-8', W / 2, H / 2 + 2);
+        for (var i = 0; i < 26; i++) { g.clearRect(rnd() * W, rnd() * H, 3 + rnd() * 5, 2 + rnd() * 3); }
+      });
+
+      // 1.16 弹坑贴花（透明底）
+      var texCrater = ctx.makeTex(256, 256, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        var cx = 128, cy = 128;
+        var gr = g.createRadialGradient(cx, cy, 0, cx, cy, 118);
+        gr.addColorStop(0, 'rgba(34,28,22,.92)'); gr.addColorStop(0.42, 'rgba(56,46,34,.85)'); gr.addColorStop(0.68, 'rgba(64,54,42,.55)'); gr.addColorStop(0.84, 'rgba(190,172,140,.5)'); gr.addColorStop(1, 'rgba(190,172,140,0)');
+        g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, 122, 104, 0, 0, 6.29); g.fill();
+        for (var i = 0; i < 40; i++) {
+          var a = rnd() * 6.28, d = 40 + rnd() * 70;
+          g.strokeStyle = 'rgba(40,32,24,.35)'; g.lineWidth = 1.5 + rnd() * 2;
+          g.beginPath(); g.moveTo(cx + Math.cos(a) * d * 0.8, cy + Math.sin(a) * d * 0.68); g.lineTo(cx + Math.cos(a) * (d + 12), cy + Math.sin(a) * (d + 12) * 0.86); g.stroke();
+        }
+      });
+
+      // 1.17 坦克履带车辙（透明长条）
+      var texTrack = ctx.makeTex(128, 512, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        var bands = [[10, 42], [74, 42]];
+        for (var b = 0; b < 2; b++) {
+          var x0 = bands[b][0], bw = bands[b][1];
+          var lg = g.createLinearGradient(x0, 0, x0 + bw, 0);
+          lg.addColorStop(0, 'rgba(46,38,28,0)'); lg.addColorStop(0.18, 'rgba(46,38,28,.55)'); lg.addColorStop(0.82, 'rgba(46,38,28,.55)'); lg.addColorStop(1, 'rgba(46,38,28,0)');
+          g.fillStyle = lg; g.fillRect(x0, 0, bw, H);
+          for (var y = 0; y < H; y += 12) { g.fillStyle = 'rgba(24,18,12,.42)'; g.fillRect(x0 + 4, y, bw - 8, 4); }
+        }
+      });
+
+      // 1.18 步枪 / 装备无需贴图；德国铁十字不做旗帜
+
+      // ============================================================
+      //  2. 材质
+      // ============================================================
+      var sandMat = ctx.std({ map: ctx.rep(texSand, 56, 7), color: C(0xcfc6b4), roughness: 0.97, envMapIntensity: 0.22 });
+      var wetMat = ctx.std({ map: ctx.rep(texWetSand, 56, 1.5), color: C(0x8d897b), roughness: 0.55, metalness: 0.04, envMapIntensity: 0.5 });
+      var waterTexRep = ctx.rep(texWater, 74, 44);
+      var waterMat = ctx.std({ map: waterTexRep, color: C(0xb4c2c4), roughness: 0.14, metalness: 0.24, envMapIntensity: 1.3 });
+      var pebbleMat = ctx.std({ map: ctx.rep(texPebble, 70, 1), roughness: 0.96, envMapIntensity: 0.3 });
+      var bluffMat = ctx.std({ map: ctx.rep(texBluff, 88, 22), roughness: 0.97, envMapIntensity: 0.25, vertexColors: true });
+      var chalkMat = ctx.std({ map: ctx.rep(texConcrete, 2, 2), color: C(0xd9d3c2), roughness: 0.9, envMapIntensity: 0.35 });
+      var concreteMat = ctx.std({ map: ctx.rep(texConcrete, 2, 2), roughness: 0.93, envMapIntensity: 0.3 });
+      var concreteDark = ctx.std({ map: ctx.rep(texConcrete, 2, 2), color: C(0x8a8880), roughness: 0.94, envMapIntensity: 0.25 });
+      var woodMat = ctx.std({ map: ctx.rep(texWood, 1, 1), roughness: 0.88, envMapIntensity: 0.3 });
+      var woodWet = ctx.std({ map: ctx.rep(texWood, 1, 2), color: C(0x8f8678), roughness: 0.6, envMapIntensity: 0.5 });
+      var hullMat = ctx.std({ map: ctx.rep(texHull, 2, 1), roughness: 0.62, metalness: 0.32, envMapIntensity: 0.9 });
+      var hullInner = ctx.std({ map: ctx.rep(texHull, 2, 1), color: C(0x8e999c), roughness: 0.7, metalness: 0.25, envMapIntensity: 0.7 });
+      var burntMat = ctx.std({ map: ctx.rep(texHull, 2, 1), color: C(0x2f2b27), roughness: 0.92, metalness: 0.2, envMapIntensity: 0.3 });
+      var burntWood = ctx.std({ map: ctx.rep(texWood, 1, 1), color: C(0x35302a), roughness: 0.95, envMapIntensity: 0.2 });
+      var rustMat = ctx.std({ map: ctx.rep(texRust, 1, 2), roughness: 0.72, metalness: 0.5, envMapIntensity: 0.55 });
+      var steelDark = ctx.std({ color: C(0x25292c), roughness: 0.5, metalness: 0.65, envMapIntensity: 0.75 });
+      var steelGrey = ctx.std({ color: C(0x6a757d), roughness: 0.58, metalness: 0.4, envMapIntensity: 0.65 });
+      var oliveMat = ctx.std({ map: ctx.rep(texOlive, 2, 2), color: C(0xd2d2c4), roughness: 0.72, metalness: 0.22, envMapIntensity: 0.5 });
+      var oliveDark = ctx.std({ color: C(0x2e3326), roughness: 0.8, envMapIntensity: 0.32 });
+      var canvasMat = ctx.std({ color: C(0x565c42), roughness: 0.95, envMapIntensity: 0.28 });
+      var burlapMat = ctx.std({ map: ctx.rep(texBurlap, 1, 1), color: C(0xb9b09a), roughness: 0.95, envMapIntensity: 0.22 });
+      var blackRecess = ctx.std({ color: C(0x0d0f0e), roughness: 0.95, envMapIntensity: 0.1 });
+      var shipGrey = ctx.std({ color: C(0x4d5a67), roughness: 0.62, metalness: 0.3, envMapIntensity: 0.55 });
+      var shipDark = ctx.std({ color: C(0x2f3a46), roughness: 0.7, metalness: 0.25, envMapIntensity: 0.45 });
+      var balloonMat = ctx.std({ color: C(0x939ea5), roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7 });
+      var planeMat = ctx.std({ color: C(0x353d35), roughness: 0.8, envMapIntensity: 0.28 });
+      var limeMat = ctx.std({ color: C(0x565e63), roughness: 0.9, envMapIntensity: 0.25 });
+
+      var dynMats = [];
+      function mkSpriteMat(tex, color, blending, opacity) {
+        var m = new T.SpriteMaterial({ map: tex, color: ctx.color(color === undefined ? 0xffffff : color), transparent: true, opacity: opacity === undefined ? 1 : opacity, depthWrite: false, blending: blending || T.NormalBlending, fog: true });
+        dynMats.push(m);
+        return m;
+      }
+      var smokeTexMat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0.9, depthWrite: false });
+      function mkSprite(tex, color, blending, opacity, scaleX, scaleY) {
+        var sp = new T.Sprite(mkSpriteMat(tex, color, blending, opacity));
+        if (scaleX !== undefined) sp.scale.set(scaleX, scaleY === undefined ? scaleX : scaleY, 1);
+        ctx.scene.add(sp);
+        return sp;
+      }
+
+      // ============================================================
+      //  3. 海滩 / 海面 / 卵石堤 / 陡崖地形 / 阴云
+      // ============================================================
+      // 3.1 干沙滩（z -84 .. +16.4）
+      plane(860, 100.6, 0, 0, -33.9, sandMat, { rx: -Math.PI / 2, receive: true });
+      // 3.2 湿沙滩（潮线附近被浪打湿的深色带，z +21.5 .. +30.5）
+      plane(860, 9, 0, 0.012, 26, wetMat, { rx: -Math.PI / 2, receive: true });
+      // 3.3 浅水膜（水线 z 26 附近的薄水层）
+      var shallowMat = new T.MeshBasicMaterial({ color: 0x93a8ac, transparent: true, opacity: 0.22, depthWrite: false });
+      plane(860, 6, 0, 0.05, 26, shallowMat, { rx: -Math.PI / 2 });
+
+      // 3.4 海面（z +26.5 起向远处延伸）
+      var sea = plane(1700, 810, 0, -0.02, 26.5 + 405, waterMat, { rx: -Math.PI / 2, receive: true });
+
+      // 3.5 浪花带（半透明长条，逐帧横向漂移 + 潮汐进退）
+      var foamStrips = [];
+      function addFoamStrip(z, w, d, op, spd, ph) {
+        var tx = ctx.rep(texFoam, 16, 1);
+        var mat = new T.MeshBasicMaterial({ map: tx, transparent: true, opacity: op, depthWrite: false });
+        var m = plane(w, d, 0, 0.045, z, mat, { rx: -Math.PI / 2 });
+        m.renderOrder = 3;
+        foamStrips.push({ map: tx, mat: mat, mesh: m, spd: spd, z: z, base: z, d: d, op: op, ph: ph });
+        return m;
+      }
+      addFoamStrip(26.3, 860, 4.6, 0.92, 0.013, 0.0);
+      addFoamStrip(30.6, 860, 5.2, 0.68, 0.011, 1.3);
+      addFoamStrip(36.5, 860, 6.0, 0.52, -0.009, 2.4);
+      addFoamStrip(46.0, 860, 6.6, 0.42, 0.007, 3.1);
+      addFoamStrip(59.0, 860, 7.2, 0.3, -0.006, 4.2);
+      addFoamStrip(76.0, 860, 7.8, 0.22, 0.005, 5.1);
+
+      // 3.5b 浪线水雾（低矮雾带，精灵明暗起伏）
+      var surfMist = [];
+      (function surfMistFn() {
+        var defs = [[-90, 1.5, 31, 120, 6.5], [18, 1.3, 29.5, 140, 7], [108, 1.7, 35, 130, 7.5], [-22, 1.5, 47, 150, 8.5], [70, 1.8, 57, 160, 9.5], [-120, 1.6, 63, 150, 8.5], [160, 1.4, 30, 130, 6.5]];
+        for (var i = 0; i < defs.length; i++) {
+          var d = defs[i];
+          var mat = mkSpriteMat(texSmoke, 0xbcc4c6, T.NormalBlending, 0.14);
+          var sp = new T.Sprite(mat); sp.position.set(d[0], d[1], d[2]); sp.scale.set(d[3], d[4], 1); ctx.scene.add(sp);
+          surfMist.push({ sp: sp, ph: i * 1.4, op: 0.1 + (i % 3) * 0.03, x: d[0] });
+        }
+      })();
+
+      // 3.6 卵石堤（两道半埋圆枕：z ≈ -77.5 与 -82.5）
+      (function shingle() {
+        var g1 = new T.Mesh(new T.CylinderGeometry(2.7, 2.7, 860, 26, 1), tmat(texPebble, 5, 170, { k: 'bermA', roughness: 0.96, envMapIntensity: 0.3 }));
+        g1.rotation.z = Math.PI / 2; g1.position.set(0, -1.15, -76.8); g1.receiveShadow = true; g1.castShadow = true; ctx.scene.add(g1);
+        var g2 = new T.Mesh(new T.CylinderGeometry(4.6, 4.6, 860, 30, 1), tmat(texPebble, 6, 170, { k: 'bermB', roughness: 0.96, envMapIntensity: 0.3 }));
+        g2.rotation.z = Math.PI / 2; g2.position.set(0, -1.3, -82.6); g2.receiveShadow = true; g2.castShadow = true; ctx.scene.add(g2);
+      })();
+
+      // 3.7 陡崖地形（顶点色：草坡 / 泥土 / 白垩露头 / 沙 / 冲沟土路）
+      var BLUFF_LEN = 58;
+      function vnoise(x, z) {
+        var xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+        function hh(a, b) { var s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
+        var u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+        return (hh(xi, zi) * (1 - u) + hh(xi + 1, zi) * u) * (1 - v) + (hh(xi, zi + 1) * (1 - u) + hh(xi + 1, zi + 1) * u) * v;
+      }
+      function fbm(x, z, oct) {
+        var s = 0, a = 0.5, f = 1;
+        for (var i = 0; i < oct; i++) { s += a * vnoise(x * f, z * f); a *= 0.5; f *= 2.03; }
+        return s;
+      }
+      function bluffH(x, z) {
+        var t = clamp((-84 - z) / BLUFF_LEN, 0, 1);
+        var ridge = 30 * (0.84 + 0.10 * Math.sin(x * 0.016 + 0.5) + 0.062 * Math.sin(x * 0.043 + 1.9) + 0.042 * Math.sin(x * 0.091 + 0.7));
+        var d1 = Math.exp(-Math.pow((x + 62) / 26, 2)) * 0.42;
+        var d2 = Math.exp(-Math.pow((x - 96) / 22, 2)) * 0.30;
+        var d3 = Math.exp(-Math.pow((x + 190) / 34, 2)) * 0.24;
+        var d4 = Math.exp(-Math.pow((x - 232) / 30, 2)) * 0.20;
+        var cut = 1 - clamp(d1 + d2 + d3 + d4, 0, 0.74);
+        // 剖面：坡脚碎石肩（t<0.08 缓）→ 陡壁（0.08..0.72 快升）→ 崖顶平台
+        var face = smooth(clamp((t - 0.08) / 0.64, 0, 1));
+        var h = ridge * cut * Math.pow(face, 0.86);
+        // 壁面纵向侵蚀沟 + 岩坎
+        var wallMask = Math.sin(clamp(t / 0.92, 0, 1) * Math.PI);
+        h += (fbm(x * 0.052 + 3.1, z * 0.04 + 1.7, 3) - 0.5) * 6.4 * wallMask;
+        h -= Math.abs(fbm(x * 0.1 + 1.3, z * 0.07 + 9.0, 2) - 0.5) * 3.2 * wallMask;
+        h += (fbm(x * 0.21 + 5.3, z * 0.19, 2) - 0.5) * 1.5 * clamp(t * 2.2, 0, 1) * (1 - smooth(clamp((t - 0.7) / 0.3, 0, 1)) * 0.6);
+        // 冲沟底部下切
+        h -= Math.min(1, (d1 + d2 + d3 + d4) * 1.2) * 2.2 * wallMask;
+        // 崖顶平台缓起伏
+        h += (fbm(x * 0.016 + 7.0, z * 0.02 + 2.0, 2) - 0.5) * 2.4 * smooth(clamp((t - 0.6) / 0.4, 0, 1));
+        // 坡脚沙 / 碎石堆
+        h += (fbm(x * 0.22, z * 0.22, 2) - 0.5) * 1.0 * smooth(clamp(t / 0.1, 0, 1)) * (1 - smooth(clamp(t / 0.25, 0, 1)));
+        return Math.max(0, h);
+      }
+      var BX0 = -420, BX1 = 420, BZ0 = -84, BZ1 = -236, BNX = 168, BNZ = 48;
+      (function bluffTerrain() {
+        var cols = BNX + 1, rows = BNZ + 1;
+        var pos = new Float32Array(cols * rows * 3), uv = new Float32Array(cols * rows * 2), col = new Float32Array(cols * rows * 3);
+        var idx = [];
+        var cGrass = new T.Color(0x41502c).convertSRGBToLinear(), cGrass2 = new T.Color(0x5a6a3a).convertSRGBToLinear(), cEarth = new T.Color(0x6b5741).convertSRGBToLinear(), cChalk = new T.Color(0xd6ccb4).convertSRGBToLinear(), cSand = new T.Color(0xa89878).convertSRGBToLinear(), cRoad = new T.Color(0x7a6a54).convertSRGBToLinear(), cDark = new T.Color(0x2c3822).convertSRGBToLinear();
+        var tc = new T.Color(), tc2 = new T.Color();
+        for (var iz = 0; iz < rows; iz++) {
+          for (var ix = 0; ix < cols; ix++) {
+            var i = iz * cols + ix;
+            var x = BX0 + (BX1 - BX0) * ix / BNX;
+            var z = BZ1 + (BZ0 - BZ1) * iz / BNZ;
+            var h = bluffH(x, z);
+            pos[i * 3] = x; pos[i * 3 + 1] = h; pos[i * 3 + 2] = z;
+            uv[i * 2] = x / 9; uv[i * 2 + 1] = z / 9;
+            var t = clamp((-84 - z) / BLUFF_LEN, 0, 1);
+            // 坡度（0 平，1≈45°）
+            var eps = 1.3;
+            var gx = (bluffH(x + eps, z) - bluffH(x - eps, z)) / (2 * eps);
+            var gz = (bluffH(x, z + eps) - bluffH(x, z - eps)) / (2 * eps);
+            var slope = Math.hypot(gx, gz);
+            var n1 = fbm(x * 0.05 + 2, z * 0.05 + 4, 3), n2 = fbm(x * 0.21 + 11, z * 0.17 + 5, 2), n3 = vnoise(x * 2.7 + 9, z * 2.7 + 3);
+            // 基础草地
+            tc.copy(cGrass).lerp(cGrass2, clamp(n2 * 1.4 - 0.15, 0, 1));
+            // 陡壁露白垩 / 黄土：坡度越大越多，崖壁中段加强
+            var cliffAmt = clamp((slope - 0.5) / 0.5, 0, 1) * 0.85;
+            if (t > 0.06 && t < 0.8) cliffAmt = Math.max(cliffAmt, clamp((0.52 - Math.abs(t - 0.4) * 1.35) * 1.35 + (n1 - 0.5) * 1.3, 0, 0.92) * clamp((t - 0.05) / 0.1, 0, 1));
+            // 白垩地层条带（水平方向）与黄土混合
+            var strata = 0.5 + 0.5 * Math.sin(h * 1.55 + n2 * 3.6 + n1 * 2.0);
+            tc2.copy(cChalk).lerp(cEarth, clamp(0.12 + n2 * 0.6 + (strata - 0.5) * 0.62, 0, 1));
+            // 深色泥缝条带
+            if (strata < 0.24) tc2.lerp(cDark, (0.24 - strata) * 1.6);
+            tc.lerp(tc2, cliffAmt * (0.62 + 0.38 * n1));
+            // 崖顶草皮盖层（沿山脊轮廓可见的绿色镶边）
+            var capT = 0.6 + (n1 - 0.5) * 0.26 + (n2 - 0.5) * 0.1;
+            var grassCap = smooth(clamp((t - capT) / 0.085, 0, 1));
+            if (grassCap > 0) {
+              tc2.copy(cGrass).lerp(cGrass2, clamp(n2 * 1.5 - 0.1, 0, 1));
+              if (n3 < 0.3) tc2.lerp(cDark, 0.5);
+              tc.lerp(tc2, grassCap * 0.94);
+            }
+            // 坡脚积沙
+            if (t < 0.085) tc.lerp(cSand, (1 - t / 0.085) * 0.92);
+            // 冲沟里的土路
+            var road = Math.exp(-Math.pow((x + 62 - Math.sin(z * 0.06) * 5) / 3.6, 2)) + Math.exp(-Math.pow((x - 96 + Math.sin(z * 0.05) * 4) / 3.2, 2));
+            if (road > 0.32 && t > 0.02) tc.lerp(cRoad, clamp((road - 0.32) * 1.35, 0, 0.85));
+            // 深色灌木投影斑块
+            if (n3 < 0.24 && cliffAmt < 0.45) tc.lerp(cDark, 0.55 * (1 - cliffAmt));
+            // 凹凸手绘明暗（沟壑与岩坎的自阴影）
+            var lap = (bluffH(x + 2.2, z) + bluffH(x - 2.2, z) + bluffH(x, z + 2.2) + bluffH(x, z - 2.2)) * 0.25 - h;
+            var shade = clamp(1 + lap * 0.62, 0.55, 1.24);
+            // 细碎明暗抖动
+            var jit = (0.88 + n3 * 0.22) * shade;
+            col[i * 3] = tc.r * jit; col[i * 3 + 1] = tc.g * jit; col[i * 3 + 2] = tc.b * jit;
+          }
+        }
+        for (var iz2 = 0; iz2 < BNZ; iz2++) for (var ix2 = 0; ix2 < BNX; ix2++) {
+          var a = iz2 * cols + ix2, b = a + 1, c = a + cols, d = c + 1;
+          idx.push(a, c, b, b, c, d);
+        }
+        var geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+        geo.setAttribute('color', new T.BufferAttribute(col, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        var bm = new T.Mesh(geo, bluffMat);
+        bm.receiveShadow = true; bm.castShadow = false;
+        ctx.scene.add(bm);
+      })();
+
+      // 3.8 陡崖上的灌木丛 / 崖顶树
+      var bushMatA = ctx.std({ color: C(0x2e3a22), roughness: 0.97, envMapIntensity: 0.16 });
+      var bushMatB = ctx.std({ color: C(0x3c492b), roughness: 0.97, envMapIntensity: 0.16 });
+      (function bluffBushes() {
+        var bushGeo = new T.IcosahedronGeometry(1, 1);
+        var listA = [], listB = [];
+        for (var i = 0; i < 860; i++) {
+          var bx = -370 + rnd() * 740, bz = -98 - rnd() * 112;
+          var bt = clamp((-84 - bz) / BLUFF_LEN, 0, 1);
+          var bh = bluffH(bx, bz);
+          if (bh < 1.6) continue;
+          // 太陡的崖壁不长灌木
+          var sl = Math.hypot(bluffH(bx + 1.5, bz) - bluffH(bx - 1.5, bz), bluffH(bx, bz + 1.5) - bluffH(bx, bz - 1.5)) / 3.0;
+          if (sl > 0.95 && rnd() < 0.8) continue;
+          if (bt > 0.25 && bt < 0.56 && rnd() < 0.3) continue;
+          var bs = 0.42 + rnd() * 0.82;
+          (rnd() < 0.5 ? listA : listB).push([bx, bh + bs * 0.2, bz, rnd() * 6.28, bs * (1 + rnd() * 0.55), bs * (0.5 + rnd() * 0.24), bs * (1 + rnd() * 0.45)]);
+          if (rnd() < 0.4) {
+            var ox = bx + (rnd() - 0.5) * 2.6, oz = bz + (rnd() - 0.5) * 2.6, bs2 = bs * (0.5 + rnd() * 0.45);
+            (rnd() < 0.5 ? listA : listB).push([ox, bluffH(ox, oz) + bs2 * 0.18, oz, rnd() * 6.28, bs2 * 1.5, bs2 * 0.6, bs2 * 1.25]);
+          }
+        }
+        // 崖顶脊线灌木带（给山脊天际线加灌木剪影）
+        for (var j = 0; j < 150; j++) {
+          var cx = -365 + rnd() * 730, cz = -118 - rnd() * 18;
+          var ch = bluffH(cx, cz);
+          var csl = Math.hypot(bluffH(cx + 1.5, cz) - bluffH(cx - 1.5, cz), bluffH(cx, cz + 1.5) - bluffH(cx, cz - 1.5)) / 3.0;
+          if (csl > 1.05 && rnd() < 0.5) continue;
+          var cs = 0.5 + rnd() * 0.8;
+          (rnd() < 0.5 ? listA : listB).push([cx, ch + cs * 0.16, cz, rnd() * 6.28, cs * (1.1 + rnd() * 0.5), cs * (0.55 + rnd() * 0.25), cs * (1.0 + rnd() * 0.4)]);
+        }
+        ctx.instanced(bushGeo, bushMatA, listA);
+        ctx.instanced(bushGeo, bushMatB, listB);
+        // 崖顶树木（避开中央掩体群）
+        var trunkMat = ctx.std({ color: C(0x3e3327), roughness: 0.95, envMapIntensity: 0.22 });
+        var tx = [-282, -236, -158, -106, -92, 66, 122, 162, 218, 268, -318, 306, -198, 190];
+        for (var k = 0; k < tx.length; k++) {
+          var x = tx[k] + (rnd() - 0.5) * 8, z = -138 - rnd() * 42, y = bluffH(x, z), s = 0.85 + rnd() * 0.55;
+          cyl(0.15 * s, 0.26 * s, 3.6 * s, 7, x, y + 1.8 * s, z, trunkMat);
+          sphere(2.0 * s, x, y + 4.6 * s, z, bushMatA, { ws: 11, hs: 7, sy: 0.85, sx: 1.15, sz: 1.15 });
+          sphere(1.5 * s, x + 1.2 * s, y + 3.9 * s, z + 0.7 * s, bushMatB, { ws: 10, hs: 6, sy: 0.85 });
+          sphere(1.3 * s, x - 1.1 * s, y + 4.0 * s, z - 0.6 * s, bushMatA, { ws: 10, hs: 6, sy: 0.85 });
+          sphere(1.2 * s, x + 0.3 * s, y + 5.4 * s, z - 0.2 * s, bushMatB, { ws: 9, hs: 6, sy: 0.8 });
+        }
+      })();
+
+      // 3.9 阴云（多层灰云，缓慢旋转；柔和羽化云团贴图避免同心圆环）
+      var cloudGroup = new T.Group(); ctx.scene.add(cloudGroup);
+      var cloudMats = [];
+      (function clouds() {
+        var cm1 = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.44, depthWrite: false, color: ctx.color(0x93a0ab), fog: false });
+        var cm2 = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.38, depthWrite: false, color: ctx.color(0x4e5b68), fog: false });
+        var cm3 = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.28, depthWrite: false, color: ctx.color(0xc0c8ce), fog: false });
+        cloudMats.push(cm1, cm2, cm3);
+        var list = [[-200, 190, -420, 420, 150, 1], [30, 225, -460, 460, 160, 0], [250, 185, -390, 380, 140, 2], [-350, 165, -230, 360, 130, 1],
+                    [-400, 210, 40, 420, 150, 0], [-220, 175, 260, 380, 140, 1], [60, 215, 360, 440, 160, 0], [300, 185, 240, 380, 140, 2],
+                    [410, 195, 20, 400, 150, 1], [-80, 255, -180, 440, 140, 2], [150, 235, -90, 380, 130, 0], [-260, 245, 90, 420, 140, 1],
+                    [30, 165, -280, 300, 100, 0], [-120, 155, 175, 320, 105, 1], [220, 150, 120, 300, 100, 1], [-330, 240, -320, 400, 140, 0],
+                    [330, 250, -260, 420, 140, 1], [-40, 285, 160, 460, 150, 2], [140, 270, 300, 420, 140, 0], [-200, 280, -100, 420, 130, 1]];
+        for (var i = 0; i < list.length; i++) {
+          var d = list[i];
+          var sp = new T.Sprite(d[5] === 1 ? cm2 : (d[5] === 2 ? cm3 : cm1));
+          sp.position.set(d[0], d[1] * 0.74, d[2]);
+          sp.scale.set(d[3] * 0.82, d[4] * 0.8, 1);
+          cloudGroup.add(sp);
+        }
+      })();
+
+      // ============================================================
+      //  4. 士兵建模 / 德军 WN-62 强固点
+      // ============================================================
+      var SKINS = [0xd9ac88, 0xcf9d79, 0xe0b592];
+      function makeSoldier(o) {
+        o = o || {};
+        var g = new T.Group();
+        var coatMat = ctx.std({ color: C(o.coat === undefined ? 0x4f5238 : o.coat), roughness: 0.93 });
+        var pantsMat = ctx.std({ color: C(o.pants === undefined ? 0x4a4a37 : o.pants), roughness: 0.94 });
+        var gaiterMat = ctx.std({ color: C(o.gaiters === undefined ? 0x9a8a68 : o.gaiters), roughness: 0.92 });
+        var bootMat = ctx.std({ color: C(0x2b231b), roughness: 0.86 });
+        var skinMat = ctx.std({ color: C(SKINS[Math.floor(rnd() * SKINS.length)]), roughness: 0.8 });
+        var gearMat = ctx.std({ color: C(o.gear === undefined ? 0x6a6448 : o.gear), roughness: 0.9 });
+        var helmMat = ctx.std({ color: C(o.helmet === undefined ? 0x4c5137 : o.helmet), roughness: 0.85 });
+        function pm(mesh, parent) { mesh.castShadow = true; parent.add(mesh); return mesh; }
+        var body = new T.Group(); g.add(body);
+        var torso = pm(new T.Mesh(new T.CylinderGeometry(0.165, 0.205, 0.6, 10), coatMat), body); torso.position.y = 1.07;
+        var belt = pm(new T.Mesh(new T.CylinderGeometry(0.212, 0.212, 0.07, 12), gearMat), body); belt.position.y = 0.8;
+        if (o.pack !== false) { var pk = pm(new T.Mesh(new T.BoxGeometry(0.3, 0.34, 0.16), gearMat), body); pk.position.set(0, 1.12, -0.23); }
+        if (o.pouches !== false) {
+          var p1 = pm(new T.Mesh(new T.BoxGeometry(0.1, 0.14, 0.07), gearMat), body); p1.position.set(-0.11, 0.86, 0.21);
+          var p2 = pm(new T.Mesh(new T.BoxGeometry(0.1, 0.14, 0.07), gearMat), body); p2.position.set(0.03, 0.86, 0.21);
+          var p3 = pm(new T.Mesh(new T.BoxGeometry(0.1, 0.22, 0.09), gearMat), body); p3.position.set(0.14, 0.9, -0.2);
+        }
+        var s1 = pm(new T.Mesh(new T.BoxGeometry(0.05, 0.5, 0.02), gearMat), body); s1.position.set(-0.1, 1.16, 0.195); s1.rotation.z = 0.1;
+        var s2 = pm(new T.Mesh(new T.BoxGeometry(0.05, 0.5, 0.02), gearMat), body); s2.position.set(0.1, 1.16, 0.195); s2.rotation.z = -0.1;
+        if (o.medic) {
+          var bandMat = ctx.std({ color: C(0xe8e4dc), roughness: 0.85 });
+          var band = pm(new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.15, 8), bandMat), body); band.position.set(-0.245, 1.23, 0); band.rotation.z = 0.1;
+        }
+        var legs = [];
+        for (var i = 0; i < 2; i++) {
+          var lp = new T.Group(); lp.position.set(i ? 0.1 : -0.1, 0.9, 0); body.add(lp);
+          var thigh = pm(new T.Mesh(new T.CylinderGeometry(0.082, 0.07, 0.48, 8), pantsMat), lp); thigh.position.y = -0.24;
+          var shin = pm(new T.Mesh(new T.CylinderGeometry(0.068, 0.058, 0.42, 8), gaiterMat), lp); shin.position.y = -0.66;
+          var shoe = pm(new T.Mesh(new T.BoxGeometry(0.12, 0.09, 0.27), bootMat), lp); shoe.position.set(0, -0.86, 0.05);
+          legs.push(lp);
+        }
+        var arms = [];
+        for (i = 0; i < 2; i++) {
+          var ap = new T.Group(); ap.position.set(i ? 0.235 : -0.235, 1.34, 0); body.add(ap);
+          var arm = pm(new T.Mesh(new T.CylinderGeometry(0.058, 0.047, 0.58, 8), coatMat), ap); arm.position.y = -0.28;
+          var hand = pm(new T.Mesh(new T.SphereGeometry(0.052, 8, 6), skinMat), ap); hand.position.y = -0.58;
+          ap.rotation.z = i ? -0.1 : 0.1;
+          arms.push(ap);
+        }
+        var head = new T.Group(); head.position.y = 1.48; body.add(head);
+        var hd = pm(new T.Mesh(new T.SphereGeometry(0.132, 14, 10), skinMat), head); hd.position.y = 0.07;
+        if (o.helmet !== false) {
+          var hm2 = o.medic ? ctx.std({ color: C(0xe4e0d8), roughness: 0.85 }) : helmMat;
+          var dome = pm(new T.Mesh(new T.SphereGeometry(0.158, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.58), hm2), head); dome.position.y = 0.095;
+          var brim = pm(new T.Mesh(new T.CylinderGeometry(0.176, 0.186, 0.045, 14), hm2), head); brim.position.y = 0.085;
+          if (o.medic) {
+            var rc = ctx.std({ color: C(0xb02a2a), roughness: 0.8 });
+            var c1 = pm(new T.Mesh(new T.BoxGeometry(0.11, 0.03, 0.02), rc), head); c1.position.set(0, 0.135, 0.158);
+            var c2 = pm(new T.Mesh(new T.BoxGeometry(0.03, 0.11, 0.02), rc), head); c2.position.set(0, 0.135, 0.158);
+          }
+        }
+        if (o.rifle !== false) {
+          var rg = new T.Group(); arms[1].add(rg);
+          rg.position.set(0.0, -0.6, 0.04);
+          var stock = pm(new T.Mesh(new T.BoxGeometry(0.055, 0.11, 0.82), woodMat), rg); stock.position.set(0, -0.02, 0.12);
+          var barrel = pm(new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.72, 6), steelDark), rg); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.035, 0.75);
+          rg.rotation.x = -0.9; rg.rotation.z = 0.15;
+        }
+        g.scale.setScalar(o.h || 1.74);
+        return { g: g, body: body, legs: legs, arms: arms, head: head };
+      }
+      function poseSoldier(p, pose) {
+        if (pose === 'run') {
+          p.body.rotation.x = 0.26;
+          p.legs[0].rotation.x = 0.55; p.legs[1].rotation.x = -0.55;
+          p.arms[0].rotation.x = -0.75; p.arms[1].rotation.x = -0.45;
+        } else if (pose === 'crouch') {
+          p.body.position.y = -0.42; p.body.rotation.x = 0.3;
+          p.legs[0].rotation.x = 1.15; p.legs[1].rotation.x = 0.72;
+          p.arms[0].rotation.x = -1.0; p.arms[1].rotation.x = -1.15; p.head.rotation.x = -0.3;
+        } else if (pose === 'aim') {
+          p.arms[0].rotation.x = -1.42; p.arms[1].rotation.x = -1.3;
+          p.arms[0].rotation.z = 0.42; p.arms[1].rotation.z = -0.18; p.head.rotation.x = -0.06;
+        } else if (pose === 'prone') {
+          p.body.rotation.x = 1.42; p.body.position.y = 0.24; p.body.position.z = -0.86;
+          p.arms[0].rotation.x = -2.35; p.arms[1].rotation.x = -2.35; p.head.rotation.x = -1.15;
+        } else if (pose === 'sit') {
+          p.body.position.y = -0.52; p.body.rotation.x = -0.15;
+          p.legs[0].rotation.x = -1.4; p.legs[1].rotation.x = -1.1;
+          p.arms[0].rotation.x = -0.4; p.arms[1].rotation.x = -0.3;
+        } else if (pose === 'kneel') {
+          p.body.position.y = -0.45; p.body.rotation.x = 0.2;
+          p.legs[0].rotation.x = 0.42; p.legs[1].rotation.x = -1.3;
+          p.arms[0].rotation.x = -0.95; p.arms[1].rotation.x = -0.8;
+        }
+      }
+      // 士兵放置 / 行走者登记
+      var soldiers = [];
+      function placeSoldier(x, y, z, ry, pose, o) {
+        var p = makeSoldier(o || {});
+        p.g.position.set(x, y || 0, z); p.g.rotation.y = ry || 0;
+        if (pose) poseSoldier(p, pose);
+        ctx.scene.add(p.g);
+        return p;
+      }
+
+      // 炮口焰精灵池（掩体 / 舰炮）
+      var flashes = [];
+      function addFlash(x, y, z, scale, color, ph, spd, dur) {
+        var sp = mkSprite(texFlash, color, T.AdditiveBlending, 0);
+        sp.position.set(x, y, z); sp.scale.set(scale, scale, 1);
+        flashes.push({ sp: sp, ph: ph, spd: spd, s: scale, dur: dur || 0.16 });
+        return sp;
+      }
+
+      // 沙袋 / 铁丝网收集器
+      var sandbagList = [];
+      function addSandbag(x, y, z, ry, s) {
+        sandbagList.push([x, y, z, ry, s || 1, s || 1, s || 1]);
+      }
+      var wirePosts = [], wireVerts = [];
+      function wireRun(points, yFn, postH, opt) {
+        opt = opt || {};
+        var stride = opt.stride || 2.6;
+        for (var i = 0; i < points.length - 1; i++) {
+          var ax = points[i][0], az = points[i][1], bx = points[i + 1][0], bz = points[i + 1][1];
+          var L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / stride));
+          var prev = null;
+          for (var k = 0; k <= n; k++) {
+            var t = k / n, px = lerp(ax, bx, t), pz = lerp(az, bz, t);
+            var py = yFn(px, pz);
+            var h = postH * (0.85 + ((i * 7 + k * 3) % 5) * 0.05);
+            wirePosts.push([px, py + h / 2 - 0.1, pz, 0, 1, h / 1.1, 1]);
+            var top = { x: px, y: py + h - 0.12, z: pz };
+            if (prev) {
+              for (var w = 0; w < 3; w++) {
+                var f0 = [0.42, 0.7, 0.97][w];
+                var ya = py + (h * f0), yb2 = top.y - (1 - f0) * (h - 0.12);
+                // 使用上下端点高度（由于地形起伏，两柱高度分开计算）
+                var yaTop = prev.y - (1 - f0) * (postH * 0.9), ybTop = top.y - (1 - f0) * (postH * 0.9);
+                var mx = (prev.x + px) / 2, mz = (prev.z + pz) / 2, my = (yaTop + ybTop) / 2 - 0.09;
+                wireVerts.push(prev.x, yaTop, prev.z, mx, my, mz, mx, my, mz, px, ybTop, pz);
+              }
+            }
+            prev = top;
+          }
+        }
+      }
+
+      // 混凝土掩体 / 托布鲁克
+      function makeBunker(x, ty, z, w, h, d, ry, o) {
+        o = o || {};
+        var g = grp(x, ty, z); g.rotation.y = ry || 0;
+        var dens = 3.4;
+        // 埋入地下的基座（适应起伏地形）
+        texBox(w + 1.4, 2.6, d + 1.4, 0, -0.95, 0, texConcrete, dens, { k: 'bnP', roughness: 0.93 }, g);
+        // 主体
+        texBox(w, h, d, 0, 0.35 + h / 2, 0, texConcrete, dens, { k: 'bnB', roughness: 0.93 }, g);
+        // 顶板（外挑 + 覆土）
+        texBox(w + 0.7, 0.45, d + 0.7, 0, 0.35 + h + 0.22, 0, texConcrete, dens, { k: 'bnR', roughness: 0.93 }, g);
+        box(w - 1.0, 0.26, d - 1.0, 0, 0.35 + h + 0.56, 0, bushMatA, { p: g, cast: false });
+        // 射孔（面向 +Z 海面）
+        var ez = d / 2 + 0.02;
+        var sw = o.slitW || w * 0.56, sh = o.slitH || Math.min(0.75, h * 0.24);
+        var sy = 0.35 + h * (o.slitY || 0.62);
+        box(sw + 0.5, sh + 0.52, 0.3, 0, sy, ez, concreteMat, { p: g });
+        box(sw, sh, 0.34, 0, sy, ez + 0.02, blackRecess, { p: g, cast: false });
+        box(sw + 1.1, 0.24, 0.5, 0, sy + sh / 2 + 0.38, ez + 0.12, concreteMat, { p: g });
+        // 两翼护墙
+        box(0.55, h * 0.94, d * 0.46, -w / 2 - 0.22, 0.35 + h * 0.47, d * 0.28, concreteMat, { p: g });
+        box(0.55, h * 0.94, d * 0.46, w / 2 + 0.22, 0.35 + h * 0.47, d * 0.28, concreteMat, { p: g });
+        // 前院混凝土坪
+        box(w + 2.2, 0.22, 2.6, 0, 0.05, d / 2 + 1.4, concreteDark, { p: g });
+        // 后门
+        box(0.95, 1.9, 0.14, w * 0.22, 0.35 + 0.95, -d / 2 - 0.02, steelDark, { p: g });
+        return g;
+      }
+      function makeTobruk(x, ty, z, r, h) {
+        var g = grp(x, ty - 0.9, z);
+        texCyl(r * 1.03, r * 1.14, h + 0.9, 18, 0, (h + 0.9) / 2, 0, texConcrete, 3.4, { k: 'tbk', roughness: 0.93 }, g);
+        cyl(r * 0.82, r * 0.82, 0.1, 18, 0, h + 0.86, 0, blackRecess, { p: g, cast: false });
+        var ring = new T.Mesh(new T.TorusGeometry(r * 0.92, 0.15, 8, 18), concreteMat);
+        ring.rotation.x = Math.PI / 2; ring.position.y = h + 0.85; ring.castShadow = true; ring.receiveShadow = true; g.add(ring);
+        box(0.95, 0.24, 0.3, 0, h * 0.56, r * 0.99, blackRecess, { p: g, cast: false });
+        box(1.3, 0.18, 0.36, 0, h * 0.56 + 0.22, r * 1.0, concreteMat, { p: g });
+        return g;
+      }
+
+      // WN-62 强固点
+      (function wn62() {
+        // 1) 主掩体（野战炮工事）
+        var bx = 6, bz = -131.5, by = bluffH(bx, bz) - 0.55;
+        var bg = makeBunker(bx, by, bz, 12.5, 4.3, 7.2, 0.04, { slitW: 7.6, slitH: 0.88, slitY: 0.6 });
+        var sy = 0.35 + 4.3 * 0.6;
+        var gun = cyl(0.11, 0.16, 3.8, 10, 0, sy - 0.04, 4.2, steelDark, { p: bg, rx: 1.46, cast: true });
+        box(0.42, 0.38, 0.72, 0, sy - 0.01, 5.86, steelDark, { p: bg });
+        addFlash(bx + 0.12, by + sy - 0.08, bz + 6.22, 8.0, 0xffd28a, 0.0, 3.1, 0.2);
+        // 2) 西侧战斗碉堡
+        var sx = -34, sz = -138, sy2 = bluffH(sx, sz) - 0.55;
+        makeBunker(sx, sy2, sz, 6.6, 3.2, 5.6, 0.1, { slitW: 3.7, slitH: 0.62, slitY: 0.64 });
+        addFlash(sx - 0.3, sy2 + 0.35 + 3.2 * 0.64, sz + 5.6 / 2 + 0.4, 3.4, 0xffc070, 0.8, 2.3, 0.16);
+        // 3) 托布鲁克机枪掩体
+        var tbs = [[-12, -127, 1.5, 1.1], [24, -127.6, 1.5, 1.1], [44, -131, 1.4, 1.05], [-50, -132.5, 1.4, 1.0]];
+        for (var t = 0; t < tbs.length; t++) {
+          var tb = tbs[t], tyy = bluffH(tb[0], tb[1]);
+          makeTobruk(tb[0], tyy, tb[1], tb[2], tb[3]);
+          if (t < 2) addFlash(tb[0], tyy + tb[3] * 0.56 + 0.1, tb[1] + tb[2] * 0.99 + 0.25, 2.8, 0xffc070, 1.4 + t * 1.1, 4.4, 0.14);
+        }
+        // 4) 崖沿沙袋胸墙 + 交通壕（绕开掩体）
+        var lip = [[-58, -134.5], [-44, -131], [-32, -133.5], [-20, -130.5], [-8, -132], [-2, -138.6], [12, -139.2], [18, -133], [28, -133], [40, -131], [52, -133.5], [64, -134.5]];
+        var trenchMat = ctx.std({ color: C(0x26221c), roughness: 0.98, envMapIntensity: 0.1 });
+        for (var li = 0; li < lip.length - 1; li++) {
+          var ax = lip[li][0], az = lip[li][1], bx2 = lip[li + 1][0], bz2 = lip[li + 1][1];
+          var dx = bx2 - ax, dz = bz2 - az, L = Math.hypot(dx, dz);
+          if (L < 0.5) continue;
+          var mx = (ax + bx2) / 2, mz = (az + bz2) / 2, my = (bluffH(ax, az) + bluffH(bx2, bz2)) / 2;
+          var ry = -Math.atan2(dz, dx);
+          // 深色壕沟
+          box(L + 0.5, 0.14, 1.15, mx, my + 0.04, mz, trenchMat, { ry: ry, cast: false });
+          // 沙袋胸墙（海侧偏移）
+          var nx = -dz / L, nz = dx / L;
+          var cnt = Math.max(2, Math.round(L / 0.58));
+          for (var k = 0; k <= cnt; k++) {
+            var tt = k / cnt, px = ax + dx * tt, pz = az + dz * tt;
+            var py = bluffH(px, pz);
+            var ox = px + nx * 0.95, oz = pz + nz * 0.95;
+            var oy = bluffH(ox, oz);
+            var jr = (k % 2) * 0.18;
+            addSandbag(ox + Math.sin(k * 1.7) * 0.08, oy + 0.18, oz, ry + (k % 2 ? 0.12 : -0.08));
+            addSandbag(ox - nx * 0.5 + Math.cos(k * 2.1) * 0.1, oy + 0.44, oz - nz * 0.5, ry + (k % 3 ? 0.1 : 0.02));
+            if (k % 3 === 0) addSandbag(ox + Math.sin(k) * 0.1, oy + 0.68, oz, ry + 0.15);
+          }
+        }
+        // 5) 铁丝网：崖沿 + 卵石堤顶 + 滩头低铁丝（给冲锋通道留缺口）
+        wireRun([[-70, -137], [-46, -135.5], [-24, -135], [-4, -141], [14, -141.5], [30, -135.5], [52, -136.5], [72, -138]], function (x, z) { return bluffH(x, z); }, 1.15, { stride: 2.8 });
+        wireRun([[-120, -79.5], [-20, -79.5]], function (x, z) { return 2.45; }, 1.0, { stride: 2.4 });
+        wireRun([[22, -79.5], [130, -79.5]], function (x, z) { return 2.45; }, 1.0, { stride: 2.4 });
+        wireRun([[-130, -69], [-17.4, -69]], function () { return 0; }, 0.95, { stride: 2.5 });
+        wireRun([[-8.2, -69], [11.6, -69]], function () { return 0; }, 0.95, { stride: 2.5 });
+        wireRun([[19.6, -69], [130, -69]], function () { return 0; }, 0.95, { stride: 2.5 });
+        // 6) 德军守军
+        var fg = { coat: 0x475040, pants: 0x3c4437, gaiters: 0x22221f, gear: 0x403d30, helmet: 0x353e3a, coat2: 0 };
+        var gpos = [[-2.2, -131.6, 0.1, 'crouch'], [13.8, -131.2, -0.1, 'aim'], [-13.9, -126.2, 0.15, 'crouch'], [24.4, -126.6, -0.1, 'aim'], [43.2, -130.2, 0.1, 'crouch'], [-40, -132.2, 0.2, 'aim'], [31, -131.4, 0.1, 'crouch'], [55, -132.6, 0.05, 'stand']];
+        for (var gi = 0; gi < gpos.length; gi++) {
+          var gp = gpos[gi];
+          var gy = bluffH(gp[0], gp[1]) + 0.06;
+          var gs = placeSoldier(gp[0], gy, gp[1], gp[2], gp[3] === 'stand' ? null : gp[3], fg);
+          soldiers.push({ p: gs, kind: 'german', ph: gi * 1.3 });
+        }
+        // 沿壕沟来回走动的德军传令兵
+        var runner = makeSoldier({ coat: 0x4b5447, pants: 0x3d463b, gaiters: 0x20201d, gear: 0x403d30, helmet: 0x353e3a });
+        poseSoldier(runner, 'run');
+        ctx.scene.add(runner.g);
+        soldiers.push({ p: runner, kind: 'germanRun', ph: 0 });
+      })();
+
+      // ============================================================
+      //  5. 滩头障碍 / 弹坑 / 车辙 / 谢尔曼 DD 坦克 / 残骸
+      // ============================================================
+      // 5.0 实例化沙袋 / 铁丝网桩 / 铁丝线
+      ctx.instanced(new T.BoxGeometry(0.56, 0.27, 0.34), burlapMat, sandbagList);
+      ctx.instanced(new T.CylinderGeometry(0.03, 0.042, 1.1, 5), woodMat, wirePosts);
+      if (wireVerts.length) {
+        var wg = new T.BufferGeometry();
+        wg.setAttribute('position', new T.Float32BufferAttribute(wireVerts, 3));
+        var wl = new T.LineSegments(wg, new T.LineBasicMaterial({ color: 0x22262a, transparent: true, opacity: 0.72 }));
+        ctx.scene.add(wl);
+      }
+
+      // 5.1 捷克刺猬（三根角钢交叉）
+      function makeHedgehog(x, z, ry, s, tiltZ, tiltX, mat) {
+        var g = grp(x, 0, z);
+        g.rotation.set(tiltX || 0, ry || 0, tiltZ || 0);
+        var ss = s || 1, m = mat || rustMat, cy = 0.86 * ss;
+        beam(0, cy, 0, 0.72, 0.62, 0.0, 2.8 * ss, 0.15 * ss, 0.15 * ss, m, g);
+        beam(0, cy, 0, -0.36, 0.62, 0.62, 2.8 * ss, 0.15 * ss, 0.15 * ss, m, g);
+        beam(0, cy, 0, -0.36, 0.62, -0.62, 2.8 * ss, 0.15 * ss, 0.15 * ss, m, g);
+        box(0.36 * ss, 0.36 * ss, 0.12 * ss, 0, cy, 0, steelDark, { p: g });
+        return g;
+      }
+      var HEDGE_ROWS = [
+        [10, [-52, -38, -25, -6, 2.2, 8.6, 21.5, 30, 42, 55]],
+        [-14, [-64, -48, -34, -21, -6.2, 1.6, 7.6, 23, 34, 47, 60, 74]],
+        [-40, [-72, -56, -41, -27, -6.5, 3.0, 9.0, 22.5, 33.5, 46, 60, 75]],
+        [-64, [-46, -28, -6, 22, 36, 54]]
+      ];
+      (function placeHedgehogs() {
+        for (var hr = 0; hr < HEDGE_ROWS.length; hr++) {
+          var rz = HEDGE_ROWS[hr][0], xs = HEDGE_ROWS[hr][1];
+          for (var hx = 0; hx < xs.length; hx++) {
+            var fallen = rnd() < 0.2;
+            makeHedgehog(xs[hx] + (rnd() - 0.5) * 1.2, rz + (rnd() - 0.5) * 2.2, rnd() * 6.28, 1.0 + rnd() * 0.22, (rnd() - 0.5) * 0.12, fallen ? 0.55 + rnd() * 0.45 : (rnd() - 0.5) * 0.14);
+          }
+        }
+        // 前景零散刺猬
+        makeHedgehog(-3.6, 8.6, 0.6, 1.08, 0.04, 0.05);
+        makeHedgehog(5.6, 17.6, 2.1, 1.0, -0.05, 0.08);
+        makeHedgehog(27.5, 15.5, 1.2, 1.1, 0.02, 0.04);
+        makeHedgehog(-24, 15, 4.0, 1.05, 0.05, -0.04);
+        // 医疗兵与伤员藏身的刺猬
+        makeHedgehog(12.6, 14.8, 0.9, 1.05, 0.02, 0.05);
+      })();
+
+      // 5.2 木桩地雷（Rommelspargel）
+      var stakeLanes = [-15.4, -12.8, -10.2, 13.4, 15.6, 17.8];
+      function stakeAllowed(x) { for (var i = 0; i < stakeLanes.length; i++) if (Math.abs(x - stakeLanes[i]) < 2.0) return false; return true; }
+      var mineMat = ctx.std({ color: C(0x3d4136), roughness: 0.8, metalness: 0.2 });
+      function makeStake(x, z, ry, tx, s) {
+        var g = grp(x, 0, z); g.rotation.set(tx, ry, (rnd() - 0.5) * 0.12);
+        var h = 3.5 * (s || 1);
+        cyl(0.085, 0.115, h, 7, 0, h / 2, 0, woodWet, { p: g });
+        cyl(0.19, 0.2, 0.09, 12, 0, h + 0.05, 0, mineMat, { p: g });
+        cyl(0.05, 0.05, 0.1, 8, 0, h + 0.14, 0, steelDark, { p: g });
+        strut(0, 0.85, 0, 0, 0.1, -0.8, 0.04, woodWet, g, 5);
+        return g;
+      }
+      (function placeStakes() {
+        var rows = [4, -28, -52];
+        for (var r = 0; r < rows.length; r++) {
+          for (var sx = -84; sx <= 84; sx += 6.8) {
+            var jx = sx + (rnd() - 0.5) * 1.0;
+            if (!stakeAllowed(jx)) continue;
+            makeStake(jx, rows[r] + (rnd() - 0.5) * 1.6, (rnd() - 0.5) * 0.5, 0.42 + (rnd() - 0.5) * 0.14, 0.9 + rnd() * 0.25);
+          }
+        }
+      })();
+
+      // 5.3 比利时门（钢架障碍）
+      function makeGate(x, z, ry, rz, s, mat) {
+        var g = grp(x, 0, z); g.rotation.set(0, ry || 0, rz || 0);
+        var w = 3.2, h = 3.2, m = mat || rustMat;
+        box(w, 0.16, 0.16, 0, 0.08, 0, m, { p: g });
+        box(w, 0.16, 0.16, 0, h - 0.08, 0, m, { p: g });
+        box(0.16, h, 0.16, -w / 2 + 0.08, h / 2, 0, m, { p: g });
+        box(0.16, h, 0.16, w / 2 - 0.08, h / 2, 0, m, { p: g });
+        beam(0, h / 2, 0, w, h, 0, Math.hypot(w, h), 0.13, 0.13, m, g);
+        beam(0, h / 2, 0, -w, h, 0, Math.hypot(w, h), 0.13, 0.13, m, g);
+        box(w, 0.12, 0.12, 0, h * 0.5, 0, m, { p: g });
+        strut(-w / 2 + 0.1, h * 0.9, 0, -w / 2 - 0.2, 0, 1.4, 0.07, m, g, 6);
+        strut(w / 2 - 0.1, h * 0.9, 0, w / 2 + 0.2, 0, 1.4, 0.07, m, g, 6);
+        g.scale.setScalar(s || 1);
+        return g;
+      }
+      (function placeGates() {
+        var gates = [[-46, 19, 0.25, 0.06, 1], [-30, 20, -0.15, -0.42, 1.05], [30, 19.5, 0.3, 0.1, 1], [44, 21, -0.2, 0.95, 1], [62, 17.5, 0.5, 0.02, 1.1], [-66, 16.5, -0.3, 1.15, 1], [84, 20, 0.1, -0.1, 1]];
+        for (var i = 0; i < gates.length; i++) makeGate(gates[i][0], gates[i][1], gates[i][2], gates[i][3], gates[i][4]);
+      })();
+
+      // 5.4 弹坑贴花
+      (function craters() {
+        var cm = ctx.std({ map: texCrater, transparent: true, opacity: 0.86, depthWrite: false, roughness: 1, envMapIntensity: 0.2 });
+        var list = [[-6, -22, 5.5], [14, -34, 6.5], [-26, -48, 7], [8, -58, 5], [30, -22, 5.5], [-42, -12, 6], [48, -44, 6.5], [-18, 2, 4.5], [36, 4, 5], [-70, -36, 7], [64, -10, 6], [-8, -66, 4.5], [58, 2, 5.5], [-34, -60, 5.5]];
+        for (var i = 0; i < list.length; i++) {
+          var c = list[i];
+          var m = plane(c[2], c[2] * 0.82, c[0], 0.03, c[1], cm, { rx: -Math.PI / 2, rz: rnd() * 6.28 });
+          m.renderOrder = 1;
+        }
+      })();
+
+      // 5.5 坦克车辙
+      function addTrack(x0, z0, x1, z1, w, op) {
+        var dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz);
+        var g = grp((x0 + x1) / 2, 0.028, (z0 + z1) / 2);
+        g.rotation.y = Math.atan2(-dx, -dz);
+        var tx = ctx.rep(texTrack, 1, L / 14);
+        var mat = new T.MeshBasicMaterial({ map: tx, transparent: true, opacity: op || 0.55, depthWrite: false });
+        var m = new T.Mesh(new T.PlaneGeometry(w, L), mat);
+        m.rotation.x = -Math.PI / 2; m.renderOrder = 1; g.add(m);
+        return g;
+      }
+      addTrack(35.2, 19, 33.6, -2.5, 3.4, 0.6);
+      addTrack(-51.5, 20, -53.5, 5.5, 3.4, 0.5);
+
+      // 5.6 谢尔曼 DD 水陆坦克
+      var starTex = ctx.makeTex(128, 128, function (c, W, H) {
+        c.clearRect(0, 0, W, H);
+        c.fillStyle = 'rgba(232,230,220,.88)';
+        c.beginPath();
+        for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 22 : 52; c.lineTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); }
+        c.closePath(); c.fill();
+        c.fillRect(4, H / 2 - 5, W - 8, 10); c.fillRect(W / 2 - 5, 4, 10, H - 8);
+      });
+      var starMat = ctx.std({ map: starTex, transparent: true, roughness: 0.85, depthWrite: false, envMapIntensity: 0.3 });
+      function makeSherman(x, z, ry, o) {
+        o = o || {};
+        var burnt = !!o.burnt;
+        var hm = burnt ? burntMat : oliveMat;
+        var tm = burnt ? burntMat : ctx.std({ color: C(0x2e2e2a), roughness: 0.85, metalness: 0.2 });
+        var g = grp(x, o.y || 0, z); g.rotation.y = ry || 0;
+        if (o.tiltZ) g.rotation.z = o.tiltZ;
+        // 履带与负重轮
+        for (var side = -1; side <= 1; side += 2) {
+          box(0.52, 0.86, 5.5, side * 1.22, 0.62, 0, tm, { p: g });
+          box(0.62, 0.16, 5.8, side * 1.24, 1.08, 0, tm, { p: g });
+          for (var w = 0; w < 5; w++) cyl(0.34, 0.34, 0.16, 12, side * 1.5, 0.42, -2.0 + w * 1.0, tm, { p: g, rz: Math.PI / 2 });
+          cyl(0.3, 0.3, 0.16, 12, side * 1.5, 0.78, 2.45, tm, { p: g, rz: Math.PI / 2 });
+        }
+        // 车体
+        box(2.72, 0.78, 5.6, 0, 1.15, 0.1, hm, { p: g });
+        box(2.5, 0.42, 4.9, 0, 1.72, 0.25, hm, { p: g });
+        box(2.5, 0.72, 0.16, 0, 1.45, -2.75, hm, { p: g, rx: -0.55 });
+        box(2.4, 0.12, 1.7, 0, 1.96, 1.75, hm, { p: g });
+        // 炮塔
+        var tg = grp(0, 1.95, -0.1, g);
+        if (o.turretRy) tg.rotation.y = o.turretRy;
+        cyl(0.72, 0.82, 0.58, 16, 0, 0.29, 0, hm, { p: tg });
+        sphere(0.74, 0, 0.56, 0, hm, { p: tg, ws: 16, hs: 8, sy: 0.32 });
+        box(0.62, 0.34, 0.3, 0, 0.34, -0.78, hm, { p: tg });
+        cyl(0.055, 0.07, 2.7, 10, 0, 0.36, -2.05, steelDark, { p: tg, rx: -Math.PI / 2 });
+        cyl(0.085, 0.085, 0.3, 10, 0, 0.36, -3.45, steelDark, { p: tg, rx: -Math.PI / 2 });
+        cyl(0.26, 0.26, 0.08, 10, 0.28, 0.72, 0.2, hm, { p: tg });
+        if (!burnt) {
+          // DD 浮渡帆布围壁（部分已放下）
+          var scr = canvasMat, drop = o.screen === undefined ? 0.45 : o.screen;
+          box(2.66, 1.05 * (1 - drop * 0.45), 0.08, 0, 2.02, -1.75, scr, { p: g, rx: 0.14 + drop * 0.62 });
+          box(0.08, 1.0 * (1 - drop * 0.4), 4.2, -1.45, 1.98, 0.2, scr, { p: g, rz: -0.12 - drop * 0.4 });
+          box(0.08, 1.0 * (1 - drop * 0.4), 4.2, 1.45, 1.98, 0.2, scr, { p: g, rz: 0.12 + drop * 0.4 });
+          cyl(0.18, 0.18, 0.5, 8, -0.7, 0.5, 2.95, steelDark, { p: g, rx: Math.PI / 2 });
+          cyl(0.18, 0.18, 0.5, 8, 0.7, 0.5, 2.95, steelDark, { p: g, rx: Math.PI / 2 });
+          // 白星识别标
+          plane(1.05, 1.05, -1.38, 1.5, 0.3, starMat, { ry: -Math.PI / 2, p: g });
+          plane(1.05, 1.05, 1.38, 1.5, 0.3, starMat, { ry: Math.PI / 2, p: g });
+        } else {
+          tg.rotation.z = 0.08; tg.rotation.x = 0.04; tg.position.y = 1.86;
+        }
+        return { g: g, turret: tg };
+      }
+      var tankA = makeSherman(33, -6, 0.21, { screen: 0.42, turretRy: 0.0 });
+      var tankB = makeSherman(-54, 3, -0.45, { burnt: true, tiltZ: 0.05 });
+      var tankC = makeSherman(76, -34, 0.28, { screen: 0.72 });
+
+      // 5.7 滩头杂物：木箱 / 油桶 / 木板
+      (function debris() {
+        var crates = [[13.5, -73.2, 0.9, 0.6, 0.7, 0.4], [14.6, -73.6, 0.7, 0.5, 0.6, -0.3], [13.9, -72.5, 0.75, 0.35, 0.55, 0.9], [-9.4, -73.5, 1.0, 0.6, 0.7, 0.2], [27.5, -74.0, 0.9, 0.55, 0.65, -0.5], [-58, -8, 0.9, 0.6, 0.7, 0.3], [50, -18, 0.8, 0.5, 0.6, 1.1], [20.5, -73.1, 0.8, 0.5, 0.6, 0.7]];
+        for (var i = 0; i < crates.length; i++) {
+          var c = crates[i];
+          var m = box(c[2], c[3], c[4], c[0], c[3] / 2 + (i === 2 ? 0.36 : 0), c[1], i === 5 ? burntWood : woodMat, { ry: c[5] });
+          box(c[2] + 0.04, 0.08, 0.08, c[0], c[3] / 2 + (i === 2 ? 0.36 : 0) + c[3] / 2 - 0.06, c[1], woodMat, { ry: c[5], p: ctx.scene });
+        }
+        var drumMat = ctx.std({ color: C(0x4c5245), roughness: 0.75, metalness: 0.35, envMapIntensity: 0.5 });
+        var drums = [[15.8, -72.9, 0, 0], [16.4, -73.4, 0, 0], [-10.8, -73.2, 0.1, 0], [52.5, -19, 0, 0.05], [-8.2, -72.6, 1.45, 0.3]];
+        for (var d = 0; d < drums.length; d++) {
+          var dr = drums[d];
+          if (dr[2] > 1.0) cyl(0.3, 0.3, 0.9, 12, dr[0], 0.3, dr[1], drumMat, { rz: dr[2], ry: dr[3] });
+          else cyl(0.3, 0.3, 0.9, 12, dr[0], 0.45, dr[1], drumMat, { rz: dr[2] });
+        }
+        var plankMat = woodWet;
+        for (var p = 0; p < 10; p++) {
+          var px = -70 + rnd() * 140, pz = -72 - rnd() * 9 + (rnd() < 0.3 ? 78 : 0);
+          if (Math.abs(px) < 3 && pz > 10 && pz < 30) px += 8;
+          var pl = 1.6 + rnd() * 1.6;
+          box(pl, 0.07, 0.24, px, 0.05, pz, plankMat, { ry: rnd() * 6.28 });
+        }
+      })();
+
+      // ============================================================
+      //  6. 登陆艇 / 近海舰队 / 防空气球 / C-47 机群 / 旗帜
+      // ============================================================
+      function localToWorld(x, z, ry, lx, lz) {
+        var c = Math.cos(ry), s = Math.sin(ry);
+        return [x + lx * c + lz * s, z - lx * s + lz * c];
+      }
+
+      // 6.1 希金斯 LCVP 登陆艇（艇首朝 -Z；ramp 组绕 X 轴开合）
+      function makeLCVP(o) {
+        o = o || {};
+        var burnt = !!o.burnt;
+        var hm = burnt ? burntMat : hullMat;
+        var wm = burnt ? burntWood : woodWet;
+        var g = grp(o.x || 0, 0, o.z || 0);
+        g.rotation.y = o.ry || 0;
+        // 艇底
+        box(2.9, 0.34, 10.2, 0, 0.17, 0.35, hm, { p: g });
+        // 舷侧外板 + 内板
+        box(0.14, 1.5, 10.2, -1.48, 1.05, 0.35, hm, { p: g });
+        box(0.14, 1.5, 10.2, 1.48, 1.05, 0.35, hm, { p: g });
+        box(0.1, 1.45, 9.9, -1.32, 1.03, 0.4, burnt ? burntMat : hullInner, { p: g, cast: false });
+        box(0.1, 1.45, 9.9, 1.32, 1.03, 0.4, burnt ? burntMat : hullInner, { p: g, cast: false });
+        // 舷顶护木
+        box(0.22, 0.1, 10.3, -1.49, 1.82, 0.35, wm, { p: g });
+        box(0.22, 0.1, 10.3, 1.49, 1.82, 0.35, wm, { p: g });
+        // 艇艉
+        box(2.9, 1.5, 0.14, 0, 1.05, 5.42, hm, { p: g });
+        // 船艏两侧颊板
+        box(0.16, 1.5, 1.1, -1.42, 1.05, -4.85, hm, { p: g, ry: -0.22 });
+        box(0.16, 1.5, 1.1, 1.42, 1.05, -4.85, hm, { p: g, ry: 0.22 });
+        // 艇内底板
+        box(2.6, 0.08, 9.6, 0, 0.38, 0.4, wm, { p: g });
+        // 艇艏跳板（铰链在底部 z = -5.1）
+        var ramp = grp(0, 0.38, -5.1, g);
+        box(2.5, 2.1, 0.1, 0, 1.05, 0, hm, { p: ramp });
+        for (var r = 0; r < 4; r++) box(2.5, 0.07, 0.06, 0, 0.3 + r * 0.55, -0.08, hm, { p: ramp });
+        box(0.12, 2.1, 0.16, -1.2, 1.05, -0.06, steelDark, { p: ramp });
+        box(0.12, 2.1, 0.16, 1.2, 1.05, -0.06, steelDark, { p: ramp });
+        ramp.rotation.x = burnt ? -1.3 : (o.ramp !== undefined ? o.ramp : -0.1);
+        // 舵手挡板 + 艇艉双机枪座
+        if (!burnt) {
+          box(1.1, 1.0, 0.1, 0.55, 2.3, 4.5, hm, { p: g });
+          box(0.24, 0.28, 0.22, 0.55, 2.88, 4.48, oliveDark, { p: g });
+          box(0.11, 0.11, 0.11, 0.55, 2.98, 4.48, ctx.std({ color: C(0xd9ac88), roughness: 0.8 }), { p: g });
+          for (var s = -1; s <= 1; s += 2) {
+            cyl(0.42, 0.42, 0.55, 10, s * 1.05, 2.12, 4.62, hm, { p: g });
+            strut(s * 1.05, 2.4, 4.62, s * 1.05, 3.05, 5.15, 0.035, steelDark, g, 5);
+            box(0.16, 0.06, 0.7, s * 1.05, 2.55, 4.75, steelDark, { p: g });
+          }
+          // 舷号贴花
+          if (o.num !== false) {
+            var nm = new T.MeshBasicMaterial({ map: texBoatNum, transparent: true, depthWrite: false });
+            plane(1.9, 0.48, -1.56, 1.25, -1.6, nm, { ry: -Math.PI / 2, p: g });
+            plane(1.9, 0.48, 1.56, 1.25, -1.6, nm, { ry: Math.PI / 2, p: g });
+          }
+        }
+        return { g: g, ramp: ramp };
+      }
+
+      // 6.2 抢滩的 LCVP（艇艉在海里，跳板搭上湿沙）
+      var lcvp1 = makeLCVP({ x: -13.5, z: 30.4, ry: 0.05, ramp: -1.62 });
+      lcvp1.g.rotation.z = 0.025; lcvp1.g.position.y = 0.03;
+      var lcvp2 = makeLCVP({ x: 15.5, z: 31.6, ry: -0.07, ramp: -1.60 });
+      lcvp2.g.rotation.z = -0.03; lcvp2.g.position.y = 0.03; lcvp2.g.rotation.x = -0.012;
+      // 艇尾浪花
+      (function beachedFoam() {
+        var f1 = ctx.rep(texFoam, 1, 1.4);
+        var m1 = new T.MeshBasicMaterial({ map: f1, transparent: true, opacity: 0.55, depthWrite: false });
+        var p1 = new T.Mesh(new T.PlaneGeometry(4.2, 4.6), m1); p1.rotation.x = -Math.PI / 2; p1.position.set(0, 0.042, 5.9); p1.renderOrder = 2; lcvp2.g.add(p1);
+        var f2 = ctx.rep(texFoam, 1, 1.4);
+        var m2 = new T.MeshBasicMaterial({ map: f2, transparent: true, opacity: 0.4, depthWrite: false });
+        var p2 = new T.Mesh(new T.PlaneGeometry(3.6, 4.0), m2); p2.rotation.x = -Math.PI / 2; p2.position.set(0, 0.042, 5.6); p2.renderOrder = 2; lcvp1.g.add(p2);
+        foamStrips.push({ map: f1, mat: m1, spd: 0.02, z: 0, base: 5.9, d: 4.6, op: 0.55, ph: 0, local: true });
+        foamStrips.push({ map: f2, mat: m2, spd: -0.014, z: 0, base: 5.6, d: 4.0, op: 0.4, ph: 2.0, local: true });
+      })();
+
+      // 6.3 海面上驶来的登陆艇（循环逼近，带尾流与起伏）
+      var movers = [];
+      function addMovingBoat(x, z0, z1, speed, ry, phase) {
+        var b = makeLCVP({ x: x, z: z0, ry: ry, ramp: -0.1, num: false });
+        var wtex = ctx.rep(texFoam, 1, 1.8);
+        var wmat = new T.MeshBasicMaterial({ map: wtex, transparent: true, opacity: 0.58, depthWrite: false });
+        var wake = new T.Mesh(new T.PlaneGeometry(4.6, 9.5), wmat);
+        wake.rotation.x = -Math.PI / 2; wake.position.set(0, 0.09, 9.8); wake.renderOrder = 2; b.g.add(wake);
+        var bowFoam = new T.Mesh(new T.PlaneGeometry(3.9, 2.4), new T.MeshBasicMaterial({ map: ctx.rep(texFoam, 1, 0.8), transparent: true, opacity: 0.6, depthWrite: false }));
+        bowFoam.rotation.x = -Math.PI / 2; bowFoam.position.set(0, 0.1, -5.6); bowFoam.renderOrder = 2; b.g.add(bowFoam);
+        // 艇上士兵剪影
+        for (var i = 0; i < 5; i++) {
+          var sx = -0.85 + i * 0.42;
+          box(0.34, 0.62, 0.26, sx, 1.32, -1.6 + (i % 2) * 1.2, oliveDark, { p: b.g });
+          sphere(0.14, sx, 1.74, -1.6 + (i % 2) * 1.2, oliveDark, { p: b.g, ws: 8, hs: 6 });
+        }
+        movers.push({ b: b, x: x, z0: z0, z1: z1, sp: speed, ry: ry, ph: phase, wtex: wtex });
+        return b;
+      }
+      addMovingBoat(2.5, 104, 66, 2.3, 0.02, 0.0);
+      addMovingBoat(-30, 118, 84, 2.1, -0.10, 1.7);
+      addMovingBoat(30, 96, 60, 2.5, 0.08, 3.1);
+      addMovingBoat(-68, 138, 104, 2.2, -0.14, 4.4);
+
+      // 6.4 滩头烧毁的登陆艇残骸
+      var wreck1 = makeLCVP({ x: -37, z: -15, ry: 0.55, burnt: true });
+      wreck1.g.rotation.z = 0.24; wreck1.g.rotation.x = 0.05; wreck1.g.position.y = 0.12;
+      var wreck2 = makeLCVP({ x: 61, z: -2, ry: -0.4, burnt: true });
+      wreck2.g.rotation.z = -0.34; wreck2.g.rotation.x = -0.04; wreck2.g.position.y = 0.1;
+
+      // 6.5 驱逐舰 / 战列舰 / 步兵登陆舰 LCI(L) / 坦克登陆舰 LST
+      function shipHullShape(lenF, lenA, beam) {
+        var s = new T.Shape(), hb = beam / 2;
+        s.moveTo(-lenA, -hb * 0.88);
+        s.lineTo(-lenA + 3, -hb);
+        s.lineTo(lenF - 20, -hb);
+        s.lineTo(lenF - 8, -hb * 0.72);
+        s.lineTo(lenF, 0);
+        s.lineTo(lenF - 8, hb * 0.72);
+        s.lineTo(lenF - 20, hb);
+        s.lineTo(-lenA + 3, hb);
+        s.lineTo(-lenA, hb * 0.88);
+        s.lineTo(-lenA, -hb * 0.88);
+        return s;
+      }
+      function makeDestroyer(x, z, ry, s) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0; g.scale.setScalar(s || 1);
+        var m = shipGrey, md = shipDark;
+        var hull = extrude(shipHullShape(52, 40, 10.4), 4.6, m, 0, -1.2, 0, { p: g });
+        hull.rotation.x = -Math.PI / 2;
+        // 主甲板室
+        box(28, 2.8, 6.2, -4, 4.8, 0, m, { p: g });
+        box(9, 3.8, 5.0, 9, 8.0, 0, m, { p: g });
+        box(9.4, 0.3, 5.4, 9, 10.0, 0, md, { p: g });
+        box(6, 0.9, 4.2, 11.5, 9.2, 0, md, { p: g });
+        cyl(0.9, 0.9, 1.2, 10, 11, 10.9, 0, m, { p: g });
+        // 烟囱
+        cyl(1.0, 1.2, 4.6, 12, -6, 8.5, 0, md, { p: g, rz: 0.07 });
+        cyl(1.0, 1.2, 4.6, 12, -16, 8.5, 0, md, { p: g, rz: 0.07 });
+        cyl(1.06, 1.06, 0.4, 12, -6.3, 10.8, 0, steelDark, { p: g });
+        cyl(1.06, 1.06, 0.4, 12, -16.3, 10.8, 0, steelDark, { p: g });
+        // 桅杆
+        cyl(0.14, 0.2, 9.5, 6, 3.5, 8.8, 0, md, { p: g });
+        box(3.6, 0.12, 0.14, 3.5, 11.6, 0, md, { p: g });
+        // 炮塔（前二后二）
+        function turret(tx, dir) {
+          var rg = grp(tx, 3.4, 0, g);
+          cyl(1.05, 1.25, 0.9, 10, 0, 0.45, 0, m, { p: rg });
+          box(1.7, 0.9, 2.0, 0, 0.85, 0, m, { p: rg });
+          for (var b = -1; b <= 1; b++) cyl(0.085, 0.1, 4.6, 6, dir * 2.9, 0.95, b * 0.32, md, { p: rg, rz: dir * Math.PI / 2 * -1 });
+          return rg;
+        }
+        turret(26, 1); turret(17.5, 1); turret(-25, -1); turret(-33.5, -1);
+        // 高射炮
+        box(1.0, 0.5, 1.0, -12, 7.2, 0, md, { p: g });
+        box(1.0, 0.5, 1.0, -20, 7.2, 0, md, { p: g });
+        return g;
+      }
+      function makeBattleship(x, z, ry, s) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0; g.scale.setScalar(s || 1);
+        var m = shipGrey, md = shipDark;
+        var hull = extrude(shipHullShape(96, 78, 21), 8.6, m, 0, -2.4, 0, { p: g });
+        hull.rotation.x = -Math.PI / 2;
+        // 上层建筑群
+        box(58, 4.6, 12.5, -4, 8.2, 0, m, { p: g });
+        box(30, 4.8, 10.5, 2, 12.8, 0, m, { p: g });
+        box(14, 8.5, 8.6, 12, 19.3, 0, m, { p: g });
+        box(10, 6.0, 7.0, 13, 26.0, 0, m, { p: g });
+        box(6.5, 4.2, 5.0, 14, 31.0, 0, md, { p: g });
+        cyl(0.5, 0.5, 7.0, 8, 14, 36.4, 0, md, { p: g });
+        // 烟囱
+        cyl(2.0, 2.4, 8.0, 14, -8, 15.8, 0, md, { p: g, rz: 0.1 });
+        cyl(2.0, 2.4, 8.0, 14, -23, 15.8, 0, md, { p: g, rz: 0.1 });
+        // 主炮塔（前二后一，三联装）
+        function mainTurret(tx, dir) {
+          var rg = grp(tx, 6.4, 0, g);
+          cyl(3.4, 3.9, 1.5, 14, 0, 0.75, 0, m, { p: rg });
+          box(5.2, 1.7, 6.4, 0, 1.75, 0, m, { p: rg });
+          for (var b = -1; b <= 1; b++) cyl(0.3, 0.38, 9.5, 8, dir * 8.6, 1.9, b * 1.6, md, { p: rg, rz: -dir * Math.PI / 2 });
+          return rg;
+        }
+        mainTurret(64, 1); mainTurret(48, 1); mainTurret(-56, -1);
+        // 副炮塔
+        for (var k = 0; k < 4; k++) {
+          var sx = 26 + (k % 2) * 11, sz = k < 2 ? -8.5 : 8.5;
+          cyl(1.5, 1.7, 0.9, 10, sx, 7.0, sz, m, { p: g });
+        }
+        // 桅杆
+        cyl(0.35, 0.5, 16, 6, -2, 26, 0, md, { p: g });
+        box(6, 0.25, 0.25, -2, 30, 0, md, { p: g });
+        return g;
+      }
+      function makeLCI(x, z, ry) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0;
+        var m = shipGrey, md = shipDark;
+        // 船体（箱形 48m × 8.6m）
+        var hull = extrude(shipHullShape(24, 24, 8.6), 5.2, m, 0, -1.6, 0, { p: g });
+        hull.rotation.x = -Math.PI / 2;
+        box(18, 3.0, 6.4, -4, 5.8, 0, m, { p: g });
+        box(4.5, 2.8, 4.6, -10, 8.4, 0, md, { p: g });
+        // 艏部双跳板
+        box(2.2, 3.4, 0.3, -2.6, 3.2, 2.8, m, { p: g, ry: 0.2, rx: 0.2 });
+        box(2.2, 3.4, 0.3, 2.6, 3.2, 2.8, m, { p: g, ry: -0.2, rx: 0.2 });
+        // 两舷机枪座 + 桅杆
+        cyl(0.9, 1.0, 1.6, 10, 4, 6.4, -2.6, m, { p: g });
+        cyl(0.9, 1.0, 1.6, 10, 4, 6.4, 2.6, m, { p: g });
+        cyl(0.15, 0.2, 9.0, 6, 0, 10.4, 0, md, { p: g });
+        return g;
+      }
+      function makeLST(x, z, ry) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0;
+        var m = shipGrey, md = shipDark;
+        var hull = extrude(shipHullShape(52, 48, 16), 7.0, m, 0, -2.0, 0, { p: g });
+        hull.rotation.x = -Math.PI / 2;
+        box(20, 5.0, 12, -30, 10.0, 0, m, { p: g });
+        box(7, 4.0, 8, -34, 14.4, 0, md, { p: g });
+        cyl(1.6, 2.0, 6.0, 10, -24, 13.6, 0, md, { p: g });
+        cyl(0.3, 0.4, 12, 6, -30, 20, 0, md, { p: g });
+        return g;
+      }
+      var destroyer = makeDestroyer(-92, 245, 2.94, 1.0);
+      var destroyer2 = makeDestroyer(-236, 372, 1.6, 1.0);
+      var battleship = makeBattleship(96, 332, 3.3, 1.0);
+      var lci = makeLCI(58, 192, 1.5);
+      var lst = makeLST(-152, 302, 1.48);
+
+      // 舰炮炮口焰
+      (function navalFlashes() {
+        var d1 = localToWorld(-92, 245, 2.94, 30.6, 0);
+        addFlash(d1[0], 7.2, d1[1], 15, 0xffb260, 0.2, 0.55, 0.2);
+        var d2 = localToWorld(-236, 372, 1.6, 30.6, 0);
+        addFlash(d2[0], 7.2, d2[1], 16, 0xffb260, 2.2, 0.42, 0.2);
+        var bb1 = localToWorld(96, 332, 3.3, 73, 0);
+        addFlash(bb1[0], 9.5, bb1[1], 30, 0xffc070, 1.1, 0.33, 0.26);
+        var bb2 = localToWorld(96, 332, 3.3, 58, 0);
+        addFlash(bb2[0], 9.5, bb2[1], 26, 0xffc070, 1.35, 0.33, 0.26);
+      })();
+
+      // 6.6 远处船队剪影（实例化）+ 地平线烟幕
+      (function farFleet() {
+        var hullGeo = new T.BoxGeometry(1, 1, 1);
+        var hm = ctx.std({ color: C(0x38444f), roughness: 0.8, envMapIntensity: 0.28 });
+        var sm = ctx.std({ color: C(0x2a353f), roughness: 0.85, envMapIntensity: 0.22 });
+        var hulls = [], sups = [];
+        var defs = [[-380, 470, 0.2, 140, 9, 16], [-300, 420, -0.15, 110, 8, 14], [-190, 455, 0.3, 150, 10, 17], [-60, 480, 0.05, 120, 8, 15], [30, 430, -0.1, 100, 8, 13], [150, 465, 0.15, 130, 9, 16], [260, 420, -0.2, 110, 8, 14], [360, 470, 0.25, 140, 9, 16], [-130, 380, 0.1, 90, 7, 12], [210, 390, 0.0, 96, 8, 12], [-330, 330, -0.2, 70, 6, 10], [120, 355, 0.12, 76, 6, 10], [-250, 310, 0.08, 64, 6, 9], [320, 320, -0.1, 70, 6, 10]];
+        for (var i = 0; i < defs.length; i++) {
+          var d = defs[i], c = Math.cos(d[2]), s = Math.sin(d[2]);
+          hulls.push([d[0], d[4] * 0.35, d[1], d[2], d[3], d[4], d[5]]);
+          sups.push([d[0] - c * d[3] * 0.08, d[4] * 0.9, d[1] + s * d[3] * 0.08, d[2], d[3] * 0.24, d[4] * 0.65, d[5] * 0.6]);
+          sups.push([d[0] + c * d[3] * 0.12, d[4] * 1.2, d[1] - s * d[3] * 0.12, d[2], d[3] * 0.1, d[4] * 0.8, d[5] * 0.4]);
+        }
+        ctx.instanced(hullGeo, hm, hulls, { cast: false, receive: false });
+        ctx.instanced(hullGeo, sm, sups, { cast: false, receive: false });
+        // 地平线烟幕
+        var smats = [];
+        var smokes = [[-320, 10, 420, 150, 44], [-190, 12, 450, 170, 50], [-70, 9, 470, 160, 42], [70, 11, 460, 170, 46], [210, 10, 430, 160, 46], [340, 12, 450, 170, 50]];
+        for (var k = 0; k < smokes.length; k++) {
+          var smk = smokes[k];
+          var mat = mkSpriteMat(texSmoke, 0x5f6a73, T.NormalBlending, 0.42);
+          var sp = new T.Sprite(mat); sp.position.set(smk[0], smk[1], smk[2]); sp.scale.set(smk[3], smk[4], 1); ctx.scene.add(sp);
+          smats.push(mat);
+        }
+      })();
+
+      // 6.7 防空气球（拦阻气球）
+      var balloons = [];
+      (function barrageBalloons() {
+        var bdefs = [[-120, 66, 215, 1.25, -150, 235], [-62, 82, 305, 1.15, -90, 325], [22, 72, 268, 1.2, 0, 288], [92, 88, 335, 1.3, 70, 355], [164, 62, 218, 1.05, 132, 238], [-214, 78, 345, 1.15, -232, 365], [12, 98, 432, 1.25, 0, 442], [-40, 58, 158, 0.95, -70, 166], [-300, 70, 410, 1.2, -310, 426], [250, 76, 380, 1.15, 236, 396]];
+        for (var i = 0; i < bdefs.length; i++) {
+          var d = bdefs[i], s = d[3];
+          var g = grp(d[0], d[1], d[2]);
+          sphere(1, 0, 0, 0, balloonMat, { p: g, ws: 18, hs: 12, sx: 4.8 * s, sy: 2.5 * s, sz: 2.5 * s });
+          box(1.7 * s, 3.4 * s, 0.14 * s, -4.4 * s, 0, 0, balloonMat, { p: g });
+          box(1.7 * s, 0.14 * s, 3.4 * s, -4.4 * s, 0, 0, balloonMat, { p: g });
+          strut(d[0], d[1] - 2.4 * s, d[2], d[4], 5, d[5], 0.05, steelDark, ctx.scene, 4);
+          balloons.push({ g: g, y: d[1], ph: i * 1.37, x: d[0], z: d[2] });
+        }
+      })();
+
+      // 6.8 C-47 运输机群
+      var flights = [];
+      (function c47() {
+        var whiteMat = ctx.std({ color: C(0xe6e4dc), roughness: 0.85, envMapIntensity: 0.3 });
+        function makePlane() {
+          var g = new T.Group();
+          var m = planeMat;
+          // 机身（机头 -Z）
+          cyl(1.15, 0.52, 14.5, 10, 0, 0, 0.4, m, { p: g, rx: -Math.PI / 2 });
+          sphere(1.15, 0, 0, -6.85, m, { p: g, ws: 12, hs: 8, sx: 1, sy: 0.95, sz: 1.2 });
+          // 主翼
+          box(21, 0.34, 3.0, 0, -0.35, -1.1, m, { p: g });
+          // 发动机与螺旋桨
+          for (var s = -1; s <= 1; s += 2) {
+            cyl(0.62, 0.56, 2.6, 10, s * 4.7, -0.5, -2.2, m, { p: g, rx: -Math.PI / 2 });
+            box(0.16, 2.6, 0.08, s * 4.7, -0.5, -3.56, steelDark, { p: g });
+          }
+          // 尾翼
+          box(0.28, 3.6, 2.0, 0, 1.75, 5.3, m, { p: g });
+          box(7.2, 0.22, 1.7, 0, 0.35, 5.5, m, { p: g });
+          // 入侵识别条纹（机翼 3 道白带）
+          for (var w = 0; w < 3; w++) {
+            box(0.62, 0.36, 3.04, -1.9 - w * 0.9, -0.35, -1.1, whiteMat, { p: g, cast: false });
+            box(0.62, 0.36, 3.04, 1.9 + w * 0.9, -0.35, -1.1, whiteMat, { p: g, cast: false });
+          }
+          return g;
+        }
+        function makeFlight(n, alt, speed, offset, pathA, pathB) {
+          var fg = new T.Group(); ctx.scene.add(fg);
+          var dx = pathB[0] - pathA[0], dy = pathB[1] - pathA[1], dz = pathB[2] - pathA[2];
+          var L = Math.hypot(dx, dz);
+          fg.rotation.y = Math.atan2(-dx, -dz);
+          for (var i = 0; i < n; i++) {
+            var p = makePlane(); fg.add(p);
+            if (i === 0) p.position.set(0, 0, 0);
+            else {
+              var row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
+              p.position.set(side * row * 26, row * 3.2, row * 13);
+            }
+            p.scale.setScalar(1.0 + (i % 2) * 0.04);
+          }
+          flights.push({ g: fg, n: n, ax: pathA[0], ay: pathA[1], az: pathA[2], dx: dx, dy: dy, dz: dz, speed: speed, offset: offset });
+        }
+        makeFlight(7, 130, 40, 0.0, [430, 128, 330], [-430, 176, -360]);
+        makeFlight(5, 165, 36, 0.45, [500, 168, 90], [-500, 200, -120]);
+        makeFlight(3, 110, 34, 0.7, [380, 112, -460], [380, 112, 320]);
+      })();
+
+      // 6.9 旗帜（顶点波动）
+      var flagWaves = [];
+      function addFlag(x, y, z, ry, w, h) {
+        var geo = new T.PlaneGeometry(w, h, 14, 4);
+        geo.translate(w / 2, 0, 0);
+        var base = geo.attributes.position.array.slice();
+        var mat = ctx.std({ map: texFlag, side: T.DoubleSide, roughness: 0.85, envMapIntensity: 0.35 });
+        var m = new T.Mesh(geo, mat);
+        m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = false; ctx.scene.add(m);
+        flagWaves.push({ geo: geo, base: base, w: w, ph: rnd() * 6 });
+        return m;
+      }
+      // LCI 桅杆国旗 + 驱逐舰桅杆国旗
+      var f1w = localToWorld(58, 192, 1.5, 0, 0);
+      addFlag(f1w[0], 13.6, f1w[1], 0.6, 3.6, 2.25);
+      var f2w = localToWorld(-92, 245, 2.94, 3.5, 0);
+      addFlag(f2w[0], 12.3, f2w[1], 2.2, 3.2, 2.0);
+      // 登陆艇旗杆（LCVP1 艇艉小旗）
+      addFlag(-14.45, 3.35, 31.9, 0.35, 1.15, 0.72);
+
+      // ============================================================
+      //  7. 美军登陆步兵（第 29 师 / 第一波）
+      // ============================================================
+      var usCoat = 0x4b4d36, usPants = 0x4e4f3a, usGaiters = 0x6f6449, usGear = 0x5c5940, usHelm = 0x424a33;
+      var usUniform = { coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm };
+      var walkers = [];
+      function addRunner(x0, z0, x1, z1, sp, ph, opt) {
+        var dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+        var p = makeSoldier(opt || usUniform);
+        poseSoldier(p, 'run');
+        p.g.rotation.y = Math.atan2(dx, dz);
+        ctx.scene.add(p.g);
+        walkers.push({ p: p, x0: x0, z0: z0, x1: x1, z1: z1, len: len, sp: sp, ph: ph });
+        return p;
+      }
+      // 7.1 从两条已放跳板的 LCVP 冲下滩头（沿艇艏对应的沙面通道直线冲刺）
+      addRunner(-15.9, 23.4, -15.9, -66.6, 3.1, 0, { coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(-13.6, 23.5, -13.6, -65.8, 2.9, 24, { coat: 0x54563a, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(-11.3, 23.6, -11.3, -66.2, 3.3, 47, { coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      // 医护兵从跳板冲出（白盔红十字）
+      addRunner(-14.7, 23.8, -14.7, -52.0, 2.8, 62, { medic: true, coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, rifle: false, pack: false });
+      addRunner(14.1, 24.5, 14.1, -66.0, 3.2, 12, { coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(16.2, 24.6, 16.2, -65.6, 2.95, 35, { coat: 0x54563a, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(18.3, 24.8, 18.3, -66.4, 3.4, 58, { coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(15.1, 24.4, 15.1, -50.5, 3.0, 73, { coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      // 7.2 斜穿海滩的横向冲锋走廊（避开刺猬与木桩行）
+      addRunner(34, -1.5, -30, -3.5, 3.6, 0, usUniform);
+      addRunner(34, -1.9, -30, -3.9, 3.5, 16, { coat: 0x55573b, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(34, -2.4, -30, -4.4, 3.7, 33, usUniform);
+      addRunner(34, -2.9, -30, -4.9, 3.4, 50, { coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(-40, -23, 20, -22, 3.4, 5, usUniform);
+      addRunner(-40, -22.4, 20, -21.4, 3.3, 26, { coat: 0x55573b, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+      addRunner(-40, -24, 20, -23, 3.5, 47, usUniform);
+
+      // 7.3 隐蔽在刺猬后 / 弹坑旁的蹲姿与瞄准步兵
+      (function usStatic() {
+        var spots = [
+          // 第一道刺猬线 (z≈10) 后
+          [-5.3, 11.9, 0.15, 'crouch'], [9.4, 11.7, -0.1, 'crouch'], [22.4, 11.3, 0.2, 'aim'],
+          [31.0, 9.6, 0.0, 'crouch'], [43.6, 11.2, -0.2, 'aim'], [-26.6, 10.9, 0.1, 'crouch'],
+          [-39.2, 11.6, 0.1, 'crouch'], [56.2, 9.8, -0.15, 'aim'],
+          // 第二道刺猬线 (z≈-14)
+          [-7.5, -12.9, 0.05, 'kneel'], [8.6, -13.4, -0.75, 'kneel'], [24.6, -13.6, 0.1, 'aim'],
+          [34.6, -15.6, 0.15, 'prone'], [48.5, -15.0, -0.05, 'prone'], [-33.6, -15.2, 0.1, 'prone'],
+          [-63.4, -15.4, 0.0, 'kneel'], [61.2, -15.8, -0.1, 'aim'],
+          // 卵石堤前匍匐（弹坑/凹地）
+          [-45, -72.2, 0.0, 'prone'], [-31, -71.8, 0.05, 'prone'], [-19, -72.4, -0.05, 'prone'],
+          [-3, -71.6, 0.0, 'prone'], [27, -72.0, 0.06, 'prone'], [41, -71.7, -0.04, 'prone'],
+          [56, -72.2, 0.02, 'prone'],
+          // 卵石堤脚跪姿
+          [-6.5, -73.4, 0.1, 'kneel'], [16.5, -73.3, -0.1, 'kneel']
+        ];
+        for (var i = 0; i < spots.length; i++) {
+          var s = spots[i];
+          var u = (i % 3 === 1) ? { coat: 0x55573b, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm } : usUniform;
+          placeSoldier(s[0], 0, s[1], s[2], s[3], u);
+        }
+        // 医护兵与伤员（第一道刺猬线附近）
+        var mg = placeSoldier(11.65, 0, 15.65, -0.7, 'kneel', { medic: true, coat: usCoat, pants: usPants, gaiters: usGaiters, gear: usGear, rifle: false, pack: false });
+        var wg2 = placeSoldier(13.0, 0, 15.95, 2.5, 'sit', { coat: 0x474e3a, pants: usPants, gaiters: 0x6b6047, gear: 0x54513a, helmet: usHelm, rifle: false, pack: false });
+        // 伤员靠着的医疗包
+        box(0.42, 0.26, 0.3, 13.35, 0.13, 15.5, burlapMat, { ry: 0.5 });
+        // 卵石堤顶（g1 圆枕脊线 z=-76.8，顶高 1.55）卧姿观察兵
+        var shY = 1.62;
+        placeSoldier(-20, shY, -76.8, 0.05, 'prone', usUniform);
+        placeSoldier(8, shY, -76.85, -0.05, 'prone', { coat: 0x55573b, pants: usPants, gaiters: usGaiters, gear: usGear, helmet: usHelm });
+        placeSoldier(38, shY, -76.75, 0.08, 'prone', usUniform);
+      })();
+
+      // ============================================================
+      //  8. 战场氛围：烟柱 / 火焰 / 爆炸 / 水柱 / 高炮爆点 / 曳光弹
+      // ============================================================
+      // 8.1 烟柱（4 层叠加：浓黑底 + 灰褐中段 + 灰白顶层）
+      var smokeCols = [];
+      function addSmokeCol(x, y0, z, o) {
+        o = o || {};
+        var base = o.s1 || 20, s0 = o.s0 || 3.2, op = o.op === undefined ? 0.7 : o.op, spd = o.spd || 0.055, h = o.h || 48;
+        var layers = o.layers || [
+          { n: 14, c: o.color === undefined ? 0x1e1d1c : o.color, s0: s0, s1: base * 0.66, op: op, hf: 0.66, spd: spd * 1.18, yf: 0.0 },
+          { n: 14, c: o.color2 === undefined ? 0x3b3835 : o.color2, s0: s0 * 1.25, s1: base * 0.9, op: op * 0.72, hf: 0.92, spd: spd, yf: 0.03 },
+          { n: 10, c: o.color3 === undefined ? 0x5a5652 : o.color3, s0: s0 * 1.5, s1: base * 1.15, op: op * 0.44, hf: 1.0, spd: spd * 0.86, yf: 0.05 }
+        ];
+        for (var li = 0; li < layers.length; li++) {
+          var ly = layers[li], spr = [];
+          for (var i = 0; i < ly.n; i++) {
+            var sp = new T.Sprite(mkSpriteMat(texSmoke, ly.c, T.NormalBlending, 0));
+            ctx.scene.add(sp);
+            spr.push(sp);
+          }
+          smokeCols.push({
+            spr: spr, x: x, y0: y0 + (ly.yf || 0) * h, z: z, h: h * (ly.hf || 1),
+            wind: o.wind === undefined ? 5 : o.wind, wz: o.wz || 0, sway: o.sway || 2.6,
+            s0: ly.s0, s1: ly.s1, spd: ly.spd, op: ly.op, seed: smokeCols.length * 1.73
+          });
+        }
+      }
+      addSmokeCol(-37, 1.6, -15, { h: 58, wind: 5, wz: -2, s0: 3.2, s1: 22, op: 0.74, spd: 0.052, color: 0x1b1a19, color2: 0x37332f, color3: 0x55504b });
+      addSmokeCol(2, bluffH(2, -145) + 1.2, -145, { h: 76, wind: 2.5, s0: 5.5, s1: 30, op: 0.42, spd: 0.04, color: 0x5f5b57, color2: 0x7b7671, color3: 0x969089, sway: 3.6 });
+      addSmokeCol(52, 0.8, -46, { h: 38, wind: 7, wz: 3, s0: 2.2, s1: 14, op: 0.56, spd: 0.08, color: 0x25221f, color2: 0x453f3a, color3: 0x645e57 });
+      addSmokeCol(-53, 3.0, 3, { h: 52, wind: 4, wz: -3, s0: 2.8, s1: 20, op: 0.76, spd: 0.06, color: 0x191817, color2: 0x322e2b, color3: 0x4e4843 });
+      addSmokeCol(-96, 0.8, -24, { h: 32, wind: 6, wz: -2, s0: 2.0, s1: 12, op: 0.5, spd: 0.085, color: 0x242220, color2: 0x423d39, color3: 0x5f5952 });
+      addSmokeCol(118, 0.8, -30, { h: 30, wind: 4, wz: 1, s0: 2.0, s1: 12, op: 0.46, spd: 0.08, color: 0x242220, color2: 0x423d39, color3: 0x5f5952 });
+      // 驱逐舰烟囱拖出的长烟带
+      (function shipSmoke() {
+        for (var i = 0; i < 2; i++) {
+          var d = i ? destroyer2 : destroyer;
+          var base = i ? [-236, 372, 1.6] : [-92, 245, 2.94];
+          var fx = i ? 0 : -8, fz = i ? 0 : 0;
+          var wx = base[0] + (-16) * Math.cos(base[2]), wz2 = base[1] - (-16) * Math.sin(base[2]);
+          var spr = [];
+          for (var k = 0; k < 8; k++) { var sp = new T.Sprite(mkSpriteMat(texSmoke, 0x4d5359, T.NormalBlending, 0)); ctx.scene.add(sp); spr.push(sp); }
+          smokeCols.push({ spr: spr, x: wx, y0: 9.5 + i * 2, z: wz2, h: 46, wind: 46, wz: 34 * (i ? 1 : -1), sway: 1.5, s0: 3.5, s1: 22, spd: 0.05, op: 0.34, seed: 9 + i * 2.1 });
+        }
+      })();
+
+      // 8.2 火焰簇（叠加混合）
+      var fires = [];
+      function addFire(x, y, z, s, sx, sy, n) {
+        var spr = [], n = n || 5;
+        for (var i = 0; i < n; i++) {
+          var sp = new T.Sprite(mkSpriteMat(texFire, 0xffffff, T.AdditiveBlending, 0));
+          ctx.scene.add(sp);
+          spr.push(sp);
+        }
+        fires.push({ spr: spr, x: x, y: y, z: z, s: s, sx: sx || 1, sy: sy || 1.25, seed: fires.length * 2.3 });
+      }
+      addFire(-37, 0.75, -14.6, 2.7, 1.35, 1.2, 6); addFire(-38.6, 0.85, -17.0, 2.0, 1.2, 1.3, 5); addFire(-36.4, 1.3, -13.2, 1.7, 1.2, 1.2, 4);
+      addFire(-54, 1.25, 3.2, 2.5, 1.4, 1.25, 6); addFire(-52.3, 1.55, 4.9, 1.8, 1.2, 1.2, 4); addFire(-55.4, 1.5, 1.6, 1.5, 1.15, 1.15, 4);
+      addFire(52, 0.35, -46, 1.9, 1.3, 1.3, 4);
+      addFire(-96, 0.35, -24, 1.8, 1.3, 1.3, 4);
+      addFire(118, 0.35, -30, 1.7, 1.3, 1.3, 4);
+      // 掩体射孔火光映射
+      addFire(6, bluffH(6, -131.5) + 1.55, -125.6, 1.3, 1.6, 0.9, 3);
+
+      // 火星 / 余烬（围绕几处大火向上飘）
+      var embers = [];
+      (function addEmbers(x, y, z, n, spread, h) {
+        for (var e = 0; e < 2; e++) {
+          var ex = e ? -53.5 : -37, ey = e ? 1.4 : 1.0, ez = e ? 3.2 : -15, espr = [];
+          for (var i = 0; i < 9; i++) {
+            var mat = new T.SpriteMaterial({ map: ctx.dotTex, color: 0xffb055, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+            var sp = new T.Sprite(mat); ctx.scene.add(sp); espr.push(sp);
+          }
+          embers.push({ spr: espr, x: ex, y: ey, z: ez, h: 16, seed: e * 3.7 });
+        }
+      })();
+
+      // 8.3 海面炮弹水柱（texSplash 水柱精灵，周期起落）
+      var spouts = [];
+      function addSpout(x, z, ph, period, h, s) {
+        var mat = mkSpriteMat(texSplash, 0xe4ecee, T.NormalBlending, 0);
+        var sp = new T.Sprite(mat); sp.position.set(x, 0.2, z); sp.scale.set(s, h, 1); ctx.scene.add(sp);
+        spouts.push({ sp: sp, x: x, z: z, ph: ph, period: period, h: h, s: s });
+      }
+      (function spoutDefs() {
+        var d = [[46, 58, 0.0, 4.2, 15, 5.5], [-28, 74, 1.3, 5.0, 18, 6.5], [8, 92, 2.2, 4.6, 20, 7], [72, 108, 0.7, 6.0, 22, 8],
+          [-72, 118, 3.0, 6.5, 24, 8.5], [22, 47, 2.4, 3.8, 11, 4.2], [-10, 40, 1.1, 4.6, 9, 3.6], [62, 36, 3.3, 5.2, 10, 4.0],
+          [-55, 56, 0.4, 4.8, 16, 5.6], [100, 70, 1.9, 5.5, 18, 6.2], [-104, 84, 2.6, 5.8, 20, 6.8], [36, 132, 4.0, 6.4, 22, 7.5],
+          [-16, 58, 2.9, 4.4, 14, 5.0], [90, 140, 1.2, 5.2, 20, 7.0]];
+        for (var i = 0; i < d.length; i++) addSpout(d[i][0], d[i][1], d[i][2], d[i][3], d[i][4], d[i][5]);
+      })();
+
+      // 8.4 滩头落弹爆炸（闪光 + 尘烟）
+      var booms = [];
+      function addBoom(x, y, z, ph, period, s) {
+        var fl = new T.Sprite(mkSpriteMat(texFlash, 0xffc27a, T.AdditiveBlending, 0));
+        fl.position.set(x, y + 0.8, z); fl.scale.set(s, s, 1); ctx.scene.add(fl);
+        var sm = new T.Sprite(mkSpriteMat(texSmoke, 0x6b5e4e, T.NormalBlending, 0));
+        sm.position.set(x, y + 1.0, z); sm.scale.set(s, s, 1); ctx.scene.add(sm);
+        booms.push({ fl: fl, sm: sm, x: x, y: y, z: z, ph: ph, period: period, s: s });
+      }
+      addBoom(-22, 0, -34, 0.4, 5.6, 5.0); addBoom(44, 0, -54, 2.1, 6.8, 6.0); addBoom(18, 0, -57, 1.0, 7.4, 5.4);
+      addBoom(-58, 0, -52, 3.2, 8.2, 5.6); addBoom(-8, 0, -21, 4.4, 9.5, 4.2); addBoom(66, 0, -64, 0.9, 9.0, 5.4);
+
+      // 8.5 高射炮空中爆点（黑烟团）
+      var flaks = [];
+      function addFlak(x, y, z, ph, period, s) {
+        var sp = new T.Sprite(mkSpriteMat(texFlak, 0x2c2b2a, T.NormalBlending, 0));
+        sp.position.set(x, y, z); sp.scale.set(s, s, 1); ctx.scene.add(sp);
+        flaks.push({ sp: sp, ph: ph, period: period, s: s });
+      }
+      (function flakDefs() {
+        var d = [[64, 92, 178, 0.2, 3.0, 10], [-44, 112, 224, 1.1, 3.6, 12], [118, 86, 262, 2.0, 3.2, 11], [-88, 118, 300, 0.6, 4.0, 13],
+          [12, 104, 332, 1.5, 3.4, 12], [158, 98, 344, 2.6, 4.2, 13], [-150, 108, 280, 0.9, 3.8, 12], [36, 128, 250, 2.9, 3.3, 11]];
+        for (var i = 0; i < d.length; i++) addFlak(d[i][0], d[i][1], d[i][2], d[i][3], d[i][4], d[i][5]);
+      })();
+
+      // 8.6 曳光弹（细圆柱沿弹道飞行）
+      var tracers = [];
+      var tracerMat = new T.MeshBasicMaterial({ color: 0xffcf7d, transparent: true, opacity: 0.92, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+      var tracerMat2 = new T.MeshBasicMaterial({ color: 0xffe6aa, transparent: true, opacity: 0.88, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+      var tracerGeo = new T.CylinderGeometry(0.075, 0.075, 2.6, 5, 1, true);
+      function addTracer(x0, y0, z0, x1, y1, z1, ph, spd, mat) {
+        var m = new T.Mesh(tracerGeo, mat || tracerMat);
+        var dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.hypot(dx, dy, dz);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(dx, dy, dz).normalize());
+        m.frustumCulled = false;
+        ctx.scene.add(m);
+        tracers.push({ m: m, x0: x0, y0: y0, z0: z0, x1: x1, y1: y1, z1: z1, ph: ph, len: len, spd: spd });
+      }
+      (function tracerDefs() {
+        var cmx = 6.12, cmy = bluffH(6, -131.5) - 0.55 + 0.35 + 4.3 * 0.6 - 0.06, cmz = -125.25;
+        addTracer(cmx, cmy, cmz, -12, 0.6, 0, 0.0, 2.3);
+        addTracer(cmx, cmy, cmz, 4, 0.5, -6, 0.35, 2.0);
+        addTracer(cmx, cmy, cmz, 16, 0.5, -18, 0.62, 2.5);
+        addTracer(cmx, cmy, cmz, -24, 0.5, -8, 0.8, 2.1);
+        addTracer(cmx, cmy, cmz, 26, 1.0, 2, 0.5, 1.8);
+        addTracer(cmx, cmy, cmz, -6, 0.5, -28, 0.15, 2.2);
+        // 托布鲁克机枪
+        var tby1 = bluffH(-12, -127) + 1.1 * 0.56 + 0.1;
+        addTracer(-12, tby1, -125.2, -2, 0.4, 6, 0.2, 2.8);
+        addTracer(-12, tby1, -125.2, -22, 0.4, -4, 0.7, 2.4);
+        var tby2 = bluffH(24, -127.6) + 0.72;
+        addTracer(24, tby2, -125.8, 12, 0.4, -10, 0.45, 2.6);
+        addTracer(24, tby2, -125.8, 34, 0.4, 2, 0.9, 2.2);
+        // 西侧战斗碉堡
+        var wby = bluffH(-34, -138) - 0.55 + 0.35 + 3.2 * 0.64;
+        addTracer(-34, wby, -134.8, -48, 0.5, -30, 0.1, 2.0);
+        addTracer(-34, wby, -134.8, -20, 0.5, -18, 0.6, 2.3);
+        // 美军步枪向上还击（细亮弹迹）
+        addTracer(8.6, 0.55, -13.0, 6, cmy, -125.5, 0.3, 1.7, tracerMat2);
+        addTracer(-7.5, 0.6, -12.6, 5.4, cmy - 0.2, -125.5, 0.75, 1.5, tracerMat2);
+        addTracer(24.6, 1.35, -13.6, 24, tby2 - 0.1, -125.5, 0.05, 2.1, tracerMat2);
+        addTracer(-31, 0.35, -71.4, -34, wby - 0.3, -134, 0.5, 1.6, tracerMat2);
+        addTracer(27, 0.35, -71.6, 24, tby2 - 0.2, -125.6, 0.9, 1.8, tracerMat2);
+      })();
+
+      // 德军传令兵沿交通壕奔跑的折线
+      var runPath = [[-8, -132], [-2, -138.6], [12, -139.2], [18, -133], [28, -133], [40, -131]];
+      var runCum = [0];
+      (function () {
+        for (var rp = 0; rp < runPath.length - 1; rp++) runCum.push(runCum[rp] + Math.hypot(runPath[rp + 1][0] - runPath[rp][0], runPath[rp + 1][1] - runPath[rp][1]));
+      })();
+      var runTotal = runCum[runCum.length - 1];
+
+      // ============================================================
+      //  9. 逐帧动画（海面 / 浪花 / 烟柱 / 火焰 / 爆炸 / 水柱 / 舰艇 / 机群 / 士兵 / 旗帜）
+      // ============================================================
+      ctx.onFrame(function (time, dt) {
+        var i, k;
+        // 海面纹理流动
+        waterTexRep.offset.x = (time * 0.0042) % 1;
+        waterTexRep.offset.y = (time * 0.0068) % 1;
+        // 浪花带
+        for (i = 0; i < foamStrips.length; i++) {
+          var f = foamStrips[i];
+          if (f.local) {
+            f.map.offset.x = (time * Math.abs(f.spd) * 3 + f.ph * 0.2) % 1;
+            f.mat.opacity = f.op * (0.62 + 0.3 * Math.sin(time * 0.9 + f.ph));
+          } else {
+            f.map.offset.x = ((time * f.spd + f.ph * 0.17) % 1 + 1) % 1;
+            f.mat.opacity = f.op * (0.7 + 0.3 * Math.sin(time * (0.42 + i * 0.06) + f.ph));
+            // 潮汐进退：浪线上下海岸轻微推移
+            if (f.mesh) f.mesh.position.z = f.base + Math.sin(time * 0.26 + f.ph) * 1.25;
+          }
+        }
+        // 阴云缓慢移动
+        cloudGroup.rotation.y = time * 0.0024;
+        // 浪线水雾
+        for (i = 0; i < surfMist.length; i++) {
+          var sm2 = surfMist[i];
+          sm2.sp.material.opacity = sm2.op * (0.55 + 0.45 * Math.sin(time * 0.34 + sm2.ph));
+          sm2.sp.position.x = sm2.x + Math.sin(time * 0.11 + sm2.ph) * 5;
+        }
+
+        // 烟柱
+        for (i = 0; i < smokeCols.length; i++) {
+          var sc = smokeCols[i], n = sc.spr.length;
+          for (k = 0; k < n; k++) {
+            var s = sc.spr[k];
+            var lt = ((time * sc.spd + k / n + sc.seed * 0.13) % 1 + 1) % 1;
+            var lat = lt * lt * lt;
+            s.position.set(
+              sc.x + sc.wind * lat * sc.h * 0.16 + Math.sin(time * 0.62 + k * 1.9 + sc.seed) * sc.sway * lt,
+              sc.y0 + lt * sc.h,
+              sc.z + sc.wz * lat * sc.h * 0.12 + Math.cos(time * 0.47 + k * 1.3 + sc.seed) * sc.sway * lt
+            );
+            var scl = sc.s0 + (sc.s1 - sc.s0) * Math.pow(lt, 0.82);
+            s.scale.set(scl, scl * (0.88 + 0.2 * Math.sin(k * 2.1 + time * 0.3)), 1);
+            s.material.opacity = sc.op * smooth(lt / 0.07) * Math.pow(1 - lt, 1.25);
+            s.material.rotation = k * 0.7 + time * 0.05 * ((k % 2) ? 1 : -1);
+          }
+        }
+        // 火焰
+        for (i = 0; i < fires.length; i++) {
+          var fr = fires[i], m = fr.spr.length;
+          for (k = 0; k < m; k++) {
+            var fs = fr.spr[k], fph = k * 1.7 + fr.seed;
+            var fl = 0.7 + 0.3 * Math.sin(time * (7 + k * 1.3) + fph) * Math.sin(time * 3.1 + fph * 2.3);
+            var base = fr.s * (0.78 + 0.28 * Math.sin(time * (5.2 + k) + fph) + 0.16 * Math.sin(time * 11 + fph * 1.7));
+            var scx = fr.sx * base, scy = fr.sy * base * fl;
+            fs.scale.set(scx, scy, 1);
+            fs.position.x = fr.x + Math.sin(time * 4.1 + fph) * fr.s * 0.18 + (k - m / 2) * fr.s * 0.14;
+            fs.position.z = fr.z + Math.cos(time * 3.3 + fph) * fr.s * 0.18;
+            fs.position.y = fr.y + scy * 0.36 + Math.sin(time * 6 + fph) * 0.12;
+            fs.material.opacity = 0.66 + 0.34 * Math.sin(time * 9 + fph);
+          }
+        }
+        // 火星
+        for (i = 0; i < embers.length; i++) {
+          var em = embers[i], en = em.spr.length;
+          for (k = 0; k < en; k++) {
+            var es = em.spr[k], et = ((time * (0.34 + (k % 3) * 0.07) + k / en + em.seed) % 1 + 1) % 1;
+            es.position.set(em.x + Math.sin(time * 2.3 + k * 2.7) * 1.6 * et + et * 2.5, em.y + et * em.h, em.z + Math.cos(time * 1.9 + k * 1.7) * 1.4 * et);
+            var esz = 0.1 + 0.13 * Math.sin(time * 17 + k * 3.1) * Math.sin(time * 7 + k);
+            es.scale.set(Math.abs(esz) + 0.04, Math.abs(esz) + 0.04, 1);
+            es.material.opacity = Math.sin(et * Math.PI) * 0.95;
+          }
+        }
+        // 水柱
+        for (i = 0; i < spouts.length; i++) {
+          var w = spouts[i];
+          var tt = ((time + w.ph) % w.period + w.period) % w.period / w.period;
+          var a = tt / 0.34;
+          if (a < 1) {
+            var grow = Math.sin(Math.min(a * 1.15, 1) * Math.PI * 0.72);
+            var hgt = w.h * (0.35 + 0.65 * grow);
+            w.sp.scale.set(w.s * (0.5 + 0.62 * grow), hgt, 1);
+            w.sp.position.y = 0.1 + hgt * 0.45;
+            w.sp.material.opacity = Math.min(1, a * 9) * (1 - smooth((a - 0.52) / 0.48));
+          } else w.sp.material.opacity = 0;
+        }
+        // 滩头落弹
+        for (i = 0; i < booms.length; i++) {
+          var bm = booms[i];
+          var bt = ((time + bm.ph) % bm.period + bm.period) % bm.period / bm.period;
+          var ba = bt / 0.2;
+          if (ba < 1) {
+            var bScale = bm.s * (1 + ba * 1.5);
+            bm.fl.scale.set(bScale, bScale, 1);
+            bm.fl.material.opacity = Math.pow(1 - ba, 1.4) * 0.96;
+            bm.sm.scale.set(bm.s * (1.1 + ba * 1.9), bm.s * (0.9 + ba * 1.7), 1);
+            bm.sm.position.y = bm.y + 1.0 + ba * bm.s * 0.55;
+            bm.sm.material.opacity = 0.6 * Math.pow(1 - ba, 0.7);
+          } else { bm.fl.material.opacity = 0; bm.sm.material.opacity = 0; }
+        }
+        // 高炮爆点
+        for (i = 0; i < flaks.length; i++) {
+          var fk = flaks[i];
+          var ft = ((time + fk.ph) % fk.period + fk.period) % fk.period / fk.period;
+          var fa = ft / 0.42;
+          if (fa < 1) {
+            var fscl = fk.s * (0.45 + 0.85 * Math.pow(fa, 0.5));
+            fk.sp.scale.set(fscl, fscl, 1);
+            fk.sp.material.opacity = Math.min(1, fa * 6) * Math.pow(1 - fa, 1.1) * 0.86;
+          } else fk.sp.material.opacity = 0;
+        }
+        // 炮口焰
+        for (i = 0; i < flashes.length; i++) {
+          var fl2 = flashes[i];
+          var ph = ((time * fl2.spd + fl2.ph) % 1 + 1) % 1;
+          if (ph < fl2.dur) {
+            var k2 = ph / fl2.dur;
+            var sc2 = fl2.s * (0.72 + 0.5 * k2) * (0.92 + 0.08 * Math.sin(time * 61 + i));
+            fl2.sp.scale.set(sc2, sc2, 1);
+            var op2 = (1 - k2 * k2) * (k2 < 0.2 ? (k2 / 0.2) * 1.6 : 1.0);
+            fl2.sp.material.opacity = Math.min(1, op2);
+          } else fl2.sp.material.opacity = 0;
+        }
+        // 曳光弹
+        for (i = 0; i < tracers.length; i++) {
+          var tr = tracers[i];
+          var tp = ((time * tr.spd + tr.ph) % 1 + 1) % 1;
+          if (tp < 0.5) {
+            var u = tp / 0.5;
+            tr.m.visible = true;
+            var droop = u * (1 - u) * tr.len * 0.018;
+            tr.m.position.set(tr.x0 + (tr.x1 - tr.x0) * u, tr.y0 + (tr.y1 - tr.y0) * u - droop, tr.z0 + (tr.z1 - tr.z0) * u);
+            tr.m.scale.set(1, 0.85 + u * 0.35, 1);
+          } else tr.m.visible = false;
+        }
+        // 海面驶来的登陆艇（逼近循环 + 起伏 + 尾流）
+        for (i = 0; i < movers.length; i++) {
+          var mv = movers[i];
+          var total = mv.z0 - mv.z1, dur = total / mv.sp;
+          var mu = ((time / dur + mv.ph) % 1 + 1) % 1;
+          mv.b.g.position.z = mv.z0 - total * mu;
+          var sink = smooth((mu - 0.955) / 0.045);
+          mv.b.g.position.y = Math.sin(time * 1.5 + mv.ph * 2) * 0.1 - 0.02 - sink * 2.4;
+          mv.b.g.rotation.z = Math.sin(time * 1.3 + mv.ph) * 0.035;
+          mv.b.g.rotation.x = Math.sin(time * 1.1 + mv.ph * 1.7) * 0.022;
+          mv.wtex.offset.x = (time * 1.4 + mv.ph) % 1;
+        }
+        // 大舰轻微摇晃
+        destroyer.rotation.z = 0.008 * Math.sin(time * 0.55);
+        destroyer2.rotation.z = 0.008 * Math.sin(time * 0.48 + 1.2);
+        battleship.rotation.z = 0.006 * Math.sin(time * 0.42 + 0.6);
+        lci.rotation.z = 0.02 * Math.sin(time * 0.8 + 2.1);
+        lci.rotation.x = 0.012 * Math.sin(time * 0.7);
+        lst.rotation.z = 0.01 * Math.sin(time * 0.5 + 1.1);
+
+        // 防空气球漂浮
+        for (i = 0; i < balloons.length; i++) {
+          var bl = balloons[i];
+          bl.g.position.y = bl.y + Math.sin(time * 0.55 + bl.ph) * 1.2;
+          bl.g.position.x = bl.x + Math.sin(time * 0.37 + bl.ph * 1.3) * 1.8;
+          bl.g.position.z += Math.sin(time * 0.29 + bl.ph) * 0.006;
+          bl.g.rotation.z = Math.sin(time * 0.4 + bl.ph) * 0.06;
+        }
+        // C-47 机群巡航
+        for (i = 0; i < flights.length; i++) {
+          var fl3 = flights[i];
+          var fL = Math.hypot(fl3.dx, fl3.dz);
+          var fu = ((time * fl3.speed / fL + fl3.offset + i * 0.11) % 1 + 1) % 1;
+          fl3.g.position.set(fl3.ax + fl3.dx * fu, fl3.ay + fl3.dy * fu + Math.sin(time * 0.5 + i) * 1.5, fl3.az + fl3.dz * fu);
+        }
+        // 步兵行走 / 涉水奔跑
+        for (i = 0; i < walkers.length; i++) {
+          var wk = walkers[i];
+          var wu = (((time * wk.sp + wk.ph) % wk.len) + wk.len) % wk.len / wk.len;
+          var wx = wk.x0 + (wk.x1 - wk.x0) * wu, wz = wk.z0 + (wk.z1 - wk.z0) * wu;
+          var sw = Math.sin(time * wk.sp * 1.95 + wk.ph * 1.7);
+          var wade = wz > 16.5 ? 0.09 : 0;
+          wk.p.g.position.set(wx, Math.abs(sw) * 0.035 - wade, wz);
+          wk.p.legs[0].rotation.x = 0.55 + sw * 0.5;
+          wk.p.legs[1].rotation.x = -0.55 - sw * 0.5;
+          wk.p.arms[0].rotation.x = -0.7 - sw * 0.36;
+          wk.p.arms[1].rotation.x = -0.45 + sw * 0.24;
+          wk.p.head.rotation.x = -0.08 + Math.sin(time * 2.2 + wk.ph) * 0.04;
+        }
+        // 德军士兵：警戒转头 + 壕内传令兵折返奔跑
+        for (i = 0; i < soldiers.length; i++) {
+          var sd = soldiers[i];
+          if (sd.kind === 'german') {
+            sd.p.head.rotation.y = Math.sin(time * 0.45 + sd.ph) * 0.24;
+          } else if (sd.kind === 'germanRun') {
+            var runS = (time * 2.5) % (runTotal * 2);
+            var rev = runS > runTotal;
+            if (rev) runS = runTotal * 2 - runS;
+            var seg = 0;
+            while (seg < runCum.length - 2 && runCum[seg + 1] < runS) seg++;
+            var tseg = (runS - runCum[seg]) / (runCum[seg + 1] - runCum[seg]);
+            var rx = lerp(runPath[seg][0], runPath[seg + 1][0], tseg), rz = lerp(runPath[seg][1], runPath[seg + 1][1], tseg);
+            var ddx = (runPath[seg + 1][0] - runPath[seg][0]) * (rev ? -1 : 1), ddz = (runPath[seg + 1][1] - runPath[seg][1]) * (rev ? -1 : 1);
+            var sw2 = Math.sin(time * 9.4);
+            sd.p.g.position.set(rx, bluffH(rx, rz) + 0.05 + Math.abs(sw2) * 0.04, rz);
+            sd.p.g.rotation.y = Math.atan2(ddx, ddz);
+            sd.p.legs[0].rotation.x = 0.55 + sw2 * 0.52;
+            sd.p.legs[1].rotation.x = -0.55 - sw2 * 0.52;
+            sd.p.arms[0].rotation.x = -0.7 - sw2 * 0.4;
+            sd.p.arms[1].rotation.x = -0.45 + sw2 * 0.25;
+          }
+        }
+        // 旗帜飘动
+        for (i = 0; i < flagWaves.length; i++) {
+          var fw = flagWaves[i], pos = fw.geo.attributes.position, cnt = pos.count;
+          for (var vi = 0; vi < cnt; vi++) {
+            var bx = fw.base[vi * 3], by = fw.base[vi * 3 + 1], bz = fw.base[vi * 3 + 2];
+            var nx = bx / fw.w;
+            pos.setZ(vi, bz + Math.sin(nx * 6.5 - time * 5.2 + fw.ph) * 0.17 * fw.w * nx + Math.sin(nx * 13 + time * 8 + fw.ph) * 0.04 * fw.w * nx);
+            pos.setY(vi, by - nx * nx * 0.06 * fw.w + Math.cos(nx * 5 - time * 4.2 + fw.ph) * 0.025 * fw.w * nx);
+          }
+          pos.needsUpdate = true;
+          fw.geo.computeVertexNormals();
+        }
+      });
+    }
+  };
+
+  // ============================================================
+  //  utils
+  // ============================================================
+  var seed = 20261216;
+  function rand() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rr(a, b) { return a + (b - a) * rand(); }
+  function pick(arr) { return arr[Math.floor(rand() * arr.length) % arr.length]; }
+  function deg(d) { return d * Math.PI / 180; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function gauss() { return (rand() + rand() + rand() + rand() + rand() + rand() - 3) * 0.72; }
+  function rgba(hex, a) {
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  // direction on sphere: az=0 faces -Z, positive az turns right (+X)
+  function dirPos(azDeg, elDeg, r) {
+    var a = deg(azDeg), e = deg(elDeg);
+    return new THREE.Vector3(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, -Math.cos(a) * Math.cos(e) * r);
+  }
+
+
+  // ============================================================
+  //  renderer / scene / camera
+  // ============================================================
+  var canvas = document.getElementById('scene');
+  // MSAA ("antialias: true") is disabled: edges are resolved by the temporal anti-aliasing
+  // pipeline below (sub-pixel jitter + reprojected history + neighbourhood clamp).
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = envVal(SCENE.env, 'exposure', 1.0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  var scene = new THREE.Scene();
+  // linear value: the TAA present pass sRGB-encodes the final image (sky dome covers the
+  // clear colour anyway, this just keeps the fallback colour consistent)
+  scene.background = new THREE.Color(envVal(SCENE.env, 'background', 0x1b2a40)).convertSRGBToLinear();
+  var fogCfg = envVal(SCENE.env, 'fog', [0xdcb9a4, 60, 520]);
+  scene.fog = new THREE.Fog(fogCfg[0], fogCfg[1], fogCfg[2]);
+
+  // v2：fov 可为数字或 [竖屏, 横屏]（默认 [76, 64]）；pitch 为初始俯仰（默认 0.03）；idle 控制开场漂移
+  function sceneFov(portrait) {
+    var f = envVal(SCENE.env, 'fov', [76, 64]);
+    if (typeof f === 'number') return f;
+    if (f && f.length) return portrait ? f[0] : f[1];
+    return portrait ? 76 : 64;
+  }
+  var INIT_PITCH = envVal(SCENE.env, 'pitch', 0.03);
+  var IDLE_CFG = envVal(SCENE.env, 'idle', {});
+  var VIEWPOINT = new THREE.Vector3().fromArray(envVal(SCENE.env, 'viewpoint', [0, 1.62, 10.2]));
+  var camera = new THREE.PerspectiveCamera(sceneFov(true), window.innerWidth / window.innerHeight, 0.08, 1600);
+  camera.position.copy(VIEWPOINT);
+  camera.rotation.order = 'YXZ';
+  camera.quaternion.setFromEuler(new THREE.Euler(INIT_PITCH, 0, 0, 'YXZ'));
+  scene.add(camera);
+
+  var MAX_ANISO = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+
+  function makeTex(w, h, draw, linear) {
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d');
+    draw(g, w, h);
+    var t = new THREE.CanvasTexture(cv);
+    t.encoding = linear ? THREE.LinearEncoding : THREE.sRGBEncoding;
+    t.anisotropy = MAX_ANISO;
+    return t;
+  }
+  var glowTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,.75)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,.22)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  var dotTex = makeTex(64, 64, function (g, W, H) {
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,.9)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+
+
+
+// ============================================================
+  //  ENGINE v2 — 环境自动构建（天空 / 太阳 / 灯光）与建模上下文（兼容 v1 场景模型）
+  //  （模板外壳：一般不需要修改，新场景只改上方 SCENE MODEL 区块）
+  // ============================================================
+  var frameCallbacks = [];
+
+  function envVal(obj, key, def) { return (obj && obj[key] !== undefined) ? obj[key] : def; }
+
+  (function buildEnvironment() {
+    var env = SCENE.env || {};
+
+    // ---- 天空渐变天穹（由 env.sky 色标 [位置0~1, 颜色] 生成）----
+    var skyStops = envVal(env, 'sky', [[0.0, '#0b1a36'], [0.45, '#7b7fa6'], [0.5, '#f2c8a8'], [1.0, '#6b6e78']]);
+    var skyTex = makeTex(16, 512, function (g, W, H) {
+      var gr = g.createLinearGradient(0, 0, 0, H);
+      for (var i = 0; i < skyStops.length; i++) gr.addColorStop(skyStops[i][0], skyStops[i][1]);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    });
+    var skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(600, 32, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    scene.add(skyDome);
+
+    // ---- 半球天光 ----
+    var hemi = envVal(env, 'hemi', {});
+    scene.add(new THREE.HemisphereLight(envVal(hemi, 'sky', 0x93b4ff), envVal(hemi, 'ground', 0x9a8f88), envVal(hemi, 'intensity', 0.5)));
+
+    // ---- 主方向光（太阳） + 静态阴影 ----
+    var sunCfg = envVal(env, 'sun', {});
+    var SUN_AZ = envVal(sunCfg, 'az', -70), SUN_EL = envVal(sunCfg, 'el', 28);
+    var sunTarget = new THREE.Object3D();
+    sunTarget.position.set(0, 0, envVal(env, 'sunTargetZ', -2.5));
+    scene.add(sunTarget);
+    var sun = new THREE.DirectionalLight(envVal(sunCfg, 'color', 0xffd2a6), envVal(sunCfg, 'intensity', 2.2));
+    sun.position.copy(dirPos(SUN_AZ, SUN_EL, 85)).add(sunTarget.position);
+    sun.target = sunTarget;
+    sun.castShadow = true;
+    var shadowRes = renderer.capabilities.isWebGL2 ? 3072 : 2048;
+    sun.shadow.mapSize.set(shadowRes, shadowRes);
+    var shR = envVal(sunCfg, 'shadow', 26);
+    sun.shadow.camera.near = 6; sun.shadow.camera.far = 180;
+    sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
+    sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
+    sun.shadow.bias = envVal(sunCfg, 'bias', -0.0004);
+    sun.shadow.normalBias = envVal(sunCfg, 'normalBias', 0.03);
+    scene.add(sun);
+
+    // ---- 冷色补光（与主光相对一侧，模拟天空漫射）----
+    var fill = envVal(env, 'fill', {});
+    if (fill !== false) {
+      var fillLight = new THREE.DirectionalLight(envVal(fill, 'color', 0x9fc2ff), envVal(fill, 'intensity', 0.34));
+      fillLight.position.copy(dirPos(SUN_AZ + envVal(fill, 'azOff', 150), envVal(fill, 'el', 45), 60));
+      scene.add(fillLight);
+    }
+
+    // ---- 环境光（少量，兜底）----
+    var ambI = envVal(env, 'ambient', 0.05);
+    if (ambI > 0) scene.add(new THREE.AmbientLight(envVal(env, 'ambientColor', 0xc4d4f0), ambI));
+
+    // ---- 太阳光晕（转到主光方向时可见；sun.halo:false 可关闭）----
+    if (envVal(sunCfg, 'halo', true) !== false) {
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'halo', 0xffc890), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      halo.position.copy(dirPos(SUN_AZ, SUN_EL, 520));
+      var hs = envVal(sunCfg, 'haloScale', 120); halo.scale.set(hs, hs, 1); scene.add(halo);
+      var core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'core', 0xfff4e0), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      core.position.copy(dirPos(SUN_AZ, SUN_EL, 510));
+      var cs = envVal(sunCfg, 'coreScale', 34); core.scale.set(cs, cs, 1); scene.add(core);
+    }
+  })();
+
+  // ---- 建模上下文：SCENE.build(ctx) 可用的全部工具 ----
+  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0.0, envMapIntensity: 0.8 }, o)); }
+  var aoTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(10,14,24,.55)');
+    gr.addColorStop(0.6, 'rgba(10,14,24,.22)');
+    gr.addColorStop(1, 'rgba(10,14,24,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  function addAO(x, z, r, op) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, z); m.renderOrder = 1;
+    scene.add(m);
+    return m;
+  }
+  // ---- v2 新增建模工具：颜色 / 贴图 / 平涂与精灵 / 光晕 / 实例化 / 场景控制 ----
+  function color(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
+  function rep(tex, rx, ry) {
+    var t = tex.clone(); t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry === undefined ? rx : ry);
+    return t;
+  }
+  function nearest(tex) {
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  function pixTex(draw, size) {
+    var S = size || 16;
+    var t = makeTex(S, S, function (g) { draw(g, S); });
+    nearest(t);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  function sprite(w, h, draw, scale) {
+    var S = scale || 10;
+    var t = makeTex(w * S, h * S, function (g) { g.save(); g.scale(S, S); draw(g); g.restore(); });
+    nearest(t);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  }
+  function rect(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+  function px(g, x, y, c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+  function flat(o) { return new THREE.MeshBasicMaterial(Object.assign({ toneMapped: false }, o)); }
+  function sprMat(tex, o) { return flat(Object.assign({ map: tex, transparent: true, alphaTest: 0.42, side: THREE.DoubleSide }, o)); }
+  function spriteGeo(w, h) { var g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2, 0); return g; }
+  function addSprite(tex, w, h, x, baseY, z, o) {
+    var m = new THREE.Mesh(spriteGeo(w, h), sprMat(tex, o));
+    m.position.set(x, baseY, z);
+    scene.add(m); return m;
+  }
+  function addSpriteC(tex, w, h, x, y, z, o) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sprMat(tex, o));
+    m.position.set(x, y, z);
+    scene.add(m); return m;
+  }
+  function addGlow(x, y, z, gs, c, op) {
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: c === undefined ? 0xffffff : c,
+      transparent: true, opacity: op === undefined ? 0.6 : op,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    sp.position.set(x, y, z); sp.scale.set(gs, gs, 1);
+    scene.add(sp); return sp;
+  }
+  function addInstanced(geo, mat, list, o) {
+    if (!list || !list.length) return null;
+    var im = new THREE.InstancedMesh(geo, mat, list.length);
+    var m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), eul = new THREE.Euler();
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      pos.set(it[0], it[1], it[2]);
+      var ry = it[3] || 0;
+      var sx = it[4] === undefined ? 1 : it[4];
+      var sy = it[5] === undefined ? sx : it[5];
+      var sz = it[6] === undefined ? sx : it[6];
+      if (ry) { eul.set(0, ry, 0); quat.setFromEuler(eul); } else { quat.identity(); }
+      scl.set(sx, sy, sz);
+      m4.compose(pos, quat, scl);
+      im.setMatrixAt(i, m4);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = !(o && o.cast === false);
+    im.receiveShadow = !(o && o.receive === false);
+    scene.add(im); return im;
+  }
+  var ctx = {
+    THREE: THREE, scene: scene, camera: camera, renderer: renderer,
+    std: std, flat: flat, sprMat: sprMat,
+    makeTex: makeTex, pixTex: pixTex, sprite: sprite, nearest: nearest, rep: rep, color: color,
+    glowTex: glowTex, dotTex: dotTex, aoTex: aoTex,
+    rect: rect, px: px, spriteGeo: spriteGeo, addSprite: addSprite, addSpriteC: addSpriteC, addGlow: addGlow,
+    instanced: addInstanced,
+    rand: rand, rr: rr, pick: pick, deg: deg, clamp: clamp, gauss: gauss, rgba: rgba, dirPos: dirPos,
+    ao: addAO,
+    refreshShadows: function () { renderer.shadowMap.needsUpdate = true; },
+    taaReset: function () { taa.reset(); },
+    onFrame: function (fn) { if (typeof fn === 'function') frameCallbacks.push(fn); }
+  };
+  if (typeof SCENE.build === 'function') SCENE.build(ctx);
+
+  // ============================================================
+  //  environment reflection capture + PMREM IBL + 静态阴影（不需要修改）
+  // ============================================================
+  var envRT = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  var cubeCam = new THREE.CubeCamera(0.4, 1400, envRT);
+  var ec = envVal(SCENE.env, 'envCapture', [0, 2.4, 2.2]);
+  cubeCam.position.set(ec[0], ec[1], ec[2]);
+  scene.add(cubeCam);
+  var envPMREM = null;
+  // v2：可重抓的环境反射 + PMREM IBL（追加 / 挪动物体或改天空后调用 ctx.recaptureEnv()）
+  function recaptureEnvironment() {
+    var prevShadow = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
+    cubeCam.update(renderer, scene);
+    renderer.shadowMap.enabled = prevShadow;
+    try {
+      if (typeof THREE.PMREMGenerator !== 'function') return;
+      var pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileCubemapShader();
+      if (envPMREM && envPMREM.dispose) envPMREM.dispose();
+      envPMREM = pmrem.fromCubemap(envRT.texture);
+      scene.environment = envPMREM.texture;
+      pmrem.dispose();
+    } catch (err) {
+      scene.environment = envPMREM ? envPMREM.texture : null;
+    }
+  }
+  recaptureEnvironment();
+  ctx.recaptureEnv = recaptureEnvironment;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
+  // ============================================================
+  //  temporal anti-aliasing (TAA) pipeline — replaces MSAA
+  //  - scene renders into an offscreen target with sub-pixel camera jitter
+  //    (Halton 2,3). ACES tone mapping stays baked into the materials,
+  //    the target holds tone-mapped linear colour; the present pass only
+  //    applies the sRGB encode.
+  //  - history is reprojected with the camera rotation delta only. The
+  //    viewpoint never translates (pure gyro/touch look-around), so that
+  //    reprojection is exact for every static pixel.
+  //  - a 3x3 neighbourhood clamp on the current frame removes ghosting
+  //    from the few moving things (see the ctx.onFrame callbacks registered in SCENE.build).
+  // ============================================================
+  var taa = (function () {
+    var gl = renderer.getContext();
+    var halfOK = false;
+    try {
+      if (renderer.capabilities.isWebGL2) {
+        halfOK = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+      } else {
+        halfOK = !!(gl.getExtension('OES_texture_half_float') && gl.getExtension('OES_texture_half_float_linear') && gl.getExtension('EXT_color_buffer_half_float'));
+      }
+    } catch (err) { halfOK = false; }
+
+    var JITTER_N = 8;
+    var jitter = [];
+    (function () {
+      function halton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+      for (var i = 0; i < JITTER_N; i++) jitter.push([halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+    })();
+
+    var quadScene = new THREE.Scene();
+    var quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    var quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
+    quadMesh.frustumCulled = false;
+    quadScene.add(quadMesh);
+    var QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+    var resolveMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tCurr: { value: null }, tHist: { value: null },
+        uReproj: { value: new THREE.Matrix3() },
+        uTexel: { value: new THREE.Vector2() },
+        uTanFov: { value: new THREE.Vector2() },
+        uBlend: { value: 0.15 }, uValid: { value: 0 }
+      },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tCurr; uniform sampler2D tHist;',
+        'uniform mat3 uReproj; uniform vec2 uTexel; uniform vec2 uTanFov;',
+        'uniform float uBlend; uniform float uValid;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec3 curr = texture2D(tCurr, vUv).rgb;',
+        '  if (uValid < 0.5) { gl_FragColor = vec4(curr, 1.0); return; }',
+        '  vec2 ndc = vUv * 2.0 - 1.0;',
+        '  vec3 d = vec3(ndc.x * uTanFov.x, ndc.y * uTanFov.y, -1.0);',
+        '  vec3 dp = uReproj * d;',            // current view dir -> previous frame's view dir
+        '  vec3 outc = curr;',
+        '  if (dp.z < -1e-4) {',
+        '    vec2 puv = (dp.xy / (-dp.z * uTanFov)) * 0.5 + 0.5;',
+        '    if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0) {',
+        '      vec3 hist = texture2D(tHist, puv).rgb;',
+        '      vec3 mn = curr, mx = curr;',
+        '      for (int j = -1; j <= 1; j++) {',
+        '        for (int i = -1; i <= 1; i++) {',
+        '          vec3 c = texture2D(tCurr, vUv + vec2(float(i), float(j)) * uTexel).rgb;',
+        '          mn = min(mn, c); mx = max(mx, c);',
+        '        }',
+        '      }',
+        '      hist = clamp(hist, mn, mx);',
+        '      outc = mix(hist, curr, uBlend);',
+        '    }',
+        '  }',
+        '  gl_FragColor = vec4(outc, 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+    var presentMat = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null }, uVig: { value: envVal(SCENE.env, 'vignette', 0.36) } },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tSrc; uniform float uVig; varying vec2 vUv;',
+        'vec3 lin2srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }',
+        'void main(){',
+        '  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 1.0);',
+        // gentle lens vignette for photographic depth
+        '  vec2 q = vUv - 0.5;',
+        '  c *= clamp(1.0 - dot(q, q) * uVig, 0.0, 1.0);',
+        // tiny dither hides 8-bit banding when the half-float target is unavailable
+        '  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;',
+        '  c = clamp(c + n / 255.0, 0.0, 1.0);',
+        '  gl_FragColor = vec4(lin2srgb(c), 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+
+    var state = {
+      hdr: halfOK, w: 0, h: 0, frame: 0, valid: false,
+      sceneRT: null, histA: null, histB: null, histIdx: 0,
+      baseProj: new THREE.Matrix4(), prevQuat: new THREE.Quaternion(),
+      qTmp: new THREE.Quaternion(), m4: new THREE.Matrix4(), m3: new THREE.Matrix3(),
+      tmpSize: new THREE.Vector2()
+    };
+    function makeRT(w, h, depth) {
+      var rt = new THREE.WebGLRenderTarget(w, h, {
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat, type: halfOK ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        depthBuffer: depth, stencilBuffer: false
+      });
+      rt.texture.generateMipmaps = false;
+      rt.texture.encoding = THREE.LinearEncoding;
+      return rt;
+    }
+    function disposeRTs() {
+      if (state.sceneRT) state.sceneRT.dispose();
+      if (state.histA) state.histA.dispose();
+      if (state.histB) state.histB.dispose();
+      state.sceneRT = state.histA = state.histB = null;
+    }
+    function reset() {
+      state.valid = false; state.frame = 0;
+      state.baseProj.copy(camera.projectionMatrix);
+    }
+    function resize() {
+      var s = renderer.getDrawingBufferSize(state.tmpSize);
+      var W = Math.max(1, Math.floor(s.x)), H = Math.max(1, Math.floor(s.y));
+      if (W === state.w && H === state.h && state.sceneRT) { reset(); return; }
+      disposeRTs();
+      state.w = W; state.h = H;
+      state.sceneRT = makeRT(W, H, true);
+      state.histA = makeRT(W, H, false);
+      state.histB = makeRT(W, H, false);
+      reset();
+    }
+    function render() {
+      if (!state.sceneRT) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      camera.updateMatrixWorld();
+      var j = jitter[state.frame % JITTER_N];
+      camera.projectionMatrix.copy(state.baseProj);
+      camera.projectionMatrix.elements[8] -= j[0] * 2 / state.w;  // sub-pixel NDC jitter
+      camera.projectionMatrix.elements[9] -= j[1] * 2 / state.h;
+
+      renderer.setRenderTarget(state.sceneRT);
+      renderer.render(scene, camera);
+      camera.projectionMatrix.copy(state.baseProj);
+
+      var readHist = state.histIdx === 0 ? state.histA : state.histB;
+      var writeHist = state.histIdx === 0 ? state.histB : state.histA;
+
+      state.qTmp.copy(state.prevQuat).conjugate().multiply(camera.quaternion); // q_prev^-1 * q_curr
+      state.m4.makeRotationFromQuaternion(state.qTmp);
+      state.m3.setFromMatrix4(state.m4);
+
+      var tf = Math.tan(camera.fov * Math.PI / 360);
+      resolveMat.uniforms.tCurr.value = state.sceneRT.texture;
+      resolveMat.uniforms.tHist.value = readHist.texture;
+      resolveMat.uniforms.uReproj.value.copy(state.m3);
+      resolveMat.uniforms.uTexel.value.set(1 / state.w, 1 / state.h);
+      resolveMat.uniforms.uTanFov.value.set(tf * camera.aspect, tf);
+      resolveMat.uniforms.uBlend.value = state.valid ? envVal(SCENE.env, 'taaBlend', 0.15) : 1.0;
+      resolveMat.uniforms.uValid.value = state.valid ? 1 : 0;
+
+      var prevAuto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(writeHist);
+      quadMesh.material = resolveMat;
+      renderer.render(quadScene, quadCam);
+
+      presentMat.uniforms.tSrc.value = writeHist.texture;
+      renderer.setRenderTarget(null);
+      quadMesh.material = presentMat;
+      renderer.render(quadScene, quadCam);
+      renderer.autoClear = prevAuto;
+
+      state.histIdx = 1 - state.histIdx;
+      state.valid = true;
+      state.frame++;
+      state.prevQuat.copy(camera.quaternion);
+    }
+    return { state: state, resize: resize, reset: reset, render: render };
+  })();
+  window.__taaInfo = function () { return { hdr: taa.state.hdr, w: taa.state.w, h: taa.state.h, frame: taa.state.frame, valid: taa.state.valid }; };
+  // v2：场景诊断（QA / 性能排查用）
+  window.__sceneInfo = function () {
+    var meshes = 0, instanced = 0, instances = 0, sprites = 0, points = 0, lines = 0, tris = 0;
+    scene.traverse(function (o) {
+      if (o.isSprite) { sprites++; return; }
+      if (o.isPoints) { points++; return; }
+      if (o.isLine) { lines++; return; }
+      if (!o.isMesh || !o.geometry) return;
+      meshes++;
+      var g = o.geometry;
+      var count = g.index ? g.index.count : (g.attributes && g.attributes.position ? g.attributes.position.count : 0);
+      var n = Math.round(count / 3);
+      if (o.isInstancedMesh) { instanced++; instances += o.count; n *= o.count; }
+      tris += n;
+    });
+    return {
+      three: THREE.REVISION, mode: orient.mode, started: state.started,
+      frame: taa.state.frame, hdr: taa.state.hdr, valid: taa.state.valid,
+      objects: scene.children.length, meshObjects: meshes, instancedMeshes: instanced, instances: instances,
+      sprites: sprites, points: points, lines: lines,
+      triangles: tris, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries
+    };
+  };
+  // v2：合成陀螺仪事件（QA 脚本用；等价于真实设备派发 deviceorientation）
+  window.__sceneGyro = function (alpha, beta, gamma) {
+    var ev = new Event('deviceorientation');
+    Object.defineProperty(ev, 'alpha', { value: alpha });
+    Object.defineProperty(ev, 'beta', { value: beta });
+    Object.defineProperty(ev, 'gamma', { value: gamma === undefined ? 0 : gamma });
+    Object.defineProperty(ev, 'absolute', { value: false });
+    window.dispatchEvent(ev);
+  };
+
+  // ============================================================
+  //  viewport / resize
+  // ============================================================
+  function screenAngle() {
+    var a = 0;
+    // window.orientation is the convention the classic three.js DeviceOrientationControls
+    // was proven against on mobile (90 = landscape-left). Prefer it when present and only
+    // fall back to screen.orientation.angle on browsers that dropped the legacy property.
+    if (typeof window.orientation === 'number') a = window.orientation;
+    else if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+    a = ((Math.round(a) % 360) + 360) % 360;
+    return a;
+  }
+  function updateViewport() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.fov = sceneFov(w / h < 0.8);
+    camera.updateProjectionMatrix();
+    taa.resize();
+    updateScreenLabel();
+  }
+  window.addEventListener('resize', updateViewport);
+  window.addEventListener('orientationchange', function () { setTimeout(updateViewport, 150); });
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', function () { setTimeout(updateViewport, 150); });
+  }
+  updateViewport();
+
+  // ============================================================
+  //  device orientation control
+  // ============================================================
+  var orient = {
+    mode: 'none',          // none | pending | gyro | touch
+    source: null,          // 'deviceorientation' | 'deviceorientationabsolute' | null
+    listening: false,
+    rawAlpha: null, rawBeta: null, rawGamma: null,
+    anchored: false,       // true once yawOffset / smoothQuat are seeded from a real sample
+    orientUsed: null,      // screen angle (deg) the current target quaternion was built with
+    yawOffset: 0,          // horizontal recenter offset (radians, rotation about world Y)
+    targetQuat: new THREE.Quaternion(),
+    smoothQuat: new THREE.Quaternion(),
+    hasData: false, lastEvent: 0, evCount: 0, rate: 0,
+    pendingTimer: null, rateTimer: 0
+  };
+  var state = { started: false };
+  var touch = { yaw: 0, pitch: INIT_PITCH };
+  var keys = {};
+
+  function onOrient(e, channel) {
+    if (!state.started) return;
+    if (e.alpha === null || e.alpha === undefined || e.beta === null || e.beta === undefined) return;
+    if (orient.source === null) orient.source = channel;
+    else if (orient.source !== channel) return;
+
+    var a = Number(e.alpha), b = Number(e.beta), g = Number(e.gamma || 0);
+    if (!isFinite(a) || !isFinite(b)) return;
+    orient.rawAlpha = a; orient.rawBeta = b; orient.rawGamma = g;
+    orient.evCount++; orient.lastEvent = performance.now();
+
+    if (!orient.hasData) {
+      orient.hasData = true;
+      orient.anchored = false;
+      if (orient.mode === 'pending') {
+        if (orient.pendingTimer) { clearTimeout(orient.pendingTimer); orient.pendingTimer = null; }
+        enterGyroMode();
+      }
+    }
+    // Rebuild the camera quaternion from the raw pose on every sample.
+    // Alpha / beta / gamma must NOT be smoothed independently: in landscape the gamma
+    // angle sits on its ±90° branch boundary, and the sensor representation flips
+    // (beta 0 <-> 180, alpha +180, gamma sign flip) for the very same physical pose.
+    // Interpolating Euler angles across that flip made the camera tumble. All smoothing
+    // now happens in quaternion space (see applyGyro).
+    updateGyroTarget();
+  }
+  function attachOrientation() {
+    if (orient.listening) return;
+    orient.listening = true;
+    window.addEventListener('deviceorientationabsolute', function (e) { onOrient(e, 'deviceorientationabsolute'); });
+    window.addEventListener('deviceorientation', function (e) { onOrient(e, 'deviceorientation'); });
+  }
+
+  var q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+  var zAxis = new THREE.Vector3(0, 0, 1);
+  var yAxis = new THREE.Vector3(0, 1, 0);
+  var eTmp = new THREE.Euler();
+  var qRaw = new THREE.Quaternion();
+  var qAxis = new THREE.Quaternion();
+  var qYawOff = new THREE.Quaternion();
+  var viewTmp = new THREE.Vector3();
+  var touchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  // device orientation (deg) -> camera quaternion (three world), with screen-orientation
+  // compensation. Same construction as three.js DeviceOrientationControls.
+  function rawCameraQuat(alphaDeg, betaDeg, gammaDeg, orientDeg, out) {
+    eTmp.set(deg(betaDeg), deg(alphaDeg), -deg(gammaDeg), 'YXZ');
+    out.setFromEuler(eTmp);
+    out.multiply(q1);                                   // camera looks out the back of the device
+    qAxis.setFromAxisAngle(zAxis, -deg(orientDeg));     // compensate for screen rotation
+    out.multiply(qAxis);
+    return out;
+  }
+
+  function updateGyroTarget() {
+    if (orient.rawAlpha === null) return;
+    var screenDeg = screenAngle();
+    rawCameraQuat(orient.rawAlpha, orient.rawBeta, orient.rawGamma, screenDeg, qRaw);
+
+    if (!orient.anchored) {
+      // anchor: make the current horizontal facing direction the scene front (-Z)
+      viewTmp.set(0, 0, -1).applyQuaternion(qRaw);
+      if (Math.hypot(viewTmp.x, viewTmp.z) > 0.12) {
+        orient.yawOffset = -Math.atan2(-viewTmp.x, -viewTmp.z);
+      } else {
+        orient.yawOffset = 0;
+      }
+      orient.anchored = true;
+      orient.targetQuat.copy(qRaw).premultiply(qYawOff.setFromAxisAngle(yAxis, orient.yawOffset));
+      orient.smoothQuat.copy(orient.targetQuat);      // snap: no sweep from a stale pose
+      orient.orientUsed = screenDeg;
+      return;
+    }
+    qYawOff.setFromAxisAngle(yAxis, orient.yawOffset);
+    orient.targetQuat.copy(qRaw).premultiply(qYawOff);
+    orient.orientUsed = screenDeg;
+  }
+
+  function applyGyro(dt) {
+    // screen orientation can change between sensor samples: rebuild target with the new angle
+    if (orient.anchored && screenAngle() !== orient.orientUsed) updateGyroTarget();
+    var k = Math.min(1, 1 - Math.exp(-dt * 16));
+    if (orient.smoothQuat.dot(orient.targetQuat) < 0) {
+      // keep the slerp on the short arc
+      orient.targetQuat.set(-orient.targetQuat.x, -orient.targetQuat.y, -orient.targetQuat.z, -orient.targetQuat.w);
+    }
+    orient.smoothQuat.slerp(orient.targetQuat, k);
+    camera.quaternion.copy(orient.smoothQuat);
+  }
+  function applyTouch(dt) {
+    // arrow keys (desktop convenience)
+    var ks = 0, kp = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) ks += 1;
+    if (keys['ArrowRight'] || keys['KeyD']) ks -= 1;
+    if (keys['ArrowUp'] || keys['KeyW']) kp += 1;
+    if (keys['ArrowDown'] || keys['KeyS']) kp -= 1;
+    if (ks || kp) {
+      touch.yaw += ks * 1.4 * dt;
+      touch.pitch = clamp(touch.pitch + kp * 0.9 * dt, -1.35, 1.35);
+    }
+    touchEuler.set(touch.pitch, touch.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(touchEuler);
+  }
+
+  // ============================================================
+  //  UI helpers
+  // ============================================================
+  var el = function (id) { return document.getElementById(id); };
+  var hudEl = el('hud'), startEl = el('start'), toastEl = el('toast');
+  var pillEl = el('pill'), pillText = el('pillText');
+  var sDot = el('sDot'), sState = el('sState'), sRate = el('sRate');
+  var sAlpha = el('sAlpha'), sBeta = el('sBeta'), sGamma = el('sGamma'), sExtra = el('sExtra');
+  var hintText = el('hintText'), fpsEl = el('fps');
+  var toastTimer = null;
+  // ---- 将 SCENE.meta 套用到页面：标题 / 品牌 / 文案 / 主题色 ----
+  (function applySceneMeta() {
+    var m = SCENE.meta || {};
+    if (m.title) document.title = m.title;
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt && m.themeColor) mt.setAttribute('content', m.themeColor);
+    var q = function (sel, txt) { var n = document.querySelector(sel); if (n && txt) n.textContent = txt; };
+    q('.brand-name', m.brand); q('.brand-sub', m.brandSub); q('.panel h1', m.heading);
+    q('.panel .sub', m.sub); q('.eyebrow', m.eyebrow);
+    var descEl = document.querySelector('.panel .desc');
+    if (descEl && m.desc) descEl.innerHTML = m.desc;
+    if (m.features && m.features.length) {
+      var ul = document.querySelector('.features');
+      if (ul) {
+        ul.innerHTML = '';
+        for (var fi = 0; fi < m.features.length; fi++) {
+          var li = document.createElement('li');
+          li.textContent = m.features[fi];
+          ul.appendChild(li);
+        }
+      }
+    }
+    q('#btn-gyro', m.btnGyro); q('#btn-touch', m.btnTouch);
+    if (m.reticle === false) { var ret = el('reticle'); if (ret) ret.classList.add('hidden'); }
+    var hintEl = el('hintText');
+    if (hintEl && m.hint) hintEl.textContent = m.hint;
+    var th = m.theme || {};
+    Object.keys(th).forEach(function (k) { document.documentElement.style.setProperty('--' + k, th[k]); });
+  })();
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 2600);
+  }
+  function setPill(cls, txt) {
+    pillEl.className = 'pill' + (cls ? ' ' + cls : '');
+    pillText.textContent = txt;
+    sDot.className = cls || '';
+  }
+  function updateScreenLabel() {
+    if (!sExtra) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var layout = (h >= w - 4) ? '竖屏' : '横屏';
+    sExtra.textContent = '屏幕 ' + layout + ' · ' + w + '×' + h + ' @' + (Math.round(dpr * 10) / 10) + 'x · 旋转 ' + screenAngle() + '°';
+  }
+
+  function enterGyroMode() {
+    orient.mode = 'gyro';
+    // first sample: snap straight to the current pose so the view doesn't sweep from a stale one
+    orient.anchored = false;
+    if (orient.rawAlpha !== null) updateGyroTarget();
+    setPill('gyro', '姿态控制中 · 转动手机环顾');
+    hintText.textContent = (SCENE.meta && SCENE.meta.gyroHint) || '转动手机环顾四周';
+    toast((SCENE.meta && SCENE.meta.gyroToast) || '姿态视角已开启 · 转动手机环顾四周', 2400);
+    requestWakeLock();
+  }
+  function setTouchMode(msg, silent) {
+    orient.mode = 'touch';
+    setPill('touch', '触摸拖动模式 · 拖动屏幕环顾');
+    hintText.textContent = '拖动屏幕环顾四周 · 双击归零';
+    if (!silent && msg) toast(msg, 3000);
+  }
+  function resetOrientation(msg) {
+    if (orient.mode === 'gyro') {
+      orient.anchored = false;
+      updateGyroTarget();   // re-anchor: current facing -> scene front, snap upright
+    } else {
+      touch.yaw = 0; touch.pitch = INIT_PITCH;
+    }
+    if (msg) toast(msg, 1800);
+  }
+
+  // ---------------- wake lock / fullscreen ----------------
+  var wakeLock = null;
+  function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock && document.visibilityState === 'visible') {
+        navigator.wakeLock.request('screen').then(function (wl) { wakeLock = wl; }).catch(function () {});
+      }
+    } catch (err) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && state.started) { requestWakeLock(); taa.reset(); }
+  });
+  var btnFs = el('btnFs');
+  if (!document.documentElement.requestFullscreen) { btnFs.style.display = 'none'; }
+  btnFs.addEventListener('click', function () {
+    try {
+      if (!document.fullscreenElement) {
+        var p = document.documentElement.requestFullscreen();
+        if (p && p.catch) p.catch(function () { toast('当前浏览器不支持全屏'); });
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    } catch (err) { toast('当前浏览器不支持全屏'); }
+  });
+
+  // ---------------- start flow ----------------
+  async function start(withGyro) {
+    if (state.started) return;
+    state.started = true;
+    startEl.classList.add('hidden');
+    hudEl.classList.add('show');
+    requestWakeLock();
+    if (!withGyro) {
+      setTouchMode('触摸模式 · 拖动屏幕环顾四周', false);
+      return;
+    }
+    if (!('DeviceOrientationEvent' in window)) {
+      setTouchMode('此设备不支持姿态传感器 · 已切换触摸拖动', false);
+      return;
+    }
+    // iOS 13+ requires an explicit permission request inside a user gesture
+    var needPerm = (typeof DeviceOrientationEvent.requestPermission === 'function');
+    if (needPerm) {
+      try {
+        var res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          setTouchMode('未获得「动作与方向」权限 · 已切换触摸拖动', false);
+          return;
+        }
+      } catch (err) {
+        setTouchMode('权限请求失败 · 已切换触摸拖动', false);
+        return;
+      }
+    }
+    attachOrientation();
+    if (orient.hasData) { enterGyroMode(); return; }
+    orient.mode = 'pending';
+    orient.source = null;
+    setPill('pending', '等待姿态数据…');
+    hintText.textContent = '正在接收姿态传感器数据…';
+    orient.pendingTimer = setTimeout(function () {
+      orient.pendingTimer = null;
+      if (orient.mode === 'pending') {
+        setTouchMode('未检测到姿态数据 · 已切换为触摸拖动', false);
+      }
+    }, 1900);
+  }
+  el('btn-gyro').addEventListener('click', function () { start(true); });
+  el('btn-touch').addEventListener('click', function () { start(false); });
+
+  // ---------------- HUD buttons ----------------
+  el('btnRecenter').addEventListener('click', function () {
+    resetOrientation(orient.mode === 'gyro' ? '已归零 · 当前朝向设为正面' : '视角已归零');
+  });
+  el('btnHud').addEventListener('click', function () {
+    var off = hudEl.classList.toggle('hud-off');
+    this.classList.toggle('off', off);
+  });
+
+  // ---------------- drag look (touch / mouse) ----------------
+  var drag = { active: false, id: null, x: 0, y: 0 };
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!state.started || orient.mode === 'gyro') return;
+    drag.active = true; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    var sens = 0.0042 * (camera.fov / 70);
+    touch.yaw += dx * sens;
+    touch.pitch = clamp(touch.pitch + dy * sens, -1.35, 1.35);
+  });
+  function endDrag(e) {
+    if (drag.active && (e.pointerId === drag.id || e.type === 'pointercancel')) { drag.active = false; drag.id = null; }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  // double-tap to recenter in touch mode
+  var lastTap = 0;
+  canvas.addEventListener('pointerup', function (e) {
+    if (e.pointerType === 'mouse' || !state.started || orient.mode === 'gyro') return;
+    var now = performance.now();
+    if (now - lastTap < 300) resetOrientation('视角已归零');
+    lastTap = now;
+  });
+  window.addEventListener('keydown', function (e) {
+    keys[e.code] = true;
+    if (!state.started) return;
+    if (e.code === 'KeyR' && orient.mode === 'gyro') resetOrientation('已归零 · 当前朝向设为正面');
+    if (e.code === 'KeyH') { var off = hudEl.classList.toggle('hud-off'); el('btnHud').classList.toggle('off', off); }
+  });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+
+
+// ============================================================
+  //  animation loop — 相机控制 / 渲染 / HUD 骨架（不需要修改）
+  // ============================================================
+  var clock = new THREE.Clock();
+  var time = 0;
+  var frameCount = 0, fpsTimer = 0, uiTimer = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    time += dt;
+
+    // ---- camera：开场漂移 / 陀螺仪姿态 / 触摸拖动 ----
+    if (!state.started) {
+      var idleSpeed = envVal(IDLE_CFG, 'speed', 1);
+      var idlePitch = envVal(IDLE_CFG, 'pitch', 0.04) + Math.sin(time * 0.11 * idleSpeed) * 0.025;
+      var idleYaw = Math.sin(time * 0.12 * idleSpeed) * envVal(IDLE_CFG, 'yaw', 0.42);
+      touchEuler.set(idlePitch, idleYaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(touchEuler);
+    } else if (orient.mode === 'gyro') {
+      applyGyro(dt);
+    } else {
+      applyTouch(dt);
+    }
+
+    // ---- 场景动态：SCENE.build 里用 ctx.onFrame 注册的每帧回调 ----
+    for (var fi = 0; fi < frameCallbacks.length; fi++) frameCallbacks[fi](time, dt);
+
+    taa.render();
+
+    // ---- HUD / stats ----
+    frameCount++; fpsTimer += dt; uiTimer += dt; orient.rateTimer += dt;
+    if (orient.rateTimer >= 0.5) {
+      orient.rate = Math.round(orient.evCount / orient.rateTimer);
+      orient.evCount = 0; orient.rateTimer = 0;
+    }
+    if (fpsTimer >= 0.5) {
+      var fps = Math.round(frameCount / fpsTimer);
+      fpsEl.textContent = fps + ' FPS';
+      frameCount = 0; fpsTimer = 0;
+    }
+    if (uiTimer >= 0.12) {
+      uiTimer = 0;
+      updateSensorPanel();
+    }
+  }
+
+  function updateSensorPanel() {
+    var m = orient.mode;
+    var stale = (m === 'gyro' && orient.rawAlpha !== null && (performance.now() - orient.lastEvent >= 2000));
+    if (m === 'gyro') {
+      sState.textContent = stale ? '数据中断 · 等待传感器' : '姿态传感器已连接';
+    } else if (m === 'pending') {
+      sState.textContent = '等待姿态数据…';
+    } else if (m === 'touch') {
+      sState.textContent = '触摸拖动（无姿态）';
+    } else {
+      sState.textContent = '未开启';
+    }
+    sAlpha.textContent = orient.rawAlpha === null ? '--' : orient.rawAlpha.toFixed(1) + '°';
+    sBeta.textContent = orient.rawBeta === null ? '--' : orient.rawBeta.toFixed(1) + '°';
+    sGamma.textContent = orient.rawGamma === null ? '--' : orient.rawGamma.toFixed(1) + '°';
+    sRate.textContent = (m === 'gyro' ? orient.rate : 0) + '/s';
+    if (m === 'gyro' && orient.rawAlpha === null) { sAlpha.textContent = '--'; }
+  }
+
+  updateViewport(); // refresh labels now that UI refs exist
+  animate();
+})();
+</script>
+</body>
+</html>
