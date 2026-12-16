@@ -1,0 +1,3414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0c1626" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>模板 v2 · STARTER V2 — 手机姿态 3D 场景模板</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) { document.write('<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>'); }</script>
+<style>
+  :root {
+    --leaf: #8fd8ff;
+    --sun: #ffc27a;
+    --ink: #eaf1fb;
+    --glass: rgba(10, 18, 32, 0.55);
+    --line: rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: var(--bg, #081020); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+    touch-action: none; overscroll-behavior: none;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  #hud.show { opacity: 1; }
+  .hud-tl { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; transition: opacity .3s; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 10px var(--leaf); }
+  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+  .brand-sub { font-size: 9px; letter-spacing: .22em; opacity: .55; }
+  .fps { font-size: 10px; font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.08); opacity: .8; margin-left: 2px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11px; letter-spacing: .04em; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .pill.gyro i { background: var(--leaf); box-shadow: 0 0 9px var(--leaf); animation: pulse 1.6s ease-in-out infinite; }
+  .pill.pending i { background: var(--sun); box-shadow: 0 0 9px var(--sun); animation: pulse .8s ease-in-out infinite; }
+  .pill.touch i { background: var(--sun, #ffd08a); box-shadow: 0 0 9px var(--sun, #ffd08a); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  .hud-tr { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
+  .hbtn {
+    appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--ink);
+    font-size: 12px; letter-spacing: .08em; padding: 8px 12px; border-radius: 12px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); touch-action: manipulation;
+    transition: background .2s, transform .15s, opacity .2s;
+  }
+  .hbtn:active { transform: scale(.94); background: rgba(255,255,255,.16); }
+  .hbtn.off { opacity: .45; }
+  .hbtn:disabled { opacity: .3; }
+
+  #reticle { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: .55; transition: opacity .3s; pointer-events: none; }
+  #reticle::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.65); }
+  #reticle i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  #reticle.hidden { display: none; }
+
+  #sensor {
+    position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 208px; padding: 10px 12px 9px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 11px; transition: opacity .3s;
+  }
+  .s-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .s-head i { width: 6px; height: 6px; border-radius: 50%; background: #9aa59a; flex: none; }
+  .s-head i.gyro { background: var(--leaf); box-shadow: 0 0 8px var(--leaf); }
+  .s-head i.pending { background: var(--sun); }
+  .s-head i.touch { background: var(--sun, #ffd08a); }
+  #sState { font-weight: 600; letter-spacing: .03em; }
+  .s-rate { margin-left: auto; opacity: .55; font-variant-numeric: tabular-nums; font-size: 10px; }
+  .s-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .s-vals div { background: rgba(0,0,0,.26); border-radius: 8px; padding: 5px 6px; display: flex; flex-direction: column; gap: 1px; }
+  .s-vals span { opacity: .5; font-size: 9px; letter-spacing: .06em; }
+  .s-vals b { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .s-foot { margin-top: 7px; opacity: .5; font-size: 10px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #hint {
+    position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 7px 14px; border-radius: 999px; background: rgba(8, 14, 26, 0.45); border: 1px solid var(--line);
+    font-size: 11px; letter-spacing: .08em; white-space: nowrap; opacity: .85; transition: opacity .3s;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #hud.hud-off .hud-tl, #hud.hud-off #sensor, #hud.hud-off #hint, #hud.hud-off #reticle { opacity: 0; }
+  #hud.hud-off .hud-tl *, #hud.hud-off #sensor *, #hud.hud-off #hint, #hud.hud-off #reticle { pointer-events: none; }
+
+  #toast {
+    position: fixed; left: 50%; top: calc(96px + env(safe-area-inset-top)); transform: translate(-50%, -8px);
+    z-index: 8; max-width: 86vw; padding: 9px 15px; border-radius: 999px; font-size: 12px; letter-spacing: .03em;
+    background: rgba(10, 16, 30, 0.80); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; text-align: center; line-height: 1.35;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Start overlay ---------- */
+  #start {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(6, 12, 24, 0.42) 0%, rgba(6, 12, 24, 0.68) 60%, rgba(5, 9, 20, 0.86) 100%);
+    transition: opacity .6s ease, visibility .6s; overflow-y: auto;
+  }
+  #start.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .panel {
+    width: min(100%, 430px); padding: 26px 22px 22px; border-radius: 24px;
+    background: linear-gradient(165deg, rgba(18, 28, 46, 0.78), rgba(8, 14, 26, 0.72));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    text-align: center;
+  }
+  .eyebrow { font-size: 10px; letter-spacing: .3em; color: var(--leaf); opacity: .92; margin-bottom: 12px; }
+  .panel h1 {
+    font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: .12em; margin-left: .12em;
+    background: linear-gradient(180deg, var(--titleA, #ffffff) 10%, var(--titleB, #ffe4c4) 55%, var(--titleC, #a8dcff) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 14px rgba(150, 200, 255, 0.28));
+  }
+  .panel .sub { font-size: 10px; letter-spacing: .34em; opacity: .55; margin: 6px 0 16px; }
+  .panel .desc { font-size: 13.5px; line-height: 1.75; opacity: .88; text-align: left; margin-bottom: 14px; }
+  .panel .desc b { color: var(--sun); font-weight: 600; }
+  .features { list-style: none; text-align: left; margin: 0 0 18px; display: flex; flex-direction: column; gap: 7px; }
+  .features li { position: relative; padding-left: 18px; font-size: 12px; opacity: .78; line-height: 1.4; }
+  .features li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg); background: var(--leaf); opacity: .85; }
+  .btn-main {
+    display: block; width: 100%; appearance: none; border: 0; cursor: pointer; touch-action: manipulation;
+    padding: 15px 16px; border-radius: 16px; font-size: 16px; font-weight: 700; letter-spacing: .14em;
+    color: var(--btnInk, #0c1a2c); background: linear-gradient(135deg, var(--btnA, #bfe4ff) 0%, var(--btnB, #ffd2a0) 100%);
+    box-shadow: 0 10px 28px rgba(160, 205, 255, 0.30), inset 0 1px 0 rgba(255,255,255,.55);
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn-main:active { transform: scale(.97); box-shadow: 0 4px 14px rgba(160, 205, 255, 0.22); }
+  .btn-ghost {
+    display: block; width: 100%; margin-top: 10px; appearance: none; cursor: pointer; touch-action: manipulation;
+    padding: 12px 14px; border-radius: 14px; font-size: 13px; letter-spacing: .06em;
+    color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    transition: background .2s, transform .15s;
+  }
+  .btn-ghost:active { transform: scale(.97); background: rgba(255,255,255,.14); }
+  .foot { margin-top: 14px; font-size: 10px; line-height: 1.6; opacity: .45; letter-spacing: .02em; }
+  #cdn-err { display: none; margin-top: 12px; font-size: 12px; color: #ff9c8a; }
+
+  @media (max-height: 660px), (max-width: 350px) {
+    .panel { padding: 20px 18px 18px; }
+    .panel h1 { font-size: 34px; }
+    .panel .desc { font-size: 12.5px; margin-bottom: 10px; }
+    .features { margin-bottom: 14px; gap: 5px; }
+    .features li { font-size: 11px; }
+  }
+  @media (max-width: 520px) {
+    .brand-sub { display: none; }
+    #hint { display: none; }
+  }
+  @media (max-width: 420px) {
+    #sensor { width: 176px; }
+    .hbtn { padding: 8px 10px; font-size: 11.5px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #sensor { width: 178px; padding: 8px 10px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .s-foot { display: none; }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="hud-tl">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">模板 v2</span>
+      <span class="brand-sub">TEMPLATE V2</span>
+      <span class="fps" id="fps">-- FPS</span>
+    </div>
+    <div class="pill" id="pill"><i id="pillDot"></i><span id="pillText">等待开启</span></div>
+  </div>
+  <div class="hud-tr">
+    <button class="hbtn" id="btnRecenter" type="button">归零</button>
+    <button class="hbtn" id="btnFs" type="button">全屏</button>
+    <button class="hbtn" id="btnHud" type="button">界面</button>
+  </div>
+  <div id="reticle"><i></i></div>
+  <div id="sensor">
+    <div class="s-head"><i id="sDot"></i><span id="sState">未开启</span><span class="s-rate" id="sRate">0/s</span></div>
+    <div class="s-vals">
+      <div><span>α</span><b id="sAlpha">--</b></div>
+      <div><span>β</span><b id="sBeta">--</b></div>
+      <div><span>γ</span><b id="sGamma">--</b></div>
+    </div>
+    <div class="s-foot" id="sExtra">屏幕 --</div>
+  </div>
+  <div id="hint"><span id="hintText">转动手机环顾四周</span></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="start">
+  <div class="panel">
+    <div class="eyebrow">手机姿态 · 3D 魔窗漫游</div>
+    <h1>模板 v2</h1>
+    <div class="sub">STARTER V2 · DEVICE ORIENTATION</div>
+    <p class="desc">只需修改本文件顶部的 <b>SCENE MODEL</b> 区块即可生成一个新场景。模板 v2 在 v1 观察与渲染外壳之上，把历次场景反复手写的<b>像素贴图、精灵、光晕、实例化、静态阴影刷新</b>等工具收进 <b>ctx</b>，并补充 <b>fov / exposure / idle</b> 等环境参数与 <b>window.__sceneInfo()</b> 诊断接口。</p>
+    <ul class="features">
+      <li>陀螺仪 / 方向传感器实时驱动视角，横竖屏切换不翻滚</li>
+      <li>TAA 时间抗锯齿 + ACES 色调映射 + PMREM 环境反射 + 静态阴影</li>
+      <li>v2 ctx 工具：像素贴图 / 精灵 / 光晕 / 实例化 / 阴影刷新 / 环境重抓</li>
+      <li>无传感器自动降级触摸拖动，双击或 R 键归零</li>
+    </ul>
+    <button id="btn-gyro" class="btn-main" type="button">开启姿态视角</button>
+    <button id="btn-touch" class="btn-ghost" type="button">仅用触摸查看（拖动屏幕）</button>
+    <div class="foot">需 HTTPS 访问 · iOS 会弹出「动作与方向」授权 · 建议用系统浏览器 Safari / Chrome 打开</div>
+    <div id="cdn-err">Three.js 加载失败：请检查网络后刷新。</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  if (!window.THREE) { var ce = document.getElementById('cdn-err'); if (ce) ce.style.display = 'block'; return; }
+
+
+// ============================================================
+  //  SCENE MODEL — 君士坦丁堡 1453 · 狄奥多西城墙与乌尔班巨炮（模板 v2）
+  //  CONSTANTINOPLE · 29 MAY 1453 · FALL OF THE THEODOSIAN WALLS
+  //  黎明 · 陆墙三重防线 · 乌尔班巨炮 · 奥斯曼围城大营 ·
+  //  圣索菲亚大教堂穹顶 · 拜占庭守军 · 加拉太方向晨雾
+  // ============================================================
+  var SCENE = {
+    meta: {
+      title: '君士坦丁堡 1453 — 手机姿态 3D 场景',
+      brand: '君士坦丁堡',
+      brandSub: 'CONSTANTINOPLE · 1453',
+      heading: '君士坦丁堡 · 1453 围城',
+      eyebrow: '29 MAY 1453 · DAWN · THEODOSIAN WALLS · CONSTANTINOPLE',
+      sub: 'FALL OF CONSTANTINOPLE · THEODOSIAN WALLS · DEVICE ORIENTATION',
+      desc: '1453 年 5 月黎明，奥斯曼大军压境君士坦丁堡：<strong>正前方</strong>，<b>狄奥多西陆墙</b>横贯视野——外城墙、塔楼与高耸的内城墙层层叠叠，雉堞后拜占庭守军举着紫金双头鹰旗死守；<strong>右前方</strong>，<b>乌尔班巨炮</b>在木制炮架上昂首，青铜炮口喷出火光与白烟，石弹堆与炮组士兵环列；<strong>右侧</strong>，木制<b>攻城塔</b>与护板掩护下，红帽白缨的禁卫军弓箭手压向城墙缺口；<strong>左侧</strong>，更多炮位、帐篷与攻城纵队在晨雾里铺开；<strong>城墙之后</strong>，君士坦丁堡的红色瓦顶、柏树与<b>圣索菲亚大教堂</b>的巨大穹顶在朝阳中升起，<b>君士坦丁柱</b>与输水道点缀其间；<strong>转身</strong>是奥斯曼围城大营：红白条纹帐篷、篝火炊烟、战旗与车马。<strong>抬头</strong>，晨云与炮烟被初升的太阳染成金红色，箭矢与炮口焰此起彼伏。',
+      hint: '转动手机环顾四周 · 看巨炮轰城 · 转身是奥斯曼大营 · 抬头看圣索菲亚穹顶与晨云',
+      gyroHint: '转动手机环顾四周 · 看狄奥多西城墙与巨炮 · 转身是奥斯曼大营',
+      gyroToast: '姿态视角已开启 · 君士坦丁堡 1453',
+      themeColor: '#221712',
+      features: [
+        '君士坦丁堡 1453 · 狄奥多西陆墙 · 乌尔班巨炮 · 奥斯曼禁卫军与攻城塔 · 圣索菲亚大教堂穹顶 · 君士坦丁柱 · 奥斯曼围城大营',
+        'TAA 时间抗锯齿 + ACES 色调映射 + PMREM 环境反射 + 静态 3072 阴影',
+        '巨炮炮口焰 / 炮烟 / 石弹落点尘爆 / 箭矢齐射 / 城墙火焰 / 战旗飘动 / 晨云缓移逐帧动画',
+        '手机陀螺仪环顾，无传感器自动降级触摸拖动，横竖屏不翻滚'
+      ],
+      theme: {
+        leaf: '#f0dcb8', sun: '#ffc27a', ink: '#f8f1e6', glass: 'rgba(26, 18, 13, 0.6)',
+        bg: '#17100c', titleA: '#fff6e8', titleB: '#ffcf8e', titleC: '#d8ab74',
+        btnInk: '#231710', btnA: '#ffd9a0', btnB: '#d8b48a'
+      }
+    },
+    env: {
+      background: 0x8a98a8,
+      fog: [0xbda283, 80, 470],
+      viewpoint: [0, 2.08, -4.5],
+      fov: [80, 62],
+      pitch: 0.07,
+      exposure: 0.85,
+      vignette: 0.5,
+      taaBlend: 0.13,
+      idle: { yaw: -0.035, pitch: 0.015, speed: 0.8 },
+      sky: [[0.00, '#18305a'], [0.12, '#2f5588'], [0.26, '#5e84ae'], [0.37, '#9fb4c6'], [0.445, '#dcc6a6'], [0.482, '#f6cc92'], [0.515, '#eca66a'], [0.56, '#c98f68'], [0.68, '#8f7a66'], [0.84, '#6a6052'], [1.00, '#4c463c']],
+      sun: { az: 40, el: 26, color: 0xffc78f, intensity: 3.7, shadow: 145, bias: -0.0004, normalBias: 0.09, halo: 0xffc284, haloScale: 190, core: 0xfff0d8, coreScale: 30 },
+      sunTargetZ: -58,
+      hemi: { sky: 0x86a2c8, ground: 0x4a3c2c, intensity: 0.56 },
+      fill: { color: 0x9cb2d0, intensity: 0.34, azOff: 150, el: 36 },
+      ambient: 0.03,
+      ambientColor: 0xb8b0a4,
+      envCapture: [0, 2.4, -8]
+    },
+    build: function (ctx) {
+      var T = ctx.THREE;
+      var preChildren = ctx.scene.children.slice();
+      var rnd = ctx.rand;
+      var DEG = Math.PI / 180;
+      function C(hex) { return ctx.color(hex); }
+      function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+      function hash2(i, j) { var n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
+      function vnoise(x, y) {
+        var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+        var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+        var a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+      }
+      function fbm(x, y, oct) {
+        var s = 0, a = 0.5, f = 1, n = 0;
+        for (var i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f); n += a; a *= 0.5; f *= 2.03; }
+        return s / n;
+      }
+
+      // ------------------------------------------------------------
+      //  基础建模工具
+      // ------------------------------------------------------------
+      function box(w, h, d, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.ry) m.rotation.y = o.ry;
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function cyl(rt, rb, h, seg, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg, 1, !!(o && o.open)), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        if (o && o.ry) m.rotation.y = o.ry;
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function plane(w, h, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !!(o && o.cast);
+        m.receiveShadow = !!(o && o.receive);
+        if (o && o.rx !== undefined) m.rotation.x = o.rx;
+        if (o && o.ry !== undefined) m.rotation.y = o.ry;
+        if (o && o.rz !== undefined) m.rotation.z = o.rz;
+        if (o && o.p) o.p.add(m); else ctx.scene.add(m);
+        return m;
+      }
+      function grp(x, y, z, p) {
+        var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0);
+        (p || ctx.scene).add(g); return g;
+      }
+      function sphere(r, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.SphereGeometry(r, (o && o.ws) || 14, (o && o.hs) || 10), mat);
+        m.position.set(x, y, z);
+        if (o && o.sx) m.scale.set(o.sx, o.sy || o.sx, o.sz || o.sx);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function cone(r, h, seg, x, y, z, mat, o) {
+        var m = new T.Mesh(new T.ConeGeometry(r, h, seg || 10), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        if (o && o.ry) m.rotation.y = o.ry;
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+      function strut(x1, y1, z1, x2, y2, z2, r, mat, parent, seg) {
+        var a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2);
+        var len = a.distanceTo(b);
+        var m = new T.Mesh(new T.CylinderGeometry(r, r, len, seg || 6), mat);
+        m.position.copy(a).add(b).multiplyScalar(0.5);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        m.castShadow = true; m.receiveShadow = true;
+        (parent || ctx.scene).add(m);
+        return m;
+      }
+      function beam(x, y, z, dx, dy, dz, len, w, d, mat, parent) {
+        var m = new T.Mesh(new T.BoxGeometry(w, len, d), mat);
+        m.position.set(x, y, z);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(dx, dy, dz).normalize());
+        m.castShadow = true; m.receiveShadow = true;
+        (parent || ctx.scene).add(m);
+        return m;
+      }
+      function blob(x, z, w, d, op, y, parent) {
+        var m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: ctx.aoTex, transparent: true, opacity: op === undefined ? 0.42 : op, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.position.set(x, y === undefined ? 0.045 : y, z); m.renderOrder = 1;
+        (parent || ctx.scene).add(m);
+        return m;
+      }
+      function lathe(pts, seg, mat, x, y, z, p, o) {
+        var v = [];
+        for (var i = 0; i < pts.length; i++) v.push(new T.Vector2(pts[i][0], pts[i][1]));
+        var m = new T.Mesh(new T.LatheGeometry(v, seg || 24), mat);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        if (o && o.ry) m.rotation.y = o.ry;
+        (p || ctx.scene).add(m);
+        return m;
+      }
+      function extrude(shape, depth, mat, x, y, z, o) {
+        var m = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false }), mat);
+        m.position.set(x || 0, y || 0, z || 0);
+        if (o && o.ry) m.rotation.y = o.ry;
+        if (o && o.rx) m.rotation.x = o.rx;
+        if (o && o.rz) m.rotation.z = o.rz;
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        (o && o.p ? o.p : ctx.scene).add(m);
+        return m;
+      }
+
+      // ------------------------------------------------------------
+      //  材质缓存 / 带重复贴图的盒体与圆柱
+      // ------------------------------------------------------------
+      var matCache = {}, texIds = [], texSeq = 0, cmCache = {};
+      function tid(tex) { var i = texIds.indexOf(tex); if (i < 0) { i = texSeq++; texIds.push(tex); } return i; }
+      function tmat(tex, rx, ry, o) {
+        var key = tid(tex) + '|' + rx.toFixed(2) + '|' + ry.toFixed(2) + '|' + (o && o.k ? o.k : '');
+        if (!matCache[key]) {
+          var opt = {};
+          if (o) for (var kk in o) if (kk !== 'k') opt[kk] = o[kk];
+          opt.map = ctx.rep(tex, rx, ry);
+          matCache[key] = ctx.std(opt);
+        }
+        return matCache[key];
+      }
+      function texBox(w, h, d, x, y, z, tex, dens, o, p) {
+        var mz = tmat(tex, w / dens, h / dens, o), mx = tmat(tex, d / dens, h / dens, o), my = tmat(tex, w / dens, d / dens, o);
+        var m = new T.Mesh(new T.BoxGeometry(w, h, d), [mx, mx, my, my, mz, mz]);
+        m.position.set(x, y, z);
+        m.castShadow = !(o && o.cast === false);
+        m.receiveShadow = !(o && o.receive === false);
+        (p || ctx.scene).add(m);
+        return m;
+      }
+      function cmat(hex, rough, metal) {
+        var k = hex + '|' + rough + '|' + (metal || 0);
+        if (!cmCache[k]) cmCache[k] = ctx.std({ color: hex, roughness: rough === undefined ? 0.9 : rough, metalness: metal || 0 });
+        return cmCache[k];
+      }
+
+      // ============================================================
+      //  1. 程序化贴图
+      // ============================================================
+      // 1.1 围城荒土地表（中性灰暖，供顶点色相乘）
+      var texGround = ctx.makeTex(512, 512, function (g, W, H) {
+        g.fillStyle = '#b3a994'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 150; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 18 + rnd() * 72;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          var col = rnd();
+          gr.addColorStop(0, col < 0.45 ? 'rgba(232,222,204,' + (0.07 + rnd() * 0.1).toFixed(3) + ')' : 'rgba(84,72,56,' + (0.06 + rnd() * 0.1).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        for (var s = 0; s < 5200; s++) {
+          var px = rnd() * W, py = rnd() * H, ln = 2 + rnd() * 8, a = (rnd() - 0.5) * 1.6;
+          g.strokeStyle = rnd() < 0.5 ? 'rgba(228,218,198,.14)' : 'rgba(66,56,42,.17)';
+          g.lineWidth = 0.8 + rnd() * 1.0;
+          g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.sin(a) * ln, py - Math.cos(a) * ln); g.stroke();
+        }
+        for (var n = 0; n < 1100; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(54,44,32,.18)' : 'rgba(238,230,214,.14)'; g.fillRect(rnd() * W, rnd() * H, 1.5, 1.5); }
+      });
+
+      // 1.2 枯黄草丛卡片
+      var texGrassCard = ctx.makeTex(128, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 54; i++) {
+          var bx = 4 + rnd() * (W - 8), h = 26 + rnd() * 80, bend = (rnd() - 0.5) * 54, w = 1.0 + rnd() * 1.8;
+          var tone = rnd();
+          g.fillStyle = tone < 0.3 ? '#94894c' : (tone < 0.58 ? '#75733f' : (tone < 0.82 ? '#a8945a' : '#5e6636'));
+          g.beginPath();
+          g.moveTo(bx - w, H);
+          g.quadraticCurveTo(bx - w * 0.35 + bend * 0.45, H - h * 0.6, bx + bend, H - h);
+          g.quadraticCurveTo(bx + w * 0.45 + bend * 0.5, H - h * 0.58, bx + w, H);
+          g.closePath(); g.fill();
+        }
+      });
+
+      // 1.3 拜占庭条带砌体墙：石灰岩砌块带 + 红砖带交替（tile ≈ 3.6m，两循环）
+      var texBandWall = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#6b6252'; g.fillRect(0, 0, W, H);
+        for (var cyc = 0; cyc < 2; cyc++) {
+          var yTop = cyc * 128;
+          // ---- 红砖带（高 46px，4 皮砖）----
+          var bh = 11, bh2 = 10.6;
+          for (var r = 0; r < 4; r++) {
+            var off = (r % 2) * 15, yy = yTop + 1.5 + r * bh;
+            for (var c = -1; c < 10; c++) {
+              var bw2 = 28, x = c * bw2 + off + 1.5, t = rnd();
+              g.fillStyle = t < 0.28 ? '#8f4a36' : (t < 0.56 ? '#9a5540' : (t < 0.8 ? '#7d3e2c' : '#a4604a'));
+              g.fillRect(x, yy, bw2 - 3, bh2 - 2);
+              g.fillStyle = 'rgba(255,205,170,.08)'; g.fillRect(x, yy, bw2 - 3, 1.5);
+              g.fillStyle = 'rgba(24,14,10,.24)'; g.fillRect(x, yy + bh2 - 3.4, bw2 - 3, 1.4);
+            }
+          }
+          g.fillStyle = 'rgba(34,24,18,.34)'; g.fillRect(0, yTop + 45.5, W, 2.2);
+          // ---- 石灰岩砌块带（高 82px，2 行大块 + 顶部压条）----
+          var y0 = yTop + 48, rows = 2, rh = 41;
+          for (var r2 = 0; r2 < rows; r2++) {
+            var bw = 64, off2 = (r2 % 2) * 32;
+            for (var c2 = -1; c2 < 5; c2++) {
+              var xx = c2 * bw + off2 + 2.5 + (rnd() - 0.5) * 3, t2 = rnd();
+              var wj = bw - 5 + (rnd() - 0.5) * 5;
+              g.fillStyle = t2 < 0.24 ? '#a79b83' : (t2 < 0.5 ? '#9c9079' : (t2 < 0.72 ? '#90856f' : (t2 < 0.9 ? '#b2a68d' : '#877c67')));
+              g.fillRect(xx, y0 + r2 * rh + 2.5, wj, rh - 5);
+              g.fillStyle = 'rgba(255,246,226,.08)'; g.fillRect(xx, y0 + r2 * rh + 2.5, wj, 2);
+              g.fillStyle = 'rgba(26,19,14,.24)'; g.fillRect(xx, y0 + r2 * rh + rh - 5, wj, 2.2);
+            }
+          }
+        }
+        // 大面积风化、雨痕与苔渍
+        for (var n = 0; n < 90; n++) {
+          var sx = rnd() * W, sy = rnd() * H, sr = 8 + rnd() * 26;
+          var gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+          var k = rnd();
+          gr.addColorStop(0, k < 0.38 ? 'rgba(58,56,38,.2)' : (k < 0.72 ? 'rgba(38,30,22,.2)' : 'rgba(208,194,158,.1)'));
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+        }
+        // 垂直雨痕
+        for (var vr = 0; vr < 20; vr++) {
+          var vx = rnd() * W, vy = rnd() * H, vh = 20 + rnd() * 60;
+          var lg = g.createLinearGradient(vx, vy, vx, vy + vh);
+          lg.addColorStop(0, 'rgba(30,24,18,.16)'); lg.addColorStop(1, 'rgba(30,24,18,0)');
+          g.fillStyle = lg; g.fillRect(vx, vy, 2 + rnd() * 4, vh);
+        }
+        g.strokeStyle = 'rgba(34,26,20,.4)'; g.lineWidth = 1.1;
+        for (var cr = 0; cr < 5; cr++) {
+          var cx = rnd() * W, cy = rnd() * H;
+          g.beginPath(); g.moveTo(cx, cy);
+          for (var st = 0; st < 5; st++) { cx += (rnd() - 0.5) * 24; cy += 8 + rnd() * 15; g.lineTo(cx, cy); }
+          g.stroke();
+        }
+        for (var m = 0; m < 360; m++) { g.fillStyle = rnd() < 0.5 ? 'rgba(60,66,38,.2)' : 'rgba(28,22,16,.2)'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 1.4); }
+      });
+
+      // 1.3b 墙面污渍遮罩（底重顶轻的纵向流痕，供墙根与环境污损贴片）
+      var texGrime = ctx.makeTex(256, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 70; i++) {
+          var x = rnd() * W, w = 2 + rnd() * 12, top = rnd() * H * 0.55;
+          var lg = g.createLinearGradient(0, top, 0, H);
+          lg.addColorStop(0, 'rgba(22,18,14,0)');
+          lg.addColorStop(0.55, 'rgba(22,18,14,' + (0.16 + rnd() * 0.24).toFixed(3) + ')');
+          lg.addColorStop(1, 'rgba(18,14,10,' + (0.3 + rnd() * 0.3).toFixed(3) + ')');
+          g.fillStyle = lg; g.fillRect(x, top, w, H - top);
+        }
+        for (var s = 0; s < 40; s++) {
+          var sx = rnd() * W, sy = H * 0.4 + rnd() * H * 0.6, sr = 8 + rnd() * 26;
+          var gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+          gr.addColorStop(0, 'rgba(20,16,12,.26)'); gr.addColorStop(1, 'rgba(20,16,12,0)');
+          g.fillStyle = gr; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+        }
+      });
+
+      // 1.4 塔楼石砌（更细碎的石灰岩乱石，tile ≈ 3m，低对比）
+      var texRubble = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#6a6152'; g.fillRect(0, 0, W, H);
+        for (var r = 0; r < 12; r++) {
+          var y = r * 21.4, off = (r % 2) * 20;
+          for (var c = -1; c < 8; c++) {
+            var x = c * 38 + off + 1.5 + rnd() * 6, w = 28 + rnd() * 12, h = 15 + rnd() * 5;
+            var t = rnd();
+            g.fillStyle = t < 0.25 ? '#a09680' : (t < 0.5 ? '#938974' : (t < 0.72 ? '#877d69' : (t < 0.9 ? '#aaa089' : '#7b715e')));
+            g.fillRect(x, y + 2, w, h);
+            g.fillStyle = 'rgba(255,244,224,.07)'; g.fillRect(x, y + 2, w, 1.6);
+            g.fillStyle = 'rgba(26,19,13,.2)'; g.fillRect(x, y + h, w, 2);
+          }
+        }
+        for (var n = 0; n < 80; n++) {
+          var sx = rnd() * W, sy = rnd() * H, sr = 5 + rnd() * 20;
+          var gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+          gr.addColorStop(0, rnd() < 0.5 ? 'rgba(44,42,30,.2)' : 'rgba(214,202,176,.1)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+        }
+        for (var m = 0; m < 420; m++) { g.fillStyle = rnd() < 0.5 ? 'rgba(46,42,32,.18)' : 'rgba(204,194,172,.1)'; g.fillRect(rnd() * W, rnd() * H, 1.8, 1.8); }
+      });
+
+      // 1.5 拜占庭红陶瓦（tile ≈ 2m）
+      var texRoofTile = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#5e2a1f'; g.fillRect(0, 0, W, H);
+        for (var r = 0; r < 16; r++) {
+          var y = r * 16, off = (r % 2) * 8;
+          for (var x = -1; x < 18; x++) {
+            var xx = x * 16 + off;
+            var t = rnd();
+            g.fillStyle = t < 0.28 ? '#9c4c33' : (t < 0.55 ? '#8c402c' : (t < 0.8 ? '#aa5a3c' : '#763424'));
+            g.beginPath(); g.moveTo(xx + 1, y + 1); g.lineTo(xx + 15, y + 1); g.lineTo(xx + 14, y + 15); g.quadraticCurveTo(xx + 8, y + 18, xx + 2, y + 15); g.closePath(); g.fill();
+            g.fillStyle = 'rgba(255,214,180,.14)'; g.fillRect(xx + 2, y + 1.5, 12, 2);
+            g.fillStyle = 'rgba(24,10,6,.3)'; g.fillRect(xx + 2, y + 14.5, 12, 2);
+          }
+        }
+        for (var n = 0; n < 280; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(46,54,32,.24)' : 'rgba(230,196,160,.1)'; g.fillRect(rnd() * W, rnd() * H, 2.2, 2.2); }
+      });
+
+      // 1.6 城市灰泥墙（近白底，靠材质颜色染色）
+      var texPlaster = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#e2dacb'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 70; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 14 + rnd() * 50;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.55 ? 'rgba(255,250,238,.2)' : 'rgba(96,82,64,.14)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        g.strokeStyle = 'rgba(70,58,44,.28)'; g.lineWidth = 1.1;
+        for (var cr = 0; cr < 7; cr++) {
+          var cx = rnd() * W, cy = rnd() * H;
+          g.beginPath(); g.moveTo(cx, cy);
+          for (var st = 0; st < 4; st++) { cx += (rnd() - 0.5) * 24; cy += 10 + rnd() * 18; g.lineTo(cx, cy); }
+          g.stroke();
+        }
+        for (var b = 0; b < 46; b++) { g.fillStyle = 'rgba(126,104,80,.16)'; g.fillRect(rnd() * W, rnd() * H, 3 + rnd() * 9, 1.6); }
+        for (var n = 0; n < 320; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(90,72,54,.14)' : 'rgba(255,250,240,.18)'; g.fillRect(rnd() * W, rnd() * H, 1.6, 1.6); }
+      });
+
+      // 1.7 深色木料（炮架 / 护板 / 桶 / 攻城塔）
+      var texWood = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#5a4227'; g.fillRect(0, 0, W, H);
+        for (var p = 0; p < 8; p++) {
+          var x = p * 32, t = rnd();
+          g.fillStyle = t < 0.3 ? '#6d5030' : (t < 0.6 ? '#5c4427' : (t < 0.85 ? '#7a5b36' : '#4c3820'));
+          g.fillRect(x + 1, 0, 30, H);
+          g.fillStyle = 'rgba(20,12,6,.5)'; g.fillRect(x, 0, 1.6, H);
+          g.fillStyle = 'rgba(255,220,170,.07)'; g.fillRect(x + 3, 0, 2, H);
+          for (var k = 0; k < 16; k++) {
+            g.strokeStyle = 'rgba(30,18,8,.24)'; g.lineWidth = 1;
+            var gx = x + 4 + rnd() * 24, gy = rnd() * H;
+            g.beginPath(); g.moveTo(gx, gy); g.quadraticCurveTo(gx + (rnd() - 0.5) * 6, gy + 14, gx + (rnd() - 0.5) * 4, gy + 30); g.stroke();
+          }
+        }
+        // 铆钉
+        for (var r = 0; r < 4; r++) {
+          var yy = 22 + r * 68;
+          for (var c = 0; c < 8; c++) {
+            g.fillStyle = 'rgba(26,22,18,.75)'; g.beginPath(); g.arc(c * 32 + 16, yy, 2.4, 0, 6.29); g.fill();
+            g.fillStyle = 'rgba(190,180,160,.35)'; g.beginPath(); g.arc(c * 32 + 15.3, yy - 0.7, 0.9, 0, 6.29); g.fill();
+          }
+        }
+      });
+
+      // 1.8 青铜炮身（乌尔班巨炮，带绿锈与铸造环带，tile 沿炮管重复）
+      var texBronze = ctx.makeTex(256, 256, function (g, W, H) {
+        var gr = g.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, '#6a5a2c'); gr.addColorStop(0.3, '#8e7a3c'); gr.addColorStop(0.5, '#b0934c'); gr.addColorStop(0.68, '#7c6a34'); gr.addColorStop(1, '#4f4524');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 90; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 6 + rnd() * 26;
+          var g2 = g.createRadialGradient(x, y, 0, x, y, r);
+          var k = rnd();
+          g2.addColorStop(0, k < 0.45 ? 'rgba(86,128,104,.26)' : (k < 0.72 ? 'rgba(40,32,16,.24)' : 'rgba(230,200,120,.16)'));
+          g2.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = g2; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        // 铸造环带（竖向）
+        for (var b = 0; b < 5; b++) {
+          var bx = 12 + b * 52;
+          g.fillStyle = 'rgba(28,22,10,.5)'; g.fillRect(bx, 0, 6, H);
+          g.fillStyle = 'rgba(248,220,150,.3)'; g.fillRect(bx + 6, 0, 2.2, H);
+          g.fillStyle = 'rgba(24,18,8,.35)'; g.fillRect(bx - 2, 0, 2, H);
+        }
+        // 铭文与纹饰带
+        g.fillStyle = 'rgba(30,24,10,.5)'; g.fillRect(0, 116, W, 5); g.fillRect(0, 136, W, 5);
+        g.fillStyle = 'rgba(240,214,140,.36)';
+        for (var d = 0; d < 22; d++) { g.beginPath(); g.arc(8 + d * 11.6, 127, 2.3, 0, 6.29); g.fill(); }
+        for (var n = 0; n < 520; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(34,28,12,.25)' : 'rgba(240,214,140,.12)'; g.fillRect(rnd() * W, rnd() * H, 1.6, 1.6); }
+      });
+
+      // 1.9 奥斯曼帐篷布（红白竖条，tile 2×2 面）
+      var texTentStripe = ctx.makeTex(256, 256, function (g, W, H) {
+        for (var i = 0; i < 8; i++) {
+          g.fillStyle = (i % 2 === 0) ? '#93301f' : '#c6b89c';
+          g.fillRect(i * 32, 0, 32, H);
+        }
+        for (var s = 0; s < 26; s++) {
+          g.fillStyle = 'rgba(30,20,14,.1)'; g.fillRect(rnd() * W, 0, 2 + rnd() * 8, H);
+        }
+        var gr = g.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, 'rgba(255,240,210,.16)'); gr.addColorStop(0.55, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(36,22,14,.34)');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        for (var n = 0; n < 300; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(40,26,16,.14)' : 'rgba(250,240,220,.1)'; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+      });
+
+      // 1.9b 素色帆布
+      var texTentPlain = ctx.makeTex(128, 128, function (g, W, H) {
+        g.fillStyle = '#bcae90'; g.fillRect(0, 0, W, H);
+        for (var s = 0; s < 18; s++) { g.fillStyle = 'rgba(70,56,36,.12)'; g.fillRect(rnd() * W, 0, 2 + rnd() * 5, H); }
+        var gr = g.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, 'rgba(255,246,226,.16)'); gr.addColorStop(1, 'rgba(40,28,16,.28)');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      });
+
+      // 1.10 铅皮穹顶（灰绿铅板接缝 + 风化）
+      var texDome = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#7a8078'; g.fillRect(0, 0, W, H);
+        for (var r = 0; r < 4; r++) {
+          for (var c = 0; c < 4; c++) {
+            var t = rnd();
+            g.fillStyle = t < 0.3 ? '#8b9188' : (t < 0.6 ? '#757b74' : (t < 0.85 ? '#828a80' : '#6a716b'));
+            g.fillRect(c * 64 + 2, r * 64 + 2, 60, 60);
+            g.fillStyle = 'rgba(240,244,236,.13)'; g.fillRect(c * 64 + 2, r * 64 + 2, 60, 2.4);
+            g.fillStyle = 'rgba(26,30,28,.4)'; g.fillRect(c * 64, r * 64, 2.4, 64); g.fillRect(c * 64, r * 64, 64, 2.4);
+          }
+        }
+        for (var n = 0; n < 70; n++) {
+          var x = rnd() * W, y = rnd() * H, rr = 6 + rnd() * 22;
+          var g2 = g.createRadialGradient(x, y, 0, x, y, rr);
+          g2.addColorStop(0, rnd() < 0.55 ? 'rgba(120,138,110,.24)' : 'rgba(50,54,50,.2)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = g2; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+        }
+      });
+
+      // 1.11 圣索菲亚 / 拜占庭教堂墙面（赭粉灰泥 + 砖带 + 拱窗，tile ≈ 5m）
+      var texByzWall = ctx.makeTex(256, 256, function (g, W, H) {
+        g.fillStyle = '#c9a98a'; g.fillRect(0, 0, W, H);
+        for (var i = 0; i < 40; i++) {
+          var x = rnd() * W, y = rnd() * H, r = 16 + rnd() * 44;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.5 ? 'rgba(236,206,176,.22)' : 'rgba(118,80,58,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        // 红砖水平带
+        for (var b = 0; b < 3; b++) {
+          var by = 28 + b * 92;
+          g.fillStyle = '#8f4a36'; g.fillRect(0, by, W, 13);
+          g.fillStyle = 'rgba(40,20,14,.35)'; g.fillRect(0, by + 13, W, 2);
+          g.fillStyle = 'rgba(250,220,190,.16)'; g.fillRect(0, by, W, 2.4);
+          for (var k = 0; k < 32; k++) { g.fillStyle = 'rgba(40,22,14,.3)'; g.fillRect(k * 8, by, 1.4, 13); }
+        }
+        // 高拱窗 ×2
+        for (var w = 0; w < 2; w++) {
+          var wx = 46 + w * 116, wy = 96;
+          g.fillStyle = '#8a4a36'; g.fillRect(wx - 10, wy, 58, 78);
+          g.beginPath(); g.arc(wx + 19, wy, 29, Math.PI, 0); g.fill();
+          g.fillStyle = '#231c18'; g.fillRect(wx, wy + 2, 38, 70);
+          g.beginPath(); g.arc(wx + 19, wy + 2, 19, Math.PI, 0); g.fill();
+          g.fillStyle = 'rgba(255,220,150,.25)'; g.fillRect(wx + 4, wy + 8, 30, 20);
+          g.fillStyle = '#5a5044'; g.fillRect(wx + 17, wy - 14, 4, 88);
+        }
+        for (var n = 0; n < 360; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(70,48,32,.16)' : 'rgba(255,236,210,.12)'; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+      });
+
+      // 1.12 奥斯曼战旗（红底白新月星）
+      var texFlagOM = ctx.makeTex(192, 128, function (g, W, H) {
+        g.fillStyle = '#8c211b'; g.fillRect(0, 0, W, H);
+        var gr = g.createLinearGradient(0, 0, W, H);
+        gr.addColorStop(0, 'rgba(255,120,90,.14)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,6,4,.28)');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#e6dcc2';
+        g.beginPath(); g.arc(92, 64, 30, 0, 6.29); g.fill();
+        g.fillStyle = '#8c211b';
+        g.beginPath(); g.arc(104, 62, 25, 0, 6.29); g.fill();
+        // 八角星
+        g.fillStyle = '#e6dcc2'; g.beginPath();
+        for (var i = 0; i < 16; i++) { var a = i * Math.PI / 8, r = i % 2 === 0 ? 9 : 4; g.lineTo(118 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+        g.closePath(); g.fill();
+        // 布褶明暗与磨损
+        for (var fd = 0; fd < 24; fd++) { var fx = rnd() * W; var fg = g.createLinearGradient(fx, 0, fx + 12, 0); fg.addColorStop(0, 'rgba(20,4,2,0)'); fg.addColorStop(0.5, rnd() < 0.5 ? 'rgba(20,4,2,.22)' : 'rgba(255,150,110,.1)'); fg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = fg; g.fillRect(fx, 0, 14, H); }
+        for (var dn = 0; dn < 70; dn++) { g.fillStyle = rnd() < 0.5 ? 'rgba(50,26,16,.16)' : 'rgba(226,196,156,.1)'; g.fillRect(rnd() * W, rnd() * H, 3 + rnd() * 10, 2); }
+        // 旗缘金线
+        g.strokeStyle = '#c9a45c'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4);
+      });
+
+      // 1.13 拜占庭紫金旗（十字 + 四火镰）
+      var texFlagBY = ctx.makeTex(192, 128, function (g, W, H) {
+        g.fillStyle = '#4b2a63'; g.fillRect(0, 0, W, H);
+        var gr = g.createLinearGradient(0, 0, W, H);
+        gr.addColorStop(0, 'rgba(200,150,240,.15)'); gr.addColorStop(1, 'rgba(16,8,26,.3)');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#d9b45e';
+        g.fillRect(88, 14, 16, 100); g.fillRect(24, 56, 144, 16);
+        // 四火镰（B 形/新月块）
+        var pos = [[56, 34], [136, 34], [56, 94], [136, 94]];
+        pos.forEach(function (p) {
+          g.fillStyle = '#e2bf6a'; g.beginPath(); g.arc(p[0], p[1], 10, 0, 6.29); g.fill();
+          g.fillStyle = '#4b2a63'; g.beginPath(); g.arc(p[0] + 4, p[1], 6.4, 0, 6.29); g.fill();
+          g.fillStyle = '#e2bf6a'; g.beginPath(); g.arc(p[0] - 4, p[1] + 10, 6, 0, 6.29); g.fill();
+        });
+        g.strokeStyle = '#d9b45e'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, W - 5, H - 5);
+      });
+
+      // 1.14 烟雾 / 火焰 / 炮口焰 / 尘爆 / 云
+      var texSmoke = ctx.makeTex(128, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 16; i++) {
+          var x = 30 + rnd() * 68, y = 30 + rnd() * 68, r = 16 + rnd() * 26;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(0.55, 'rgba(255,255,255,.24)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      });
+      var texFire = ctx.makeTex(128, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 22; i++) {
+          var x = 64 + (rnd() - 0.5) * 42, y = 92 - rnd() * 62, r = 8 + rnd() * 18;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, rnd() < 0.4 ? 'rgba(255,240,190,.85)' : 'rgba(255,170,60,.7)');
+          gr.addColorStop(0.55, 'rgba(240,90,24,.42)'); gr.addColorStop(1, 'rgba(120,20,0,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      });
+      var texFlash = ctx.makeTex(128, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        var cx = 64, cy = 64;
+        for (var k = 0; k < 16; k++) {
+          var a = k * 0.3927 + rnd() * 0.14, ln = 26 + rnd() * 36, wd = 0.07 + rnd() * 0.06;
+          g.fillStyle = k % 2 === 0 ? 'rgba(255,226,140,.78)' : 'rgba(255,160,60,.6)';
+          g.beginPath(); g.moveTo(cx + Math.cos(a - wd) * 8, cy + Math.sin(a - wd) * 8);
+          g.lineTo(cx + Math.cos(a) * ln, cy + Math.sin(a) * ln);
+          g.lineTo(cx + Math.cos(a + wd) * 8, cy + Math.sin(a + wd) * 8); g.closePath(); g.fill();
+        }
+        var gr = g.createRadialGradient(cx, cy, 0, cx, cy, 38);
+        gr.addColorStop(0, 'rgba(255,255,240,.98)'); gr.addColorStop(0.4, 'rgba(255,222,130,.85)'); gr.addColorStop(1, 'rgba(255,120,20,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 38, 0, 6.29); g.fill();
+      });
+      var texDust = ctx.makeTex(128, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 20; i++) {
+          var x = 64 + (rnd() - 0.5) * 44, y = 70 + (rnd() - 0.5) * 46, r = 12 + rnd() * 22;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(214,196,164,.55)'); gr.addColorStop(1, 'rgba(180,160,130,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      });
+      var texCloud = ctx.makeTex(256, 160, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 30; i++) {
+          var x = 40 + rnd() * 176, y = 48 + rnd() * 70, r = 20 + rnd() * 40;
+          var gr = g.createRadialGradient(x, y - 10, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(255,252,244,.5)'); gr.addColorStop(0.5, 'rgba(248,240,228,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      });
+// ============================================================
+      //  2. 地形（围城荒原 / 护城河 / 城墙台地 / 城内丘陵）
+      // ============================================================
+      function cityY(x, z) {
+        var ct = clamp((-69.5 - z) / 88, 0, 1);
+        var cy = smooth(ct) * 13.5 + smooth(clamp((-z - 145) / 90, 0, 1)) * 4.5 + 0.3 * Math.sin(x * 0.05 + z * 0.03) + (fbm(x * 0.03 + 9, z * 0.03 + 2, 3) - 0.5) * 1.3;
+        var hd = Math.sqrt((x - 6) * (x - 6) + (z + 186) * (z + 186));
+        cy = lerp(cy, 15.4, smooth(clamp(1 - (hd - 46) / 18, 0, 1)));
+        return cy;
+      }
+      function H(x, z) {
+        var base = 0.32 * Math.sin(x * 0.045) * Math.cos(z * 0.05) + (fbm(x * 0.02 + 3, z * 0.02 + 7, 3) - 0.5) * 1.5;
+        var dm = Math.abs(z + 41);
+        if (dm < 5.8) base -= smooth(1 - dm / 5.8) * 5.8;
+        if (z < -50 && z > -64) { var tk = smooth(clamp((z + 64) / 5, 0, 1)) * smooth(clamp((-50 - z) / 5, 0, 1)); base = lerp(base, 0.22, tk); }
+        var cy = cityY(x, z);
+        var ck = smooth(clamp((-69.5 - z) / 6, 0, 1));
+        return lerp(base, cy, ck);
+      }
+
+      (function buildTerrain() {
+        var TS = 560, SEG = 176;
+        var geo = new T.PlaneGeometry(TS, TS, SEG, SEG);
+        geo.rotateX(-Math.PI / 2);
+        var pos = geo.attributes.position;
+        var cols = new Float32Array(pos.count * 3);
+        var colG = new T.Color(0x77703f), colE = new T.Color(0x7a6547), colMud = new T.Color(0x4b3c2c), colTerr = new T.Color(0x626a3a), colCity = new T.Color(0x6c5e4b), colFar = new T.Color(0x6d7059);
+        var tmp = new T.Color();
+        for (var i = 0; i < pos.count; i++) {
+          var x = pos.getX(i), z = pos.getZ(i);
+          var y = H(x, z);
+          pos.setY(i, y);
+          var n = fbm(x * 0.06 + 11, z * 0.06 + 5, 3);
+          tmp.copy(colE).lerp(colG, smooth(clamp((n - 0.34) / 0.32, 0, 1)));
+          // 战场踩踏泥地
+          var dm = Math.abs(z + 41);
+          var combat = smooth(clamp(1 - Math.abs(x) / 62, 0, 1)) * smooth(clamp((4 - z) / 14, 0, 1)) * smooth(clamp((z + 40) / 6, 0, 1));
+          var campRoad = smooth(clamp(1 - Math.abs(x - 1.5 * Math.sin(z * 0.06)) / 6.5, 0, 1)) * smooth(clamp((z + 10) / 10, 0, 1)) * smooth(clamp((62 - z) / 12, 0, 1));
+          tmp.lerp(colMud, clamp(combat * 0.72 + campRoad * 0.55, 0, 0.85));
+          if (dm < 5.8) tmp.lerp(colMud, smooth(1 - dm / 5.8) * 0.75);
+          if (z < -50 && z > -64) tmp.lerp(colTerr, 0.55);
+          if (z < -72) tmp.lerp(colCity, smooth(clamp((-72 - z) / 10, 0, 1)) * 0.7);
+          if (Math.abs(x) > 130 || z > 120 || z < -240) tmp.lerp(colFar, 0.5);
+          var dk = 0.86 + 0.26 * fbm(x * 0.13 + 2, z * 0.13 + 8, 2);
+          cols[i * 3] = tmp.r * dk; cols[i * 3 + 1] = tmp.g * dk; cols[i * 3 + 2] = tmp.b * dk;
+        }
+        geo.setAttribute('color', new T.BufferAttribute(cols, 3));
+        geo.computeVertexNormals();
+        var mat = ctx.std({ map: ctx.rep(texGround, 108, 108), vertexColors: true, roughness: 0.97, envMapIntensity: 0.45 });
+        var mesh = new T.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        ctx.scene.add(mesh);
+      })();
+
+      // 2.1 护城河石砌驳岸（外侧 / 内侧）
+      var woodMat = tmat(texWood, 1, 1, { roughness: 0.92 });
+      texBox(348, 5.4, 0.9, 0, -2.45, -35.55, texRubble, 3.0, { roughness: 0.96, k: 'moat' });
+      texBox(348, 5.4, 0.9, 0, -2.45, -46.45, texRubble, 3.0, { roughness: 0.96, k: 'moat' });
+      // 护岸扶壁
+      for (var mb = -8; mb <= 8; mb++) {
+        texBox(1.1, 5.0, 1.5, mb * 21, -2.6, -35.2, texRubble, 3.0, { roughness: 0.96, k: 'moat' });
+        texBox(1.1, 5.0, 1.5, mb * 21, -2.6, -46.8, texRubble, 3.0, { roughness: 0.96, k: 'moat' });
+      }
+
+      // 2.2 护城河上的木板桥（左侧，通往小门）
+      (function bridge() {
+        var bx = -23.5, p = grp(bx, 0, 0);
+        box(3.8, 0.22, 14.6, 0, 0.35, -41, woodMat, { p: p, rx: -0.055 });
+        for (var i = 0; i < 16; i++) box(4.0, 0.1, 0.55, 0, 0.42 - i * 0.012, -34.6 - i * 0.86, tmat(texWood, 1.4, 0.25, { roughness: 0.95, k: 'plank' }), { p: p, rx: -0.055, cast: false });
+        [-1.85, 1.85].forEach(function (sx) {
+          box(0.16, 0.14, 14.4, sx, 1.25, -41, woodMat, { p: p, rx: -0.055 });
+          for (var k = 0; k < 7; k++) box(0.18, 1.05, 0.18, sx, 0.86, -34.8 - k * 2.1, woodMat, { p: p });
+        });
+        [-1.5, 1.5].forEach(function (sx) {
+          [-37.0, -41.0, -45.0].forEach(function (pz) {
+            var top = 0.9 - (pz + 34.5) * 0.055;
+            cyl(0.17, 0.2, 7.2, 6, sx, top - 3.6, pz, woodMat, { p: p });
+          });
+        });
+      })();
+
+      // 2.3 草丛实例化（枯黄草甸）
+      (function grass() {
+        var tex = texGrassCard;
+        var mat = ctx.std({ map: tex, alphaTest: 0.42, side: T.DoubleSide, roughness: 1.0, envMapIntensity: 0.35 });
+        var list = [], n = 0, guard = 0;
+        while (list.length < 2900 && guard++ < 18000) {
+          var x = (rnd() - 0.5) * 190, z = 62 - rnd() * 136;
+          if (z > -34 && z < 6 && Math.abs(x) < 5.5) continue;          // 炮位中央踩踏带
+          if (z > -34 && z < 6 && Math.abs(x) < 30 && rnd() < 0.5) continue; // 集结区稀疏
+          if (Math.abs(x - 1.5) < 4 && z > -10) continue;
+          var dm = Math.abs(z + 41);
+          if (dm < 4.0) continue;                                       // 河底中央
+          if (z < -51 && z > -64 && rnd() < 0.45) continue;             // 台地略稀
+          if (z < -68) continue;
+          var s = 0.65 + rnd() * 0.95;
+          list.push([x, H(x, z) + 0.02, z, rnd() * 6.28, s, s * (0.8 + rnd() * 0.4), s]);
+          n++;
+        }
+        // 前景两侧的手工草丛点缀（打破空旷）
+        [[-5.6, -8.5, 0.95], [-4.4, -13.5, 0.8], [-6.8, -16.5, 1.1], [5.2, -7.2, 0.85], [6.4, -12.8, 1.0], [4.1, -17.8, 0.7], [-3.6, -19.5, 0.9], [7.6, -19.0, 1.05], [-7.2, -6.2, 0.8], [3.6, -4.4, 0.7], [8.8, -15.2, 0.9], [-8.6, -11.4, 0.95], [2.8, -20.6, 0.65], [-9.4, -18.6, 0.85]].forEach(function (c) {
+          list.push([c[0], H(c[0], c[1]) + 0.02, c[1], rnd() * 6.28, c[2], c[2] * 1.1, c[2]]);
+        });
+        var g = new T.PlaneGeometry(1.0, 0.7); g.translate(0, 0.35, 0);
+        ctx.instanced(g, mat, list, { cast: false, receive: true });
+      })();
+
+      // 2.4 柏树（城内 + 营地边），实例化
+      (function cypress() {
+        var trunkList = [], leafList = [];
+        function put(x, z, s) {
+          var y = H(x, z);
+          trunkList.push([x, y + 1.0 * s, z, 0, s, s, s]);
+          leafList.push([x, y, z, rnd() * 6.28, s, s * (0.9 + rnd() * 0.35), s]);
+        }
+        var citySpots = [
+          [-14, -104, 1.1], [16, -100, 1.0], [-30, -138, 1.25], [34, -142, 1.15], [-44, -170, 1.3], [42, -176, 1.2], [-4, -160, 1.0], [60, -150, 1.1],
+          [-62, -132, 1.2], [68, -118, 1.0], [-84, -176, 1.3], [86, -196, 1.15], [24, -214, 1.25], [-18, -208, 1.1], [-96, -150, 1.0], [104, -160, 1.05],
+          [30, -160, 0.95], [-40, -110, 0.95], [46, -112, 0.9], [-58, -98, 0.85], [70, -206, 1.2], [-72, -212, 1.28], [0, -232, 1.15], [-118, -200, 1.2],
+          [120, -214, 1.25], [52, -232, 1.1], [-46, -236, 1.18], [88, -96, 0.9], [-88, -112, 0.95]
+        ];
+        citySpots.forEach(function (c) { put(c[0], c[1], c[2]); });
+        // 营地与外围
+        var campSpots = [[-64, 22, 1.0], [66, 30, 1.1], [-78, 48, 1.15], [80, 52, 1.05], [-52, 62, 1.2], [58, 66, 1.1], [92, -6, 0.95], [-94, -4, 1.0], [-106, 30, 1.15], [108, 34, 1.2], [-44, -6, 0.85], [50, -8, 0.9], [-112, 6, 1.05], [120, 12, 1.1], [-98, -24, 0.95], [98, -26, 0.9], [-86, 16, 0.95], [88, 18, 1.0], [-72, -14, 0.9], [76, -16, 0.95]];
+        campSpots.forEach(function (c) { put(c[0], c[1], c[2]); });
+        var trunkMat = cmat(0x33261a, 0.95);
+        ctx.instanced(new T.CylinderGeometry(0.2, 0.28, 2.0, 6), trunkMat, trunkList);
+        var pts = [[0.05, 0], [0.62, 0.35], [1.05, 1.6], [1.25, 4.0], [1.12, 6.8], [0.78, 9.4], [0.36, 11.4], [0.02, 12.4]];
+        var v = pts.map(function (p) { return new T.Vector2(p[0], p[1]); });
+        var leafGeo = new T.LatheGeometry(v, 9);
+        var leafMat = ctx.std({ color: 0x0f1c13, roughness: 0.96, envMapIntensity: 0.28 });
+        ctx.instanced(leafGeo, leafMat, leafList);
+      })();
+
+      // 2.5 灌木 / 圆冠树（营地周边与远坡）
+      (function bushes() {
+        var list = [];
+        for (var i = 0; i < 46; i++) {
+          var a = rnd() * 6.28, r = 46 + rnd() * 72;
+          var x = Math.cos(a) * r, z = 14 + Math.sin(a) * r * 0.9 + rnd() * 30;
+          if (z < 2 && Math.abs(x) < 78) z = 4 + rnd() * 30;
+          if (Math.abs(x) < 20 && z > 6 && z < 52) { x = (x < 0 ? -1 : 1) * (26 + rnd() * 44); z = 8 + rnd() * 44; }
+          var s = 1.1 + rnd() * 1.8;
+          list.push([x, H(x, z) + 0.55 * s, z, rnd() * 6.28, s, s * 0.72, s]);
+        }
+        ctx.instanced(new T.SphereGeometry(1, 9, 6), ctx.std({ color: 0x1a240f, roughness: 0.96, envMapIntensity: 0.28 }), list);
+      })();
+
+      // 2.6 远景丘陵环（360° 天际线）
+      (function farHills() {
+        var list = [];
+        for (var i = 0; i < 22; i++) {
+          var a = i / 22 * 6.283 + rnd() * 0.16, r = 360 + rnd() * 130;
+          var x = Math.cos(a) * r, z = Math.sin(a) * r;
+          var sx = 110 + rnd() * 90, sy = 22 + rnd() * 26, sz = 90 + rnd() * 60;
+          list.push([x, -sy * 0.42, z, rnd() * 3.14, sx, sy, sz]);
+        }
+        ctx.instanced(new T.SphereGeometry(1, 14, 8), ctx.std({ color: 0x4c5142, roughness: 1, envMapIntensity: 0.22 }), list, { cast: false, receive: false });
+      })();
+// ============================================================
+      //  3. 狄奥多西陆墙（外城墙 / 台地 / 内城墙 / 塔楼 / 缺口）
+      // ============================================================
+      var flags = [];
+      function addFlag(tex, w, h, x, y, z, ry, o) {
+        o = o || {};
+        var g = grp(x, y, z); g.rotation.y = ry || 0;
+        if (o.pole !== false) {
+          var ph = o.poleH || (h + 2.2);
+          cyl(0.065, 0.095, ph, 6, 0, -ph / 2, 0, cmat(0x4a3826, 0.9), { p: g });
+          sphere(0.12, 0, 0.02, 0, cmat(0xc9a052, 0.45, 0.65), { p: g, ws: 8, hs: 6 });
+        }
+        var geo = new T.PlaneGeometry(w, h, 10, 2);
+        geo.translate(w / 2, 0, 0);
+        var base = geo.attributes.position.array.slice();
+        var mat = ctx.std({ map: tex, roughness: 0.86, side: T.DoubleSide, envMapIntensity: 0.45 });
+        var m = new T.Mesh(geo, mat);
+        m.position.set(0.07, -h / 2, 0); m.castShadow = true;
+        g.add(m);
+        flags.push({ geo: geo, base: base, w: w, sp: (o.sp || 5.0) + rnd() * 1.4, ph: rnd() * 6.28, amp: o.amp || 0.24 });
+        return g;
+      }
+
+      var wallMat = tmat(texBandWall, 1, 1, { roughness: 0.95, k: 'bw' });
+      var stoneMat = tmat(texRubble, 1, 1, { roughness: 0.96, k: 'rb' });
+      var tileMat = tmat(texRoofTile, 1, 1, { roughness: 0.9, k: 'rt' });
+
+      // 3.1 外城墙（在 x 13.8 ~ 20.2 处留出缺口；顶部 y = 8.6）
+      texBox(188.8, 9.4, 2.1, -80.6, 4.0, -49.2, texBandWall, 4.0, { roughness: 0.95, k: 'bw' });
+      texBox(154.8, 9.4, 2.1, 97.6, 4.0, -49.2, texBandWall, 4.0, { roughness: 0.95, k: 'bw' });
+      // 墙顶走道压顶石
+      texBox(188.8, 0.34, 2.5, -80.6, 8.75, -49.2, texRubble, 3.4, { roughness: 0.96, k: 'cap', cast: false });
+      texBox(154.8, 0.34, 2.5, 97.6, 8.75, -49.2, texRubble, 3.4, { roughness: 0.96, k: 'cap', cast: false });
+      // 外城墙女墙（外侧连续矮墙 + 顶部雉堞用实例化补）
+      texBox(188.8, 1.15, 0.5, -80.6, 9.35, -50.05, texBandWall, 3.6, { roughness: 0.95, k: 'bw' });
+      texBox(154.8, 1.15, 0.5, 97.6, 9.35, -50.05, texBandWall, 3.6, { roughness: 0.95, k: 'bw' });
+      texBox(188.8, 0.55, 0.4, -80.6, 9.1, -48.15, texRubble, 3.2, { roughness: 0.96, k: 'cap', cast: false });
+      texBox(154.8, 0.55, 0.4, 97.6, 9.1, -48.15, texRubble, 3.2, { roughness: 0.96, k: 'cap', cast: false });
+
+      // 3.2 内城墙（顶 y = 13.0，厚 5.2，z -69.2 ~ -64.0）
+      texBox(350, 13.6, 5.2, 0, 6.3, -66.6, texBandWall, 4.2, { roughness: 0.95, k: 'bw' });
+      texBox(350, 0.4, 5.6, 0, 13.15, -66.6, texRubble, 3.4, { roughness: 0.96, k: 'cap', cast: false });
+      // 内城墙外侧女墙 + 内侧矮护墙
+      texBox(350, 1.3, 0.62, 0, 13.85, -64.35, texBandWall, 3.8, { roughness: 0.95, k: 'bw' });
+      texBox(350, 0.62, 0.5, 0, 13.55, -68.85, texRubble, 3.2, { roughness: 0.96, k: 'cap', cast: false });
+      // 墙面垂直扶壁（外侧，间隔 9m）
+      (function buttress() {
+        var list = [];
+        for (var bx = -168; bx <= 168; bx += 9) {
+          if (bx > 12 && bx < 22) continue;
+          list.push([bx, 6.3, -63.4, 0, 1, 1, 1]);
+        }
+        var g = new T.BoxGeometry(1.3, 12.8, 1.5);
+        ctx.instanced(g, tmat(texBandWall, 0.34, 3.1, { roughness: 0.95, k: 'bw2' }), list);
+      })();
+
+      // 3.3 外城墙塔楼（20 座，间距 18m，顶 y = 13.6）
+      var outerTowerX = [];
+      (function outerTowers() {
+        var merl = [], roofs = [];
+        for (var k = 0; k < 20; k++) {
+          var tx = -171 + k * 18;
+          outerTowerX.push(tx);
+          var broken = (tx === -27) || (tx === 27);
+          var hh = broken ? 10.6 : 14.4;
+          texBox(6.5, hh, 6.5, tx, -0.4 + hh / 2, -50.6, texRubble, 3.1, { roughness: 0.96, k: 'rb' });
+          // 转角隅石感：勒脚
+          texBox(7.1, 2.2, 7.1, tx, 0.55, -50.6, texRubble, 2.8, { roughness: 0.96, k: 'rb' });
+          var top = -0.4 + hh;
+          if (broken) {
+            // 被炮火削掉的残破塔顶
+            box(4.2, 1.6, 3.4, tx - 0.6, top + 0.4, -51.4, stoneMat, { rx: 0.12, rz: -0.18 });
+            box(2.6, 1.9, 2.6, tx + 1.5, top - 0.1, -49.6, stoneMat, { rz: 0.2 });
+            continue;
+          }
+          // 顶部雉堞（四周）
+          for (var s = -1; s <= 1; s++) {
+            merl.push([tx + s * 2.4, top + 0.55, -53.85, 0]);
+            merl.push([tx + s * 2.4, top + 0.55, -47.35, 0]);
+            merl.push([tx - 3.25, top + 0.55, -50.6 + s * 2.4, Math.PI / 2]);
+            merl.push([tx + 3.25, top + 0.55, -50.6 + s * 2.4, Math.PI / 2]);
+          }
+          if (k % 4 === 2) roofs.push([tx, top + 1.9, -50.6, 0, 1, 1, 1]);
+        }
+        ctx.instanced(new T.BoxGeometry(1.55, 1.35, 0.55), tmat(texBandWall, 0.4, 0.35, { roughness: 0.95, k: 'bw3' }), merl);
+        var roofGeo = new T.ConeGeometry(4.9, 3.4, 4); roofGeo.rotateY(Math.PI / 4);
+        ctx.instanced(roofGeo, tileMat, roofs);
+      })();
+
+      // 3.4 内城墙塔楼（20 座，间距 18m，错位 9m，顶 y = 21.2）
+      var innerTowerX = [];
+      (function innerTowers() {
+        var merl = [], roofs = [];
+        for (var k = 0; k < 20; k++) {
+          var tx = -162 + k * 18;
+          innerTowerX.push(tx);
+          if (tx === 0) continue;   // 正对默认机位处留空，露出圣索菲亚穹顶
+          var ruined = (tx === 18);
+          texBox(9.0, 21.8, 9.0, tx, 10.3, -67.6, texRubble, 3.3, { roughness: 0.96, k: 'rb' });
+          texBox(9.8, 2.6, 9.8, tx, 0.9, -67.6, texRubble, 2.9, { roughness: 0.96, k: 'rb' });
+          // 两道红砖腰线
+          box(9.14, 0.52, 9.14, tx, 5.9, -67.6, tmat(texBandWall, 2.9, 0.15, { roughness: 0.94, k: 'bwr' }));
+          box(9.14, 0.52, 9.14, tx, 15.6, -67.6, tmat(texBandWall, 2.9, 0.15, { roughness: 0.94, k: 'bwr' }));
+          // 射击孔
+          box(0.34, 1.7, 0.2, tx - 1.4, 15.2, -72.08, cmat(0x191512, 0.95), { cast: false });
+          box(0.34, 1.7, 0.2, tx + 1.4, 15.2, -72.08, cmat(0x191512, 0.95), { cast: false });
+          box(0.34, 1.7, 0.2, tx - 1.4, 8.6, -72.08, cmat(0x191512, 0.95), { cast: false });
+          box(0.34, 1.7, 0.2, tx + 1.4, 8.6, -72.08, cmat(0x191512, 0.95), { cast: false });
+          var top = 21.4;
+          if (ruined) {
+            box(4.6, 1.8, 3.8, tx - 1.2, top + 0.2, -71.6, stoneMat, { rx: 0.18, rz: 0.12 });
+            continue;
+          }
+          for (var s = -1; s <= 1; s++) {
+            merl.push([tx + s * 3.4, top + 0.62, -72.35, 0]);
+            merl.push([tx + s * 3.4, top + 0.62, -62.85, 0]);
+            merl.push([tx - 4.75, top + 0.62, -67.6 + s * 3.4, Math.PI / 2]);
+            merl.push([tx + 4.75, top + 0.62, -67.6 + s * 3.4, Math.PI / 2]);
+          }
+          if (k % 3 === 1) roofs.push([tx, top + 2.5, -67.6, 0, 1, 1, 1]);
+        }
+        ctx.instanced(new T.BoxGeometry(1.7, 1.5, 0.6), tmat(texBandWall, 0.42, 0.4, { roughness: 0.95, k: 'bw3' }), merl);
+        var roofGeo = new T.ConeGeometry(7.2, 4.6, 4); roofGeo.rotateY(Math.PI / 4);
+        ctx.instanced(roofGeo, tileMat, roofs);
+      })();
+
+      // 3.5 外城墙与内城墙雉堞（实例化）
+      (function crenels() {
+        var list = [];
+        for (var x = -174; x <= 174; x += 2.35) {
+          if (x > 13.0 && x < 21.0) continue;
+          list.push([x, 10.65, -50.05, 0]);
+        }
+        var list2 = [];
+        for (var x2 = -174; x2 <= 174; x2 += 2.4) {
+          if (Math.abs(x2 - 18) < 5.5) continue;
+          list2.push([x2, 15.3, -64.35, 0]);
+        }
+        ctx.instanced(new T.BoxGeometry(1.45, 1.45, 0.52), tmat(texBandWall, 0.4, 0.36, { roughness: 0.95, k: 'bw3' }), list);
+        ctx.instanced(new T.BoxGeometry(1.55, 1.5, 0.58), tmat(texBandWall, 0.42, 0.38, { roughness: 0.95, k: 'bw3' }), list2);
+      })();
+
+      // 3.6 墙根接触阴影
+      (function wallAO() {
+        var m1 = blob(0, -47.0, 350, 6.5, 0.42, 0.07); m1.rotation.z = 0;
+        var m2 = blob(0, -62.2, 350, 4.6, 0.36, 0.24);
+        var m3 = blob(0, -73.0, 350, 6.0, 0.3, 0.3);
+      })();
+
+      // 3.6b 墙面线脚（檐口 / 腰线）+ 环境污损贴片（雨痕、苔渍）
+      (function wallTrim() {
+        box(350, 0.42, 0.62, 0, 12.42, -63.78, stoneMat, { cast: true });
+        box(350, 0.34, 0.44, 0, 6.25, -63.86, stoneMat, { cast: true });
+        texBox(188.8, 0.36, 0.44, -80.6, 4.15, -48.0, texRubble, 3.2, { roughness: 0.96, k: 'cap' });
+        texBox(154.8, 0.36, 0.44, 97.6, 4.15, -48.0, texRubble, 3.2, { roughness: 0.96, k: 'cap' });
+        // 内墙正面污损
+        var gm1 = ctx.std({ map: ctx.rep(texGrime, 16, 1), transparent: true, depthWrite: false, roughness: 1, opacity: 0.88 });
+        var p1 = plane(348, 12.9, 0, 6.45, -63.93, gm1, { receive: true }); p1.renderOrder = 1;
+        // 外墙正面污损
+        var gm2 = ctx.std({ map: ctx.rep(texGrime, 18, 1), transparent: true, depthWrite: false, roughness: 1, opacity: 0.8 });
+        var p2 = plane(340, 9.0, 0, 4.5, -48.09, gm2, { receive: true }); p2.renderOrder = 1;
+        // 塔身底部溅泥（用较窄的一层贴在外墙基脚）
+        var gm3 = ctx.std({ map: ctx.rep(texGrime, 30, 1), transparent: true, depthWrite: false, roughness: 1, opacity: 0.55 });
+        var p3 = plane(348, 2.6, 0, 1.3, -63.9, gm3, { receive: true }); p3.renderOrder = 2;
+      })();
+
+      // 3.7 缺口（外城墙 x 13.8 ~ 20.2）：断壁残垣 + 瓦砾坡
+      (function breach() {
+        var g = grp(17.0, 0, -49.2);
+        // 两侧锯齿状残墙
+        box(2.2, 5.6, 2.0, -1.4, 1.4, 0, wallMat, { p: g, rz: 0.06 });
+        box(1.8, 3.9, 1.9, -0.2, 0.7, 0.2, wallMat, { p: g, rz: -0.1 });
+        box(2.0, 6.6, 2.0, 1.5, 1.9, 0, wallMat, { p: g, rz: -0.05 });
+        box(1.6, 4.4, 1.8, 2.4, 1.0, -0.1, wallMat, { p: g, rz: 0.12 });
+        // 瓦砾堆（从缺口向护城河倾泻）
+        for (var i = 0; i < 46; i++) {
+          var t = rnd();
+          var rx2 = (rnd() - 0.5) * 9.5, rz2 = -2.4 - t * 12.5;
+          var ry2 = Math.max(H(17 + rx2, -49.2 + rz2) + 0.3, 0.4 + t * 0.6) + rnd() * (1.9 - t * 0.6);
+          var s = 0.5 + rnd() * 1.15;
+          box(s * 1.25, s * 0.75, s, 17 + rx2, ry2, -49.2 + rz2, stoneMat, { p: ctx.scene, ry: rnd() * 3.1, rx: (rnd() - 0.5) * 0.8, rz: (rnd() - 0.5) * 0.8 });
+        }
+        // 冲入台地的碎石
+        for (var j = 0; j < 22; j++) {
+          var s2 = 0.35 + rnd() * 0.85;
+          box(s2 * 1.2, s2 * 0.7, s2, 17 + (rnd() - 0.5) * 8, 0.35 + rnd() * 0.5, -52.5 - rnd() * 8, stoneMat, { ry: rnd() * 3.1, rx: (rnd() - 0.5) * 0.7 });
+        }
+        blob(17, -53.5, 16, 10, 0.45, 0.34);
+      })();
+
+      // 3.8 木质战棚（墙顶外侧临时护板）
+      (function hoardings() {
+        [[-62, 13.0, -64.05], [-38, 13.0, -64.05], [-12, 13.0, -64.05], [4, 13.0, -64.05], [34, 13.0, -64.05], [56, 13.0, -64.05]].forEach(function (p) {
+          var g = grp(p[0], p[1], p[2]);
+          box(2.6, 1.7, 0.18, 0, 0.85, -0.42, woodMat, { p: g, rx: -0.16 });
+          box(0.14, 1.8, 0.8, -1.1, 0.85, -0.1, woodMat, { p: g });
+          box(0.14, 1.8, 0.8, 1.1, 0.85, -0.1, woodMat, { p: g });
+          box(2.2, 0.08, 0.08, 0, 1.25, -0.55, cmat(0x2c2420, 0.9), { p: g });
+        });
+      })();
+
+      // 3.9 攻城梯
+      function ladder(x, zBase, zTop, yTop, lean, ry) {
+        var g = grp(x, 0, zBase); g.rotation.y = ry || 0;
+        var dx = 0, dz = zTop - zBase, dy = yTop;
+        var len = Math.sqrt(dz * dz + dy * dy);
+        var ang = Math.atan2(-dz, dy);
+        var lg = grp(0, 0, 0, g); lg.rotation.x = -ang;
+        box(0.11, len, 0.12, -0.36, len / 2, 0, woodMat, { p: lg });
+        box(0.11, len, 0.12, 0.36, len / 2, 0, woodMat, { p: lg });
+        for (var i = 1; i < Math.floor(len / 0.52); i++) box(0.84, 0.075, 0.085, 0, i * 0.52, 0, woodMat, { p: lg });
+        return g;
+      }
+      ladder(5.5, -57.6, -64.0, 11.7);
+      ladder(10.6, -57.2, -64.4, 11.2);
+      ladder(-29.5, -57.8, -64.1, 11.9);
+      ladder(22.6, -56.4, -63.8, 11.4);
+      ladder(-52.0, -47.0, -50.2, 8.5);
+      ladder(24.0, -46.6, -50.1, 8.4);
+
+      // 3.10 城头拜占庭紫金旗
+      addFlag(texFlagBY, 3.0, 2.0, -18, 27.4, -66.2, 0.06, { poleH: 6.0, amp: 0.3 });
+      addFlag(texFlagBY, 2.3, 1.55, -36, 27.4, -66.2, 0.02, { poleH: 5.8, amp: 0.26 });
+      addFlag(texFlagBY, 2.3, 1.55, 36, 27.4, -66.2, -0.04, { poleH: 5.8, amp: 0.26 });
+      addFlag(texFlagBY, 2.0, 1.35, 72, 27.0, -66.2, 0.0, { poleH: 5.4, amp: 0.24 });
+      addFlag(texFlagBY, 1.8, 1.2, -90, 27.0, -66.2, 0.03, { poleH: 5.2, amp: 0.22 });
+      // 外墙小旗
+      addFlag(texFlagBY, 1.3, 0.86, -18, 16.6, -50.6, 0.05, { poleH: 3.6, amp: 0.16, sp: 6.4 });
+      addFlag(texFlagBY, 1.3, 0.86, 9, 16.6, -50.6, -0.04, { poleH: 3.6, amp: 0.16, sp: 6.0 });
+// ============================================================
+      //  4. 人物（奥斯曼禁卫军 / 阿扎普弓手 / 拜占庭守军）
+      // ============================================================
+      function makeSoldier(x, y, z, ry, pose, uni) {
+        var g = grp(x, y, z); g.rotation.y = ry;
+        var mS = cmat(uni.smock, 0.9), mP = cmat(uni.pants, 0.9), mH = cmat(uni.hatCol, 0.82), mG = cmat(uni.gear, 0.88), mK = cmat(uni.skin, 0.72), mB = cmat(uni.boots, 0.84), mW = cmat(uni.wood, 0.85);
+        pose = pose || 'stand';
+        var wp = uni.weapon || 'bow';
+        var low = (pose === 'crouch') ? 0.42 : (pose === 'kneel' ? 0.32 : 0);
+        // 腿：大腿 + 小腿（膝）+ 靴
+        function mkLeg(sd) {
+          var hip = grp(sd * 0.115, 0.9 - low, 0, g);
+          box(0.175, 0.46, 0.19, 0, -0.22, 0, mP, { p: hip });
+          var knee = grp(0, -0.45, 0, hip);
+          box(0.15, 0.4, 0.16, 0, -0.19, 0.004, mP, { p: knee });
+          box(0.16, 0.09, 0.185, 0, -0.36, 0.006, cmat(0x8a7a5a, 0.9), { p: knee, cast: false });
+          box(0.17, 0.13, 0.29, 0, -0.44, -0.045, mB, { p: knee });
+          return { hip: hip, knee: knee };
+        }
+        var legL = mkLeg(-1), legR = mkLeg(1);
+        // 躯干（束腰长袍 + 腰带 + 披肩/斗篷）
+        var torso = grp(0, 0.9 - low, 0, g);
+        box(0.43, 0.5, 0.26, 0, 0.34, 0, mS, { p: torso });
+        box(0.47, 0.3, 0.29, 0, 0.06, 0, mS, { p: torso });
+        box(0.49, 0.085, 0.3, 0, 0.2, 0, mG, { p: torso, cast: false });
+        box(0.31, 0.1, 0.27, 0, 0.6, 0, mS, { p: torso });
+        if (uni.cloak) {
+          box(0.5, 0.66, 0.08, 0, 0.3, 0.17, cmat(uni.cloak, 0.92), { p: torso });
+          box(0.56, 0.16, 0.34, 0, 0.56, 0.03, cmat(uni.cloak, 0.92), { p: torso });
+        }
+        box(0.055, 0.48, 0.02, -0.1, 0.36, -0.14, mG, { p: torso, rz: 0.38, cast: false });
+        box(0.055, 0.48, 0.02, 0.1, 0.36, -0.14, mG, { p: torso, rz: -0.38, cast: false });
+        [-0.11, 0, 0.11].forEach(function (px) { box(0.09, 0.14, 0.075, px, 0.26, -0.165, mG, { p: torso, cast: false }); });
+        // 头 + 颈
+        var head = grp(0, 0.6, 0, torso);
+        cyl(0.06, 0.07, 0.1, 7, 0, 0.04, 0, mK, { p: head, cast: false });
+        sphere(0.135, 0, 0.15, 0, mK, { p: head, ws: 12, hs: 9 });
+        sphere(0.066, 0, 0.085, -0.085, mK, { p: head, ws: 8, hs: 6 });
+        if (uni.hat === 'bork') {
+          cyl(0.095, 0.15, 0.32, 10, 0, 0.36, 0.01, mH, { p: head });
+          box(0.1, 0.1, 0.06, 0, 0.19, 0.135, mH, { p: head, cast: false });
+          cyl(0.145, 0.15, 0.045, 10, 0, 0.2, 0.01, cmat(0xb08a3c, 0.5, 0.5), { p: head, cast: false });
+        } else if (uni.hat === 'turban') {
+          sphere(0.2, 0, 0.26, 0.005, mH, { p: head, sx: 1.05, sy: 0.78, sz: 1.05, ws: 12, hs: 8 });
+          cyl(0.11, 0.13, 0.09, 10, 0, 0.39, 0.0, mH, { p: head });
+          box(0.09, 0.24, 0.04, 0.02, 0.12, 0.15, mH, { p: head, cast: false, rz: 0.12 });
+        } else if (uni.hat === 'kettle') {
+          sphere(0.178, 0, 0.2, 0.012, mH, { p: head, sy: 0.76, ws: 12, hs: 8 });
+          cyl(0.25, 0.27, 0.035, 12, 0, 0.15, 0, mH, { p: head });
+          box(0.045, 0.17, 0.03, 0, 0.17, -0.16, mH, { p: head, cast: false });
+        } else {
+          sphere(0.17, 0, 0.2, 0.012, mH, { p: head, sy: 0.82, ws: 12, hs: 8 });
+        }
+        // 手臂
+        function mkArm(sd) {
+          var sh = grp(sd * 0.28, 0.54, 0, torso);
+          sphere(0.1, 0, 0, 0, mS, { p: sh, ws: 8, hs: 6 });
+          box(0.135, 0.34, 0.15, 0, -0.17, 0, mS, { p: sh });
+          var el = grp(0, -0.33, 0, sh);
+          box(0.115, 0.32, 0.125, 0, -0.15, 0, mS, { p: el });
+          sphere(0.068, 0, -0.34, 0, mK, { p: el, ws: 8, hs: 6 });
+          return { a: sh, f: el };
+        }
+        var armL = mkArm(-1), armR = mkArm(1);
+        // 圆盾（拜占庭）
+        if (uni.shield) {
+          cyl(0.36, 0.36, 0.06, 14, -0.05, -0.2, -0.09, cmat(uni.shield, 0.78), { p: armL.f, rx: Math.PI / 2 });
+          sphere(0.075, -0.05, -0.2, -0.13, cmat(0xd4af58, 0.4, 0.65), { p: armL.f, ws: 8, hs: 6 });
+          cyl(0.37, 0.37, 0.075, 14, -0.05, -0.2, -0.085, cmat(0xd4af58, 0.5, 0.5), { p: armL.f, rx: Math.PI / 2, cast: false }).scale.set(1, 1, 0.16);
+        }
+        // 武器
+        var wpn = null;
+        if (wp === 'bow') {
+          wpn = grp(0.02, 0.54, -0.36, torso);
+          var bowIn = grp(0, 0, 0, wpn); bowIn.rotation.y = Math.PI / 2;
+          var arc = Math.PI * 1.12;
+          var ring = new T.Mesh(new T.TorusGeometry(0.5, 0.022, 5, 14, arc), mW);
+          ring.rotation.z = -arc / 2; ring.castShadow = true; bowIn.add(ring);
+          var tipY = 0.5 * Math.sin(arc / 2) * 2, tipZ = 0.5 * (1 - Math.cos(arc / 2));
+          box(0.012, tipY, 0.012, 0, 0, tipZ, cmat(0x3a2f22, 0.9), { p: bowIn, cast: false });
+          box(0.024, 0.024, 1.0, 0, 0, -0.1, cmat(0x7a5f3a, 0.85), { p: bowIn, cast: false });
+          cone(0.035, 0.12, 5, 0, 0, -0.64, cmat(0x8a8a86, 0.5, 0.5), { p: bowIn, rx: -Math.PI / 2, cast: false });
+        } else if (wp === 'spear') {
+          wpn = grp(0.31, 0.06, -0.12, torso);
+          cyl(0.026, 0.03, 2.5, 6, 0, 1.25, 0, mW, { p: wpn });
+          cone(0.06, 0.26, 6, 0, 2.6, 0, cmat(0x9a9a94, 0.42, 0.6), { p: wpn });
+          cyl(0.05, 0.05, 0.05, 6, 0, 2.45, 0, cmat(0xc9a052, 0.5, 0.5), { p: wpn, cast: false });
+        } else if (wp === 'rammer') {
+          wpn = grp(0.1, 0.5, -0.1, torso);
+          cyl(0.04, 0.04, 2.4, 6, 0, 0, -0.9, mW, { p: wpn, rx: Math.PI / 2 });
+          sphere(0.13, 0, 0, 0.32, cmat(0xd8cbb2, 0.9), { p: wpn, cast: false });
+        } else if (wp === 'sword') {
+          wpn = grp(0.3, 0.5, -0.1, torso);
+          box(0.05, 0.045, 0.2, 0, 0, 0, cmat(0x4a3a2a, 0.8), { p: wpn });
+          box(0.09, 0.035, 0.03, 0, 0, -0.1, cmat(0xc9a052, 0.45, 0.6), { p: wpn });
+          box(0.045, 0.012, 0.92, 0, 0.02, -0.56, cmat(0xc8ccd0, 0.28, 0.85), { p: wpn });
+        }
+        // 姿态
+        function setLeg(leg, hipA, hipZ, kneeA) { leg.hip.rotation.set(hipA, 0, hipZ); leg.knee.rotation.x = kneeA; }
+        var holdBowAtSide = function () {
+          if (wpn && wp === 'bow') { wpn.position.set(-0.28, 0.56, -0.05); wpn.rotation.set(0.15, -0.2, 0.2); }
+          if (wpn && wp === 'spear') { wpn.position.set(0.3, 0.05, -0.08); wpn.rotation.set(0.03, 0, -0.06); }
+        };
+        if (pose === 'aim') {
+          torso.rotation.x = 0.08; torso.rotation.y = -0.22;
+          setLeg(legL, -0.24, 0.06, 0.3); setLeg(legR, 0.24, -0.05, 0.16);
+          if (wp === 'bow') {
+            armL.a.rotation.set(-1.48, 0, 0.08); armL.f.rotation.x = -0.06;
+            armR.a.rotation.set(-1.12, 0, 0.52); armR.f.rotation.x = -1.45;
+            wpn.position.set(-0.03, 0.56, -0.42); wpn.rotation.set(0.04, 0, 0.06);
+          } else {
+            armR.a.rotation.set(-1.25, 0, 0.3); armR.f.rotation.x = -0.25;
+            armL.a.rotation.set(-1.05, 0, -0.5); armL.f.rotation.x = -0.55;
+            if (wpn) { wpn.position.set(0.12, 0.5, -0.22); wpn.rotation.set(-1.35, 0.05, 0); }
+          }
+        } else if (pose === 'crouch') {
+          torso.rotation.x = 0.34; torso.rotation.y = -0.16;
+          setLeg(legL, -1.32, 0.1, 1.25); setLeg(legR, -0.3, -0.08, 1.6);
+          if (wp === 'bow') {
+            armL.a.rotation.set(-1.46, 0, 0.08); armL.f.rotation.x = -0.1;
+            armR.a.rotation.set(-1.1, 0, 0.52); armR.f.rotation.x = -1.45;
+            wpn.position.set(-0.03, 0.56, -0.42); wpn.rotation.set(0.02, 0, 0.05);
+          } else {
+            armR.a.rotation.set(-1.2, 0, 0.3); armR.f.rotation.x = -0.4;
+            armL.a.rotation.set(-0.95, 0, -0.55); armL.f.rotation.x = -0.6;
+            if (wpn) { wpn.position.set(0.12, 0.48, -0.2); wpn.rotation.set(-1.3, 0.05, 0); }
+          }
+        } else if (pose === 'kneel') {
+          torso.rotation.x = 0.2; torso.rotation.y = -0.14;
+          setLeg(legL, -1.42, 0.1, 1.45); setLeg(legR, -0.45, -0.06, 1.55);
+          if (wp === 'bow') {
+            armL.a.rotation.set(-1.44, 0, 0.08); armL.f.rotation.x = -0.12;
+            armR.a.rotation.set(-1.1, 0, 0.52); armR.f.rotation.x = -1.42;
+            wpn.position.set(-0.03, 0.56, -0.4); wpn.rotation.set(0.03, 0, 0.05);
+          } else {
+            armR.a.rotation.set(-1.25, 0, 0.3); armR.f.rotation.x = -0.3;
+            armL.a.rotation.set(-1.0, 0, -0.55); armL.f.rotation.x = -0.55;
+            if (wpn) { wpn.position.set(0.12, 0.5, -0.22); wpn.rotation.set(-1.35, 0.05, 0); }
+          }
+        } else if (pose === 'run') {
+          torso.rotation.x = 0.3;
+          setLeg(legL, 0.95, 0.04, -1.15); setLeg(legR, -0.62, -0.04, -0.55);
+          armL.a.rotation.set(-1.0, 0, -0.12); armL.f.rotation.x = -1.4;
+          armR.a.rotation.set(0.7, 0, 0.14); armR.f.rotation.x = -1.0;
+          holdBowAtSide();
+          if (wp === 'sword' && wpn) { wpn.position.set(0.3, 0.5, -0.14); wpn.rotation.set(0.5, 0.2, 0.35); }
+        } else if (pose === 'point') {
+          torso.rotation.x = -0.05; torso.rotation.y = 0.12;
+          setLeg(legL, -0.08, 0.05, 0.14); setLeg(legR, 0.12, -0.05, 0.1);
+          armR.a.rotation.set(-2.45, 0, 0.26); armR.f.rotation.x = -0.18;
+          armL.a.rotation.set(0.06, 0, -0.12); armL.f.rotation.x = -0.2;
+          holdBowAtSide();
+          head.rotation.x = -0.2;
+        } else if (pose === 'load') {
+          torso.rotation.x = 0.72; torso.rotation.y = -0.12;
+          setLeg(legL, -0.5, 0.08, 0.75); setLeg(legR, 0.25, -0.06, 0.5);
+          armR.a.rotation.set(-1.15, 0, 0.14); armR.f.rotation.x = -0.25;
+          armL.a.rotation.set(-1.25, 0, -0.2); armL.f.rotation.x = -0.2;
+          if (wpn) { wpn.position.set(0.02, 0.38, -0.12); wpn.rotation.set(-0.55, 0.04, 0); }
+        } else if (pose === 'talk') {
+          torso.rotation.y = 0.3;
+          setLeg(legL, 0.05, 0.06, 0.05); setLeg(legR, -0.06, -0.06, 0.05);
+          armR.a.rotation.set(-0.6, 0, 0.42); armR.f.rotation.x = -1.15;
+          armL.a.rotation.set(0.05, 0, -0.1); armL.f.rotation.x = -0.18;
+          holdBowAtSide();
+        } else if (pose === 'swing') {
+          torso.rotation.x = 0.15; torso.rotation.y = 0.25;
+          setLeg(legL, -0.3, 0.06, 0.3); setLeg(legR, 0.36, -0.05, 0.2);
+          armR.a.rotation.set(-2.2, 0, 0.3); armR.f.rotation.x = -0.8;
+          armL.a.rotation.set(-0.7, 0, -0.3); armL.f.rotation.x = -0.9;
+          if (wpn) { wpn.position.set(0.26, 0.55, -0.16); wpn.rotation.set(-0.9, 0.1, 0.15); }
+        } else {
+          setLeg(legL, -0.04, 0.05, 0.04); setLeg(legR, 0.05, -0.05, 0.04);
+          armL.a.rotation.set(0.04, 0, -0.09); armL.f.rotation.x = -0.22;
+          armR.a.rotation.set(-0.08, 0, 0.1); armR.f.rotation.x = -0.35;
+          holdBowAtSide();
+        }
+        return g;
+      }
+
+      var UNI_JAN_A = { smock: 0x2a3a56, pants: 0x6c6352, hat: 'bork', hatCol: 0xa79d87, gear: 0x7c2820, skin: 0x946c4c, boots: 0x3e3020, wood: 0x543a22, cloak: 0x7c2a22, weapon: 'bow' };
+      var UNI_JAN_B = { smock: 0x7c2a24, pants: 0x6c6352, hat: 'bork', hatCol: 0xa79d87, gear: 0x3a5238, skin: 0x946c4c, boots: 0x3e3020, wood: 0x543a22, cloak: 0x2a3a56, weapon: 'bow' };
+      var UNI_JAN_C = { smock: 0x5f5c36, pants: 0x6a6150, hat: 'bork', hatCol: 0x9f957f, gear: 0x7c2820, skin: 0x8e684a, boots: 0x3e3020, wood: 0x543a22, weapon: 'bow' };
+      var UNI_AZAB = { smock: 0x7e6d4a, pants: 0x645b48, hat: 'turban', hatCol: 0xa39882, gear: 0x6e2620, skin: 0x946c4c, boots: 0x3e3020, wood: 0x543a22, weapon: 'bow' };
+      var UNI_OFFICER = { smock: 0x6f2428, pants: 0x6c6352, hat: 'turban', hatCol: 0xa19680, gear: 0xb08a48, skin: 0x946c4c, boots: 0x3e3020, wood: 0x543a22, cloak: 0x284436, weapon: 'sword' };
+      var UNI_BYZ_A = { smock: 0x5c3058, pants: 0x4a3a4a, hat: 'kettle', hatCol: 0xb08a4a, gear: 0xb08a3c, skin: 0xc49a78, boots: 0x3a2a1e, wood: 0x5a3f24, cloak: 0x7a2540, shield: 0x4b2a63, weapon: 'spear' };
+      var UNI_BYZ_B = { smock: 0x7a2832, pants: 0x3e3440, hat: 'kettle', hatCol: 0x9a8a62, gear: 0xb08a3c, skin: 0xc49a78, boots: 0x3a2a1e, wood: 0x5a3f24, cloak: 0x4b2a63, shield: 0x7a1f2e, weapon: 'bow' };
+      var UNI_BYZ_C = { smock: 0x2e4a5a, pants: 0x3e3440, hat: 'helmet', hatCol: 0xb08a4a, gear: 0xb08a3c, skin: 0xc49a78, boots: 0x3a2a1e, wood: 0x5a3f24, cloak: 0x5a2f5e, shield: 0x4b2a63, weapon: 'spear' };
+
+      // 4.1 内城墙走道上的拜占庭守军（y = 13.35）
+      (function byzDefenders() {
+        var yW = 13.36, zW = -64.95;
+        makeSoldier(-8.5, yW, zW, Math.PI, 'aim', UNI_BYZ_B);
+        makeSoldier(-5.0, yW, zW, Math.PI + 0.08, 'stand', UNI_BYZ_A);
+        makeSoldier(-2.2, yW, zW, Math.PI - 0.05, 'aim', UNI_BYZ_B);
+        makeSoldier(1.4, yW, zW, Math.PI, 'point', UNI_BYZ_A);
+        makeSoldier(4.6, yW, zW, Math.PI + 0.1, 'aim', UNI_BYZ_B);
+        makeSoldier(7.8, yW, zW, Math.PI - 0.12, 'crouch', UNI_BYZ_B);
+        makeSoldier(11.2, yW, zW, Math.PI, 'swing', UNI_BYZ_A);
+        makeSoldier(14.2, yW, zW - 0.2, Math.PI + 0.1, 'kneel', UNI_BYZ_C);
+        makeSoldier(-13.4, yW, zW, Math.PI, 'stand', UNI_BYZ_C);
+        makeSoldier(-17.6, yW, zW, Math.PI - 0.1, 'aim', UNI_BYZ_B);
+        makeSoldier(22.5, yW, zW, Math.PI + 0.06, 'stand', UNI_BYZ_A);
+        makeSoldier(27.0, yW, zW, Math.PI, 'aim', UNI_BYZ_B);
+        // 外墙走道守军（y = 8.92）
+        var yO = 8.92, zO = -49.55;
+        makeSoldier(-6.2, yO, zO, Math.PI, 'aim', UNI_BYZ_B);
+        makeSoldier(-2.6, yO, zO, Math.PI + 0.1, 'kneel', UNI_BYZ_B);
+        makeSoldier(8.6, yO, zO, Math.PI - 0.08, 'stand', UNI_BYZ_A);
+        makeSoldier(11.6, yO, zO, Math.PI, 'aim', UNI_BYZ_C);
+        makeSoldier(-12.0, yO, zO, Math.PI, 'point', UNI_BYZ_C);
+        // 塔顶守军
+        makeSoldier(0, 21.45, -67.4, Math.PI, 'swing', UNI_BYZ_A);
+        makeSoldier(-36, 21.45, -67.4, Math.PI, 'stand', UNI_BYZ_B);
+      })();
+
+      // 4.2 奥斯曼前线弓手（护板后 / 集结线）
+      (function ottomanLine() {
+        function put(x, z, ry, pose, uni) { makeSoldier(x, H(x, z), z, ry, pose, uni); }
+        // 第一列：靠护板前的射击散兵线（面朝城墙 -Z，ry≈0）
+        put(-31.5, -31.4, 0.06, 'kneel', UNI_JAN_A);
+        put(-28.4, -33.0, -0.05, 'crouch', UNI_AZAB);
+        put(-25.2, -32.0, 0.04, 'aim', UNI_JAN_B);
+        put(-21.0, -33.4, 0.02, 'kneel', UNI_AZAB);
+        put(-16.8, -31.8, -0.06, 'aim', UNI_JAN_A);
+        put(-13.2, -33.2, 0.05, 'crouch', UNI_JAN_C);
+        put(-9.8, -32.2, 0.0, 'aim', UNI_JAN_B);
+        put(-6.6, -33.6, 0.08, 'kneel', UNI_AZAB);
+        put(3.8, -33.0, -0.05, 'crouch', UNI_JAN_A);
+        put(6.8, -31.6, 0.03, 'aim', UNI_JAN_C);
+        put(10.2, -33.2, -0.02, 'crouch', UNI_JAN_B);
+        put(13.6, -31.0, 0.04, 'aim', UNI_AZAB);
+        put(16.4, -32.4, -0.04, 'kneel', UNI_JAN_A);
+        put(19.6, -30.6, 0.06, 'aim', UNI_JAN_B);
+        put(23.0, -32.0, 0.0, 'crouch', UNI_JAN_C);
+        put(26.2, -30.2, -0.05, 'aim', UNI_AZAB);
+        put(29.6, -31.6, 0.04, 'kneel', UNI_JAN_A);
+        put(33.2, -29.8, 0.02, 'aim', UNI_JAN_B);
+        // 第二列：站立放箭与指挥
+        put(-27.0, -29.2, 0.05, 'aim', UNI_JAN_C);
+        put(-19.0, -28.8, -0.02, 'aim', UNI_JAN_A);
+        put(-11.6, -29.4, 0.03, 'aim', UNI_AZAB);
+        put(1.2, -29.0, -0.1, 'point', UNI_OFFICER);
+        put(8.6, -28.4, 0.05, 'aim', UNI_JAN_B);
+        put(15.4, -28.6, -0.02, 'point', UNI_OFFICER);
+        put(21.4, -27.6, 0.06, 'aim', UNI_JAN_A);
+        put(27.8, -28.0, -0.03, 'aim', UNI_AZAB);
+        put(31.4, -26.8, 0.04, 'run', UNI_JAN_C);
+        // 缺口突击队（右侧，抬梯 / 冲锋）
+        put(15.2, -25.0, 0.15, 'run', UNI_JAN_A);
+        put(18.4, -24.0, -0.2, 'run', UNI_JAN_B);
+        put(20.8, -22.6, 0.1, 'run', UNI_JAN_C);
+        put(13.0, -22.8, -0.1, 'run', UNI_AZAB);
+        put(23.4, -25.8, 0.05, 'swing', UNI_JAN_A);
+        put(17.2, -21.0, -0.3, 'point', UNI_OFFICER);
+        // 左侧纵队
+        put(-24.6, -24.2, 0.1, 'run', UNI_JAN_B);
+        put(-27.2, -22.4, -0.12, 'run', UNI_JAN_A);
+        put(-21.0, -22.0, 0.06, 'stand', UNI_AZAB);
+        put(-30.6, -20.6, 0.08, 'talk', UNI_OFFICER);
+        put(-18.4, -21.2, -0.06, 'stand', UNI_JAN_C);
+      })();
+// ============================================================
+      //  5. 奥斯曼攻城器械与围城大营
+      // ============================================================
+      var flashes = [], impacts = [], smokes = [], campFires = [], campSmokes = [], birds = [];
+      var ironMat = cmat(0x2c2c2e, 0.55, 0.55), frameMat = tmat(texWood, 1.5, 0.85, { roughness: 0.92, k: 'frame' });
+      var bronzeMat = tmat(texBronze, 1.4, 2.4, { roughness: 0.42, metalness: 0.72, envMapIntensity: 0.95, k: 'brz' });
+      var hideMat = ctx.std({ map: ctx.rep(texTentPlain, 2, 1.4), color: 0xb89a74, roughness: 0.92 });
+
+      // 5.1 炮口焰 + 炮烟 + 落点尘爆
+      function addMuzzleBurst(mx, my, mz, dx, dy, dz, o) {
+        var fmat = new T.SpriteMaterial({ map: texFlash, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, color: 0xffe2b0 });
+        var sp = new T.Sprite(fmat); sp.position.set(mx, my, mz); sp.scale.set(0.01, 0.01, 1); ctx.scene.add(sp);
+        var puffs = [];
+        for (var i = 0; i < 4; i++) {
+          var smat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0, depthWrite: false, color: i < 2 ? 0xe8e2d4 : 0xc9c2b2 });
+          var sp2 = new T.Sprite(smat); sp2.position.set(mx, my, mz); sp2.scale.set(0.1, 0.1, 1); ctx.scene.add(sp2);
+          puffs.push({ sp: sp2, mat: smat, i: i });
+        }
+        flashes.push({ sp: sp, mat: fmat, puffs: puffs, x: mx, y: my, z: mz, dx: dx, dy: dy, dz: dz, P: o.P, ph: o.ph, tl: o.tl || 0.2, dur: o.dur || 3.6, size: o.size || 3.2, sSize: o.sSize || 3.4, travel: o.travel || 5.5, light: o.light || null, li: o.li || 0 });
+      }
+      function addImpact(x, y, z, o) {
+        var fmat = new T.SpriteMaterial({ map: texFlash, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, color: 0xffd8a0 });
+        var sp = new T.Sprite(fmat); sp.position.set(x, y, z); sp.scale.set(0.01, 0.01, 1); ctx.scene.add(sp);
+        var puffs = [];
+        for (var i = 0; i < 4; i++) {
+          var smat = new T.SpriteMaterial({ map: i < 3 ? texDust : texSmoke, transparent: true, opacity: 0, depthWrite: false, color: i < 3 ? 0xd8c8ac : 0xbcb2a0 });
+          var sp2 = new T.Sprite(smat); sp2.position.set(x, y, z); sp2.scale.set(0.1, 0.1, 1); ctx.scene.add(sp2);
+          puffs.push({ sp: sp2, mat: smat, i: i });
+        }
+        impacts.push({ sp: sp, mat: fmat, puffs: puffs, x: x, y: y, z: z, P: o.P, ph: o.ph, tl: o.tl || 0.16, dur: o.dur || 2.6, size: o.size || 2.2, sSize: o.sSize || 3.6, up: o.up === undefined ? 1.0 : o.up, back: o.back || 0 });
+      }
+
+      // 5.2 乌尔班巨炮 / 攻城炮组
+      function makeBombard(x, z, ry, o) {
+        o = o || {};
+        var len = o.len || 5.6, sc = o.scale || 1, gy = H(x, z);
+        var g = grp(x, gy, z); g.rotation.y = ry;
+        var pitch = o.pitch !== undefined ? o.pitch : 0.075;
+        var cy0 = 1.24 * sc;
+        // 木制炮架侧板 + 横梁
+        [-1, 1].forEach(function (s) {
+          box(0.34 * sc, 1.12 * sc, len * 0.56, s * 0.84 * sc, cy0 - 0.78 * sc, len * 0.14, frameMat, { p: g });
+          box(0.48 * sc, 0.26 * sc, len * 0.62, s * 0.86 * sc, cy0 - 1.3 * sc, len * 0.14, frameMat, { p: g });
+          for (var kb = 0; kb < 4; kb++) box(0.4 * sc, 0.1 * sc, 0.1 * sc, s * 0.84 * sc, cy0 - 0.48 * sc, len * (0.14 + (kb - 1.5) * 0.12), ironMat, { p: g, cast: false });
+        });
+        box(1.95 * sc, 0.3 * sc, 0.42 * sc, 0, cy0 - 0.96 * sc, len * 0.34, frameMat, { p: g });
+        box(1.95 * sc, 0.3 * sc, 0.42 * sc, 0, cy0 - 0.96 * sc, -len * 0.22, frameMat, { p: g });
+        box(0.3 * sc, 0.3 * sc, len * 0.7, 0, cy0 - 0.42 * sc, len * 0.1, frameMat, { p: g });
+        function wheel(px, py, pz, r, w) {
+          // 轮辋（铁箍 + 木辋）+ 轮毂 + 8 根辐条
+          var rim = new T.Mesh(new T.TorusGeometry(r - 0.075, 0.085, 6, 22), ironMat);
+          rim.position.set(px, py, pz); rim.rotation.y = Math.PI / 2; rim.castShadow = true; rim.receiveShadow = true; g.add(rim);
+          var fell = new T.Mesh(new T.TorusGeometry(r - 0.17, 0.095, 5, 20), frameMat);
+          fell.position.set(px, py, pz); fell.rotation.y = Math.PI / 2; fell.castShadow = true; g.add(fell);
+          cyl(r * 0.22, r * 0.22, w + 0.16, 10, px, py, pz, frameMat, { p: g, rz: Math.PI / 2 });
+          cyl(r * 0.1, r * 0.1, w + 0.26, 8, px, py, pz, ironMat, { p: g, rz: Math.PI / 2, cast: false });
+          for (var k = 0; k < 8; k++) {
+            var a = k * Math.PI / 4 + 0.2;
+            box(w * 0.86, r * 0.92, 0.13, px, py + Math.cos(a) * r * 0.46, pz + Math.sin(a) * r * 0.46, frameMat, { p: g, rx: a });
+          }
+        }
+        var rw = 0.84 * sc;
+        wheel(0.92 * sc, rw, len * 0.24, rw, 0.25 * sc); wheel(-0.92 * sc, rw, len * 0.24, rw, 0.25 * sc);
+        var fw = 0.56 * sc;
+        wheel(0.86 * sc, fw, -len * 0.3, fw, 0.21 * sc); wheel(-0.86 * sc, fw, -len * 0.3, fw, 0.21 * sc);
+        // 炮管
+        var bgrp = grp(0, cy0, 0, g); bgrp.rotation.x = pitch;
+        var rb = o.rBreech || 0.78, rm = o.rMuzzle || 0.56, rbore = o.rbore || 0.3;
+        var prof = [
+          [0.0, len * 0.16], [rb * 0.42, len * 0.155], [rb * 0.54, len * 0.1], [rb * 0.88, len * 0.02], [rb, len * 0.14],
+          [rb * 0.96, len * 0.3], [rm * 1.14, len * 0.5], [rm * 1.06, len * 0.72], [rm, len * 0.88], [rm * 1.12, len * 0.97], [rm * 1.15, len],
+          [rbore, len], [rbore, len * 0.2], [0, len * 0.2]
+        ];
+        var pts = prof.map(function (p) { return new T.Vector2(p[0], p[1]); });
+        var barrel = new T.Mesh(new T.LatheGeometry(pts, 20), bronzeMat);
+        barrel.rotation.x = -Math.PI / 2; barrel.position.z = len * 0.2;
+        barrel.castShadow = true; barrel.receiveShadow = true; bgrp.add(barrel);
+        sphere(0.24 * sc, 0, 0, len * 0.2 + 0.28, cmat(0x8a763a, 0.45, 0.7), { p: bgrp, ws: 10, hs: 7 });
+        // 炮箍（沿炮管轴向套在筒身上：Lathe 旋转后轴向为 -Z）
+        [[0.18, rb * 0.97], [0.36, rb * 0.95], [0.62, rm * 1.11], [0.86, rm * 1.02], [0.965, rm * 1.12]].forEach(function (k) {
+          var tor = new T.Mesh(new T.TorusGeometry(k[1] + 0.025, 0.055 * sc, 6, 18), cmat(0x3a3a34, 0.5, 0.6));
+          tor.position.set(0, 0, len * 0.2 - len * k[0]); tor.castShadow = true; bgrp.add(tor);
+        });
+        // 炮耳（耳轴）
+        cyl(0.26 * sc, 0.26 * sc, 2.35 * sc, 10, 0, cy0, len * 0.06, ironMat, { p: g, rz: Math.PI / 2 });
+        cyl(0.1 * sc, 0.1 * sc, 2.5 * sc, 8, 0, cy0, len * 0.06, cmat(0x1e1c1a, 0.7), { p: g, rz: Math.PI / 2, cast: false });
+        // 炮口世界坐标
+        var cp = Math.cos(pitch), sp2 = Math.sin(pitch);
+        var lz = -0.8 * len, ly = cy0 + 0.8 * len * sp2, lw = -0.8 * len * cp;
+        var ca = Math.cos(ry), sa = Math.sin(ry);
+        var mx = x + lw * sa, mz = z + lw * ca, my = gy + ly;
+        var dx = -sa * cp, dz = -ca * cp, dy = sp2;
+        blob(x, z + 0.2, len * 1.6 * sc, 3.8 * sc, 0.5, gy + 0.05);
+        if (o.noBurst !== true) {
+          addMuzzleBurst(mx, my, mz, dx, dy, dz, { P: o.P || 7.5, ph: o.ph || 0, tl: o.tl || 0.22, dur: o.dur || 4.2, size: o.fsize || 4.0 * sc, sSize: o.ssize || 4.6 * sc, travel: 6.0 * sc, light: o.light || null, li: o.li || 0 });
+        }
+        return { x: x, z: z, ry: ry, mx: mx, my: my, mz: mz, dx: dx, dz: dz };
+      }
+
+      // 主炮照明点光源（火光闪烁）
+      var gunLight = new T.PointLight(0xffc274, 0.0, 95, 1.4);
+      gunLight.position.set(5.0, 4.4, -25.2); ctx.scene.add(gunLight);
+
+      // 乌尔班巨炮（正前偏右，指向缺口）
+      var gunMain = makeBombard(2.4, -20.6, -0.55, { len: 9.4, scale: 1.95, rBreech: 0.86, rMuzzle: 0.62, rbore: 0.33, pitch: 0.085, P: 8.6, ph: 3.2, tl: 0.26, dur: 4.8, size: 9.0, sSize: 8.6, travel: 12, light: gunLight, li: 8.5 });
+      // 副炮组
+      var gun2 = makeBombard(-15.0, -26.2, -0.36, { len: 5.6, scale: 1.05, rBreech: 0.62, rMuzzle: 0.46, rbore: 0.24, P: 11.0, ph: 7.0, size: 4.6, sSize: 4.4, travel: 6.5 });
+      var gun3 = makeBombard(-32.5, -27.8, 0.24, { len: 5.0, scale: 0.95, rBreech: 0.58, rMuzzle: 0.42, rbore: 0.22, P: 12.5, ph: 2.0, size: 4.2, sSize: 4.0, travel: 6.0 });
+      var gun4 = makeBombard(39.0, -28.8, 0.2, { len: 5.4, scale: 1.0, rBreech: 0.6, rMuzzle: 0.44, rbore: 0.23, P: 10.2, ph: 5.2, size: 4.4, sSize: 4.2, travel: 6.2 });
+      var gun5 = makeBombard(48.0, -22.5, -0.12, { len: 4.8, scale: 0.9, rBreech: 0.56, rMuzzle: 0.4, rbore: 0.21, P: 13.4, ph: 9.5, size: 4.0, sSize: 3.8, travel: 5.4 });
+
+      // 落点：内城墙 / 外城墙 / 台地
+      addImpact(-4.5, 10.4, -63.85, { P: 8.6, ph: 3.5, size: 2.6, sSize: 5.4, up: 1.3, back: 0.8 });
+      addImpact(4.0, 8.2, -63.85, { P: 11.0, ph: 7.3, size: 2.2, sSize: 4.8, up: 1.0, back: 0.6 });
+      addImpact(-27.0, 12.2, -63.85, { P: 12.5, ph: 2.2, size: 2.2, sSize: 4.6, up: 1.1, back: 0.7 });
+      addImpact(13.4, 7.4, -50.4, { P: 8.6, ph: 3.5, size: 2.0, sSize: 3.8, up: 0.8, back: 0.5 });
+      addImpact(27.5, 13.6, -47.0, { P: 10.2, ph: 5.4, size: 2.4, sSize: 4.6, up: 1.0, back: 0.6 });
+      addImpact(6.0, 0.7, -56.5, { P: 12.5, ph: 2.0, size: 2.6, sSize: 5.0, up: 1.6, back: 0 });
+      addImpact(16.5, 1.2, -53.0, { P: 10.2, ph: 5.4, size: 2.4, sSize: 4.6, up: 1.4, back: 0 });
+      addImpact(-38.5, 1.0, -58.5, { P: 13.4, ph: 9.7, size: 2.2, sSize: 4.4, up: 1.4, back: 0 });
+      // 巨炮初速尘环（炮口搅起的烟尘）
+      addImpact(6.6, H(6.6, -27.6) + 0.9, -27.8, { P: 8.6, ph: 3.35, size: 1.4, sSize: 5.8, up: 0.5, back: 0 });
+
+      // 5.3 炮组士兵（装填 / 指挥 / 搬运）
+      (function gunCrews() {
+        function put(x, z, ry, pose, uni) { makeSoldier(x, H(x, z), z, ry, pose, uni); }
+        // 主炮组（围绕 2.4,-20.6 / ry -0.55 的新炮位）
+        put(-2.0, -16.4, 2.8, 'point', UNI_OFFICER);
+        put(0.6, -17.5, -2.9, 'load', UNI_AZAB);
+        put(1.5, -15.7, -2.6, 'load', UNI_JAN_C);
+        put(6.2, -21.4, -0.9, 'stand', UNI_JAN_A);
+        put(-1.1, -22.5, -1.7, 'crouch', UNI_JAN_B);
+        put(0.3, -25.3, 2.7, 'run', UNI_AZAB);
+        put(3.9, -14.9, 2.2, 'talk', UNI_JAN_B);
+        put(2.8, -14.3, -2.4, 'talk', UNI_JAN_B);
+        // 2 号炮
+        put(-12.6, -24.4, -1.6, 'load', UNI_JAN_A);
+        put(-17.4, -24.0, -0.6, 'load', UNI_JAN_C);
+        put(-11.4, -27.6, 2.6, 'point', UNI_OFFICER);
+        put(-16.0, -28.9, 0.2, 'stand', UNI_AZAB);
+        // 3 号炮
+        put(-30.2, -25.8, -2.2, 'load', UNI_JAN_B);
+        put(-35.0, -25.6, -1.0, 'load', UNI_AZAB);
+        put(-29.4, -29.6, 2.9, 'talk', UNI_JAN_A);
+        // 4 号炮
+        put(36.6, -26.2, 2.4, 'load', UNI_JAN_B);
+        put(41.4, -26.0, 0.8, 'load', UNI_JAN_C);
+        put(37.0, -30.6, -0.3, 'stand', UNI_AZAB);
+        // 5 号炮
+        put(45.8, -20.4, 2.2, 'load', UNI_JAN_A);
+        put(50.2, -20.2, 1.1, 'stand', UNI_JAN_C);
+      })();
+
+      // 5.4 石弹堆、石弹、火药桶
+      (function ammo() {
+        var list = [];
+        function pile(cx, cz, n, s) {
+          var gy = H(cx, cz);
+          var idx = 0;
+          for (var row = 0; row < n; row++) {
+            var cnt = n - row;
+            for (var i = 0; i < cnt; i++) {
+              var px = cx + (i - (cnt - 1) / 2) * 0.78 * s;
+              var py = gy + (0.36 + row * 0.63) * s;
+              var pz = cz + (rnd() - 0.5) * 0.24;
+              list.push([px, py, pz, rnd() * 6.28, s, s, s]);
+            }
+          }
+        }
+        pile(-3.5, -19.9, 3, 0.98);
+        pile(-14.0, -21.6, 3, 0.8);
+        pile(-34.8, -21.4, 3, 0.8);
+        pile(43.4, -24.6, 3, 0.8);
+        // 散落石弹
+        [[-5.1, -17.8], [-1.2, -16.8], [-18.5, -22.8], [40.0, -25.6], [-36.2, -37.4], [4.2, -34.0], [12.4, -35.6], [33.5, -33.8], [6.7, -18.2]].forEach(function (p) {
+          var s = 0.72 + rnd() * 0.3;
+          list.push([p[0], H(p[0], p[1]) + 0.3 * s, p[1], rnd() * 6.28, s, s, s]);
+        });
+        var ballGeo = new T.SphereGeometry(0.36, 14, 10);
+        var ballMat = cmat(0x2f2c28, 0.94);
+        ctx.instanced(ballGeo, ballMat, list);
+      })();
+      function barrel(x, z, ry) {
+        var gy = H(x, z), g = grp(x, gy, z); g.rotation.y = ry || 0;
+        cyl(0.34, 0.37, 0.86, 12, 0, 0.43, 0, tmat(texWood, 1.4, 0.6, { roughness: 0.9, k: 'barrel' }), { p: g });
+        cyl(0.385, 0.385, 0.07, 12, 0, 0.2, 0, ironMat, { p: g, cast: false });
+        cyl(0.385, 0.385, 0.07, 12, 0, 0.66, 0, ironMat, { p: g, cast: false });
+        cyl(0.31, 0.31, 0.03, 12, 0, 0.865, 0, cmat(0x4a3826, 0.9), { p: g, cast: false });
+        blob(x, z, 1.3, 1.3, 0.4, gy + 0.04);
+        return g;
+      }
+      barrel(-4.4, -22.0, 0.3); barrel(-4.9, -21.2, 1.2); barrel(-4.1, -21.0, 2.1);
+      barrel(6.6, -20.2, 0.4); barrel(7.3, -20.9, 1.6);
+      barrel(-18.2, -23.4, 0.8); barrel(-17.6, -22.6, 2.0);
+      barrel(45.4, -18.6, 0.5); barrel(-36.4, -23.0, 1.0);
+      barrel(-8.6, 19.2, 0.4); barrel(-8.0, 20.0, 1.5); barrel(21.6, 20.2, 0.9);
+
+      // 5.5 木制护板（mantlet）阵线
+      (function mantlets() {
+        var xs = [-36.5, -30.2, -23.8, -17.4, -11.0, -4.6, 1.8, 8.2, 24.0, 30.4, 36.8];
+        xs.forEach(function (mx, i) {
+          var mz = -36.8 + (i % 2) * 0.55;
+          var g = grp(mx, H(mx, mz), mz); g.rotation.y = (rnd() - 0.5) * 0.12;
+          box(2.75, 2.3, 0.2, 0, 1.46, 0, tmat(texWood, 1.5, 1.2, { roughness: 0.92, k: 'mant' }), { p: g, rx: 0.13 });
+          box(2.8, 0.16, 0.24, 0, 2.46, 0.16, ironMat, { p: g });
+          box(0.11, 0.62, 0.26, 0, 1.62, 0.16, cmat(0x17130f, 0.95), { p: g, cast: false });
+          box(0.55, 0.55, 0.1, 0, 1.42, 0.14, ironMat, { p: g, cast: false });
+          [-1.08, 1.08].forEach(function (sx) {
+            cyl(0.42, 0.42, 0.16, 12, sx, 0.42, 0.02, cmat(0x3a2c1c, 0.88), { p: g, rz: Math.PI / 2 });
+            cyl(0.1, 0.1, 0.2, 8, sx, 0.42, 0.02, ironMat, { p: g, rz: Math.PI / 2, cast: false });
+          });
+          beam(0, 1.0, 0.95, 0, 1.35, -1.9, 1.5, 0.11, 0.11, woodMat, g);
+          blob(mx, mz + 0.1, 3.4, 1.8, 0.42, H(mx, mz) + 0.04);
+        });
+      })();
+
+      // 5.6 木制攻城塔（右前方，高 15.6m）
+      (function siegeTower() {
+        var tx = 29.0, tz = -33.0, gy = H(tx, tz);
+        var g = grp(tx, gy, tz);
+        var bw = 3.1, bd = 2.5, Ht = 15.4;
+        var postMat = tmat(texWood, 1.0, 1.6, { roughness: 0.92, k: 'post' });
+        // 四角立柱
+        [[-bw, -bd], [bw, -bd], [-bw, bd], [bw, bd]].forEach(function (c) {
+          box(0.36, Ht, 0.36, c[0], Ht / 2, c[1], postMat, { p: g });
+        });
+        // 四层平台
+        [3.4, 6.9, 10.4, 13.7].forEach(function (fy, i) {
+          box(bw * 2 + 0.7, 0.26, bd * 2 + 0.7, 0, fy, 0, postMat, { p: g });
+          // 斜撑
+          if (i < 3) {
+            [-bd, bd].forEach(function (sz) {
+              beam(-bw, fy, sz * 0.95, bw, fy + 3.5, sz * 0.95, 7.2, 0.18, 0.18, postMat, g);
+              beam(bw, fy, sz * 0.95, -bw, fy + 3.5, sz * 0.95, 7.2, 0.18, 0.18, postMat, g);
+            });
+            [-bw, bw].forEach(function (sx) {
+              beam(sx, fy, -bd * 0.95, sx, fy + 3.5, bd * 0.95, 6.4, 0.18, 0.18, postMat, g);
+            });
+          }
+        });
+        // 侧面包板 + 生兽皮（防火）
+        [-bw - 0.22, bw + 0.22].forEach(function (sx) {
+          box(0.14, 7.4, bd * 1.86, sx, 7.3, 0, hideMat, { p: g });
+          box(0.14, 2.5, bd * 1.86, sx, 12.3, 0, hideMat, { p: g });
+          box(0.2, 0.3, bd * 1.98, sx, 3.75, 0, postMat, { p: g });
+          box(0.2, 0.3, bd * 1.98, sx, 10.95, 0, postMat, { p: g });
+          for (var hb = 0; hb < 4; hb++) box(0.2, 0.22, 0.3, sx, 4.6 + hb * 1.55, -bd * 0.9, postMat, { p: g, cast: false });
+        });
+        // 前侧（朝城墙 -Z）挡板与射击孔
+        box(2.9, 5.6, 0.16, 0, 10.5, -bd - 0.2, postMat, { p: g });
+        box(2.9, 4.6, 0.16, 0, 5.2, -bd - 0.2, hideMat, { p: g });
+        box(0.12, 1.1, 0.2, -0.8, 11.6, -bd - 0.3, cmat(0x17130f, 0.95), { p: g, cast: false });
+        box(0.12, 1.1, 0.2, 0.8, 11.6, -bd - 0.3, cmat(0x17130f, 0.95), { p: g, cast: false });
+        // 顶部女儿墙（木盾）
+        for (var i = -2; i <= 2; i++) {
+          box(0.9, 1.1, 0.14, i * 1.15, 15.1, -bd - 0.1, postMat, { p: g });
+          box(0.9, 1.0, 0.14, i * 1.15, 15.05, bd + 0.3, postMat, { p: g });
+          box(0.14, 1.0, 0.95, -bw - 0.3, 15.05, i * 1.0, postMat, { p: g });
+          box(0.14, 1.0, 0.95, bw + 0.3, 15.05, i * 1.0, postMat, { p: g });
+        }
+        // 吊桥（仰起）
+        var br = grp(0, 13.85, -bd - 0.3, g); br.rotation.x = -1.12;
+        box(4.6, 0.2, 3.8, 0, 0, -1.9, postMat, { p: br });
+        box(4.7, 0.9, 0.14, 0, 0.5, -3.72, hideMat, { p: br });
+        strut(-2.1, 0, -0.2, -2.1, 4.0, -0.4, 0.035, ironMat, br, 5);
+        strut(2.1, 0, -0.2, 2.1, 4.0, -0.4, 0.035, ironMat, br, 5);
+        strut(0, 13.7, -bd, 0, 17.6, -bd - 2.6, 0.05, ironMat, g, 5);
+        // 大车轮（铁箍 + 木辐条）
+        [[-bw - 0.25, -bd * 0.72], [bw + 0.25, -bd * 0.72], [-bw - 0.25, bd * 0.72], [bw + 0.25, bd * 0.72]].forEach(function (c) {
+          var rim = new T.Mesh(new T.TorusGeometry(0.86, 0.1, 6, 20), ironMat);
+          rim.position.set(c[0], 0.96, c[1]); rim.rotation.y = Math.PI / 2; rim.castShadow = true; g.add(rim);
+          var fl = new T.Mesh(new T.TorusGeometry(0.74, 0.07, 5, 18), frameMat);
+          fl.position.set(c[0], 0.96, c[1]); fl.rotation.y = Math.PI / 2; fl.castShadow = true; g.add(fl);
+          cyl(0.22, 0.22, 0.36, 8, c[0], 0.96, c[1], frameMat, { p: g, rz: Math.PI / 2 });
+          cyl(0.1, 0.1, 0.42, 8, c[0], 0.96, c[1], ironMat, { p: g, rz: Math.PI / 2, cast: false });
+          for (var sk = 0; sk < 6; sk++) { var sa = sk * Math.PI / 3 + 0.3; box(0.16, 0.86, 0.1, c[0], 0.96 + Math.cos(sa) * 0.42, c[1] + Math.sin(sa) * 0.42, frameMat, { p: g, rx: sa }); }
+        });
+        // 顶部战旗
+        addFlag(texFlagOM, 2.6, 1.7, tx + 0.4, gy + 19.6, tz, 0.12, { poleH: 4.2, amp: 0.3 });
+        blob(tx, tz + 0.4, 9, 7, 0.52, gy + 0.05);
+        // 塔内士兵
+        makeSoldier(tx, gy + 13.85, tz + 0.3, Math.PI, 'aim', UNI_JAN_A);
+        makeSoldier(tx - 1.1, gy + 13.85, tz + 0.2, Math.PI + 0.1, 'stand', UNI_JAN_B);
+      })();
+
+      // 5.7 奥斯曼战旗
+      (function ottomanFlags() {
+        function F(x, z, poleH, w, h, ry, amp) { addFlag(texFlagOM, w, h, x, H(x, z) + poleH, z, ry === undefined ? 0.05 : ry, { poleH: poleH, amp: amp || 0.34 }); }
+        // F(-11.5,-18.2) 取消：避免与前景战旗重叠
+        // F(10.6,-17.4) 取消：避免与前景战旗重叠
+        F(36.6, -31.8, 8.0, 2.6, 1.7, 0.08, 0.3);
+        F(-37.6, -31.2, 7.6, 2.5, 1.65, -0.05, 0.3);
+        F(-26, 21.5, 8.8, 3.0, 2.0, 0.04, 0.34);
+        F(24, 26.0, 8.8, 3.0, 2.0, -0.06, 0.34);
+        F(1.5, 41.0, 9.4, 3.2, 2.1, 0.02, 0.36);
+        F(-49, 9.0, 7.6, 2.5, 1.65, 0.1, 0.3);
+        F(52, 13.0, 7.8, 2.5, 1.65, -0.1, 0.3);
+        F(9.8, -34.4, 4.2, 1.5, 1.0, 0.05, 0.2);
+        F(-22.5, -34.2, 4.0, 1.4, 0.95, -0.05, 0.2);
+      })();
+
+      // 5.8 帐篷（尖顶 / 长方军帐）
+      var canvasMatS = ctx.std({ map: ctx.rep(texTentStripe, 2.2, 1), roughness: 0.9, envMapIntensity: 0.4 });
+      var canvasMatP = ctx.std({ map: ctx.rep(texTentPlain, 2, 1), roughness: 0.92, envMapIntensity: 0.4 });
+      function coneTent(x, z, r, h, striped, ry) {
+        var gy = H(x, z), g = grp(x, gy, z); g.rotation.y = ry || 0;
+        var mat = striped ? canvasMatS : canvasMatP;
+        var c = new T.Mesh(new T.ConeGeometry(r, h, 14, 1, true), mat);
+        c.position.y = h / 2; c.castShadow = true; c.receiveShadow = true; g.add(c);
+        cyl(0.045, 0.06, h + 0.7, 6, 0, (h + 0.7) / 2, 0, woodMat, { p: g });
+        // 门帘（朝向 +Z 相机一侧）
+        var door = new T.Mesh(new T.PlaneGeometry(r * 0.52, h * 0.46), cmat(0x231a14, 0.95));
+        door.position.set(0, h * 0.23, r * 0.86); door.rotation.x = 0.45; g.add(door);
+        // 地钉拉绳
+        for (var k = 0; k < 4; k++) {
+          var a = k * Math.PI / 2 + 0.6;
+          strut(Math.cos(a) * r * 0.3, h * 0.94, Math.sin(a) * r * 0.3, Math.cos(a) * r * 1.28, 0.05, Math.sin(a) * r * 1.28, 0.02, cmat(0x8a7a5c, 0.95), g, 4);
+        }
+        blob(x, z, r * 2.9, r * 2.9, 0.46, gy + 0.05);
+        return g;
+      }
+      function marquee(x, z, w, d, h, striped, ry) {
+        var gy = H(x, z), g = grp(x, gy, z); g.rotation.y = ry || 0;
+        var mat = striped ? canvasMatS : canvasMatP;
+        texBox(w, h * 0.56, d, 0, h * 0.28, 0, striped ? texTentStripe : texTentPlain, 2.6, { roughness: 0.9, k: striped ? 'tst' : 'tpl' }, g);
+        var roof = new T.Mesh(new T.ConeGeometry(Math.max(w, d) * 0.78, h * 0.5, 4), mat);
+        roof.rotation.y = Math.PI / 4; roof.position.y = h * 0.56 + h * 0.25; roof.scale.set(w / Math.max(w, d) * 1.0, 1, d / Math.max(w, d) * 1.0);
+        roof.castShadow = true; g.add(roof);
+        // 檐柱
+        [[-w / 2 + 0.18, -d / 2 + 0.18], [w / 2 - 0.18, -d / 2 + 0.18], [-w / 2 + 0.18, d / 2 - 0.18], [w / 2 - 0.18, d / 2 - 0.18]].forEach(function (c) {
+          cyl(0.06, 0.08, h * 0.58, 6, c[0], h * 0.29, c[1], woodMat, { p: g });
+        });
+        // 门
+        var door = new T.Mesh(new T.PlaneGeometry(1.0, h * 0.42), cmat(0x221912, 0.95));
+        door.position.set(0, h * 0.21, d / 2 + 0.02); g.add(door);
+        // 顶饰
+        cone(rnd() < 0.5 ? 0.16 : 0.1, 0.7, 6, 0, h * 1.1, 0, cmat(0xc9a052, 0.5, 0.55), { p: g });
+        blob(x, z, w * 1.9, d * 1.9, 0.46, gy + 0.05);
+        return g;
+      }
+      (function campTents() {
+        coneTent(-14, 15.5, 2.7, 3.0, true, 0.2);
+        coneTent(-21.5, 21.5, 2.2, 2.6, false, 1.1);
+        marquee(-30.5, 16.5, 5.2, 3.8, 3.6, true, 0.12);
+        coneTent(-38.5, 26.5, 2.9, 3.2, true, 0.6);
+        coneTent(-47, 18, 2.3, 2.6, false, 2.0);
+        marquee(-52.5, 34, 5.4, 4.0, 3.8, false, -0.15);
+        coneTent(-24.5, 34.5, 2.7, 3.0, false, 0.3);
+        coneTent(-12.5, 40.5, 2.4, 2.7, true, 1.4);
+        coneTent(-36.5, 46, 3.0, 3.3, true, 0.1);
+        marquee(-10.5, 52, 5.0, 4.0, 3.7, true, 0.1);
+        coneTent(13.5, 16.5, 2.5, 2.9, false, 1.2);
+        coneTent(20.5, 22.5, 2.9, 3.2, true, 0.4);
+        marquee(30.5, 16.5, 5.6, 4.0, 3.8, true, -0.1);
+        coneTent(39.5, 27.5, 2.6, 2.9, false, 0.7);
+        coneTent(48, 19, 2.3, 2.6, true, 2.2);
+        marquee(55, 36, 5.2, 4.0, 3.7, false, 0.14);
+        coneTent(26, 38, 2.8, 3.1, false, 0.2);
+        coneTent(14, 44.5, 2.5, 2.8, true, 1.0);
+        coneTent(40.5, 48, 3.0, 3.3, true, 0.5);
+        marquee(9.5, 54, 5.0, 4.0, 3.7, false, 0.05);
+        marquee(-45, 2.5, 4.6, 3.6, 3.4, true, 0.2);
+        coneTent(46.5, 1.5, 2.6, 2.9, false, 0.9);
+        coneTent(-57, -7.5, 2.4, 2.7, true, 0.3);
+        coneTent(59, -5.5, 2.8, 3.0, true, 1.7);
+        coneTent(-60, -16, 2.6, 2.9, true, 0.4);
+        marquee(-70, 4, 5.2, 4.0, 3.8, false, 0.2);
+        coneTent(-66, 22, 2.8, 3.1, false, 1.2);
+        coneTent(-74, 36, 2.6, 2.9, true, 0.5);
+        coneTent(-58, 44, 2.9, 3.2, false, 0.1);
+        marquee(72, 8, 5.4, 4.0, 3.8, true, -0.2);
+        coneTent(64, -12, 2.6, 2.9, true, 0.7);
+        coneTent(66, 22, 2.8, 3.1, false, 0.4);
+        coneTent(68, 44, 2.9, 3.2, true, 1.1);
+        coneTent(-18.5, 4.0, 2.0, 2.4, false, 0.5);
+        coneTent(23.5, 5.5, 2.1, 2.5, true, 1.9);
+      })();
+
+      // 5.8b 中军帐区：近景大帐、粮秣杂物、矛架与篝火旁人群
+      marquee(6.2, 21.8, 5.8, 4.2, 4.1, true, -0.1);
+      coneTent(-7.6, 27.2, 2.6, 3.0, true, 0.5);
+      marquee(-2.0, 43.5, 5.4, 4.0, 3.8, false, 0.08);
+      (function campClutter() {
+        var cx = 2.4, cz = 19.2, gy = H(cx, cz);
+        [[0, 0, 1.1, 0.85, 0.75, 0.2], [1.1, 0.15, 0.9, 0.72, 0.68, -0.3], [0.4, 0.95, 0.8, 0.58, 0.62, 0.6], [1.6, -0.5, 0.65, 0.62, 0.58, 0.1]].forEach(function (c) {
+          var m = texBox(c[2], c[3], c[4], cx + c[0], gy + c[3] / 2, cz + c[1], texWood, 1.0, { roughness: 0.92, k: 'crate' });
+          m.rotation.y = c[5];
+        });
+        [[2.3, 0.4, 0.92, 0.72], [2.9, 0.05, 0.82, 0.62], [2.55, 1.15, 1.02, 0.7], [-1.0, -1.35, 0.92, 0.68], [-0.45, -1.65, 1.1, 0.74], [3.5, -0.6, 0.86, 0.64]].forEach(function (c) {
+          sphere(0.5, cx + c[0], gy + c[3] * 0.32, cz + c[1], cmat(0x8e7b5a, 0.95), { sx: c[2], sy: c[3], sz: 0.86 });
+        });
+        // 斜靠的长矛
+        var sx0 = 4.64, sz0 = 22.6, sgy = H(sx0, sz0);
+        for (var k = 0; k < 5; k++) strut(sx0 - 0.5 + k * 0.22, sgy, sz0, sx0 - 0.1 + k * 0.24, sgy + 2.7, sz0 - 0.4, 0.03, woodMat, null, 5);
+        box(1.56, 0.1, 0.1, sx0, sgy + 1.55, sz0 - 0.22, woodMat, {});
+      })();
+      (function campCrowd() {
+        function P(x, z, ry, pose, uni) { makeSoldier(x, H(x, z), z, ry, pose, uni); }
+        P(0.2, 32.2, 0.3, 'stand', UNI_JAN_A); P(3.6, 32.4, -2.6, 'talk', UNI_JAN_B); P(2.4, 35.2, 3.1, 'crouch', UNI_AZAB);
+        P(-0.9, 34.4, 0.9, 'crouch', UNI_JAN_C); P(4.6, 34.4, -1.0, 'stand', UNI_AZAB);
+        P(-16.8, 17.2, 2.3, 'talk', UNI_JAN_C); P(-19.4, 17.0, -2.2, 'stand', UNI_OFFICER); P(-18.2, 19.6, 0.2, 'crouch', UNI_AZAB);
+        P(15.2, 19.2, 1.0, 'stand', UNI_JAN_A); P(18.6, 20.6, -2.4, 'talk', UNI_AZAB); P(17.6, 17.6, 2.9, 'crouch', UNI_JAN_B);
+        P(4.9, 18.4, -2.5, 'stand', UNI_JAN_C); P(-1.4, 24.6, 1.2, 'talk', UNI_OFFICER); P(-0.2, 25.4, -1.8, 'stand', UNI_JAN_A);
+        P(-3.4, 14.2, 0.4, 'stand', UNI_AZAB); P(8.6, 15.4, -1.0, 'talk', UNI_JAN_B);
+      })();
+
+      // 5.9 篝火（火焰 + 烟 + 光晕）
+      var fireTexSpr = texFire;
+      function campFire(x, z, big) {
+        var gy = H(x, z), g = grp(x, gy, z);
+        for (var k = 0; k < 7; k++) {
+          var a = k / 7 * 6.283 + rnd() * 0.3;
+          box(0.34, 0.22, 0.3, Math.cos(a) * 0.62, 0.1, Math.sin(a) * 0.62, stoneMat, { p: g, ry: rnd() * 3 });
+        }
+        box(0.85, 0.14, 0.14, 0.05, 0.2, 0, cmat(0x2e2218, 0.95), { p: g, ry: 0.5 });
+        box(0.85, 0.14, 0.14, -0.05, 0.26, 0.06, cmat(0x241a12, 0.95), { p: g, ry: -0.7 });
+        var fmat = new T.SpriteMaterial({ map: fireTexSpr, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, color: 0xffb266 });
+        var sp = new T.Sprite(fmat); sp.position.set(x, gy + 0.7, z); sp.scale.set(1.2, 1.5, 1); ctx.scene.add(sp);
+        var glow = ctx.addGlow(x, gy + 0.8, z, 2.4 + (big ? 0.8 : 0), 0xff8a3a, 0.42);
+        campFires.push({ sp: sp, mat: fmat, glow: glow, base: 1.25 + rnd() * 0.3, ph: rnd() * 6.28, big: !!big });
+        campSmokes.push({ x: x, y: gy + 1.4, z: z, ph: rnd(), spd: 0.085 + rnd() * 0.03, h: 7 + rnd() * 4, size: 1.5 + rnd() * 0.6, wind: 0.7, op: 0.3 });
+      }
+      campFire(-18, 18.2, true); campFire(-34, 22.5, false); campFire(-44, 31.5, false); campFire(17, 19.5, true);
+      campFire(33.5, 23.0, false); campFire(45, 30, false); campFire(2.0, 33.5, true); campFire(-5, 47.5, false); campFire(-52, 12, false); campFire(54, 26, false);
+      var campLight1 = new T.PointLight(0xff9a4a, 2.2, 24, 1.6); campLight1.position.set(-18, H(-18, 18.2) + 1.6, 18.2); ctx.scene.add(campLight1);
+      var campLight2 = new T.PointLight(0xff9a4a, 2.2, 24, 1.6); campLight2.position.set(2.0, H(2.0, 33.5) + 1.6, 33.5); ctx.scene.add(campLight2);
+
+      // 5.10 辎重车与营帐杂物
+      (function wagons() {
+        function wagon(x, z, ry) {
+          var gy = H(x, z), g = grp(x, gy, z); g.rotation.y = ry || 0;
+          box(3.2, 0.42, 1.7, 0, 1.1, 0, tmat(texWood, 1.6, 0.8, { roughness: 0.92, k: 'wagon' }), { p: g });
+          [[-1.0, -0.95], [-1.0, 0.95], [1.0, -0.95], [1.0, 0.95]].forEach(function (c) {
+            cyl(0.6, 0.6, 0.14, 14, c[0], 0.62, c[1], cmat(0x3a2c1c, 0.88), { p: g, rx: Math.PI / 2 });
+            cyl(0.15, 0.15, 0.2, 8, c[0], 0.62, c[1], ironMat, { p: g, rx: Math.PI / 2, cast: false });
+          });
+          var cov = new T.Mesh(new T.CylinderGeometry(0.92, 0.92, 2.9, 12, 1, true, 0, Math.PI), ctx.std({ map: ctx.rep(texTentPlain, 1.6, 1), roughness: 0.92, side: T.DoubleSide }));
+          cov.rotation.z = Math.PI / 2; cov.position.set(0.05, 1.32, 0); cov.castShadow = true; g.add(cov);
+          box(0.09, 0.09, 2.0, 2.1, 1.05, -0.55, woodMat, { p: g, ry: 0.06 });
+          box(0.09, 0.09, 2.0, 2.1, 1.05, 0.55, woodMat, { p: g, ry: -0.06 });
+          blob(x, z, 5.2, 3.2, 0.44, gy + 0.04);
+        }
+        wagon(-6.5, 25.5, 0.5); wagon(36.5, 33.0, -0.4); wagon(-50.5, 9.5, 1.1); wagon(13.0, 30.5, 0.2);
+      })();
+
+      // 5.11 营后木桩围栏（后方弧形）
+      (function stakes() {
+        var list = [];
+        for (var k = 0; k < 64; k++) {
+          var a = 0.28 + (k / 63) * (Math.PI - 0.56);
+          var rx = Math.cos(a) * 69, rz = 8 + Math.sin(a) * 58;
+          if (Math.abs(rx) < 5.5) continue;
+          var gy = H(rx, rz);
+          list.push([rx, gy + 1.05, rz, a + Math.PI / 2, 1, 0.85 + rnd() * 0.35, 1]);
+          list.push([rx + Math.cos(a) * 1.3, gy + 0.95, rz + Math.sin(a) * 1.1, a + Math.PI / 2 + (rnd() - 0.5) * 0.3, 1, 0.8 + rnd() * 0.3, 1]);
+        }
+        ctx.instanced(new T.ConeGeometry(0.17, 2.2, 6), cmat(0x4c3924, 0.94), list);
+      })();
+// ============================================================
+      //  6. 城墙之后的君士坦丁堡（圣索菲亚 / 教堂 / 君士坦丁柱 / 输水道 / 民居）
+      // ============================================================
+      var domeMat = tmat(texDome, 5, 1.6, { roughness: 0.62, metalness: 0.35, envMapIntensity: 0.85, k: 'dome' });
+      var domeMat2 = tmat(texDome, 3, 1.2, { roughness: 0.62, metalness: 0.35, envMapIntensity: 0.85, k: 'dome2' });
+      var byzMat = tmat(texByzWall, 1, 1, { roughness: 0.92, k: 'byz' });
+      var goldMat = cmat(0xd9b25a, 0.32, 0.85);
+
+      // 6.1 圣索菲亚大教堂（查士丁尼 537 年建成，1453 年仍为大教堂，尚无宣礼塔）
+      (function hagiaSophia() {
+        var gx = 6, gz = -186, gy = 15.4;
+        var g = grp(gx, gy, gz);
+        g.scale.set(1.16, 1.1, 1.16);
+        // 主体（半穹顶大教堂）
+        texBox(62, 34, 70, 0, 17, 0, texByzWall, 5.2, { roughness: 0.92, k: 'byz' }, g);
+        // 侧廊
+        [-39.5, 39.5].forEach(function (sx) {
+          texBox(16, 22, 64, sx, 11, 0, texByzWall, 5.2, { roughness: 0.92, k: 'byz' }, g);
+          box(17.2, 0.7, 66, sx, 22.35, 0, tileMat, { p: g });
+          // 侧廊扶壁
+          [-24, -8, 8, 24].forEach(function (bz) { texBox(3.2, 20, 3.6, sx + Math.sign(sx) * 8.6, 10, bz, texRubble, 3.2, { roughness: 0.95, k: 'rb' }, g); });
+        });
+        // 正面（+Z）与背面扶壁墩
+        [-25, -8.5, 8.5, 25].forEach(function (bx) { texBox(5.4, 30, 5.2, bx, 15, 36.6, texRubble, 3.4, { roughness: 0.95, k: 'rb' }, g); });
+        // 四角楼梯扶壁塔（圆角方塔）
+        [[-31.5, 34.5], [31.5, 34.5], [-31.5, -34.5], [31.5, -34.5]].forEach(function (c) {
+          texBox(7.4, 40, 7.4, c[0], 20, c[1], texRubble, 3.6, { roughness: 0.95, k: 'rb' }, g);
+          box(8.2, 1.0, 8.2, c[0], 40.4, c[1], stoneMat, { p: g });
+        });
+        // 前廊半穹顶
+        texBox(30, 24, 14, 0, 12, 41, texByzWall, 5.2, { roughness: 0.92, k: 'byz' }, g);
+        var hd1 = new T.Mesh(new T.SphereGeometry(15, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+        hd1.scale.set(1.0, 0.62, 1.0); hd1.position.set(0, 24, 41); hd1.castShadow = true; g.add(hd1);
+        var hd2 = hd1.clone(); hd2.position.set(0, 24, -41); g.add(hd2);
+        texBox(30, 24, 14, 0, 12, -41, texByzWall, 5.2, { roughness: 0.92, k: 'byz' }, g);
+        // 鼓座 + 40 扇窗（拱窗纹理）
+        var drumMat = tmat(texByzWall, 22, 2.0, { roughness: 0.92, k: 'byzDrum' });
+        var drum = new T.Mesh(new T.CylinderGeometry(16.4, 17.0, 10.2, 28, 1, false), drumMat);
+        drum.position.set(0, 39.6, 0); drum.castShadow = true; drum.receiveShadow = true; g.add(drum);
+        var drumRim = new T.Mesh(new T.TorusGeometry(16.6, 0.45, 6, 28), cmat(0xb89468, 0.9));
+        drumRim.rotation.x = Math.PI / 2; drumRim.position.set(0, 44.7, 0); g.add(drumRim);
+        // 中央大穹顶（带肋）
+        var dome = new T.Mesh(new T.SphereGeometry(16.9, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+        dome.scale.set(1, 0.84, 1); dome.position.set(0, 44.6, 0); dome.castShadow = true; dome.receiveShadow = true; g.add(dome);
+        for (var r = 0; r < 16; r++) {
+          var ra = r / 16 * Math.PI * 2;
+          var rib = new T.Mesh(new T.TorusGeometry(16.95, 0.2, 5, 14, Math.PI / 2), cmat(0x5f6862, 0.55, 0.4));
+          rib.scale.set(1, 0.84, 1);
+          rib.rotation.y = -ra; rib.rotation.z = 0;
+          rib.position.set(0, 44.6, 0);
+          // 简化：用倾斜细梁代替肋
+        }
+        // 穹顶铅板肋（经线方向，绕竖轴均布）
+        for (var r = 0; r < 7; r++) {
+          var rib = new T.Mesh(new T.TorusGeometry(16.96, 0.11, 4, 18, Math.PI), cmat(0x4c554f, 0.62, 0.3));
+          rib.scale.set(1, 0.84, 1);
+          rib.rotation.y = r / 7 * Math.PI;
+          rib.position.set(0, 44.6, 0);
+          g.add(rib);
+        }
+        // 穹顶金十字架
+        cyl(0.55, 0.7, 2.4, 8, 0, 59.2, 0, goldMat, { p: g });
+        sphere(0.95, 0, 60.8, 0, goldMat, { p: g, ws: 10, hs: 8 });
+        box(0.36, 3.6, 0.36, 0, 63.4, 0, goldMat, { p: g });
+        box(1.9, 0.34, 0.34, 0, 64.0, 0, goldMat, { p: g });
+        // 穹顶表面的铅板肋（经线方向细圆环，贴地感）
+        for (var k = 0; k < 12; k++) {
+          var ang = k / 12 * Math.PI * 2;
+          var rib2 = new T.Mesh(new T.TorusGeometry(16.98, 0.16, 4, 12, Math.PI / 2), cmat(0x525b56, 0.6, 0.3));
+          rib2.scale.set(1, 0.84, 1);
+          rib2.rotation.y = ang; rib2.rotation.x = 0;
+          // 仅保留水平装饰环更稳妥
+          g.remove(rib2);
+        }
+        // 首层檐口
+        box(64.6, 0.8, 72.6, 0, 34.3, 0, cmat(0xb08c64, 0.9), { p: g });
+        // 正门金门廊
+        box(12, 10.5, 3.2, 0, 5.2, 37.4, cmat(0xa8865c, 0.85), { p: g });
+        box(7.0, 7.6, 0.4, 0, 3.8, 39.1, cmat(0x3a2a1e, 0.8), { p: g });
+        // 立面金色马赛克圆徽
+        for (var m = 0; m < 4; m++) {
+          var disc = new T.Mesh(new T.CircleGeometry(1.7, 16), goldMat);
+          disc.position.set(-19 + m * 12.6, 27.5, 35.15); g.add(disc);
+        }
+        blob(gx, gz, 110, 110, 0.34, gy + 0.2);
+      })();
+
+      // 6.2 其他教堂（圣使徒教堂 / 修道院教堂）
+      function domeChurch(x, z, w, d, h, rot, domes) {
+        var gy = H(x, z), g = grp(x, gy, z); g.rotation.y = rot || 0;
+        texBox(w, h, d, 0, h / 2, 0, texByzWall, 5.2, { roughness: 0.92, k: 'byz' }, g);
+        box(w + 0.8, 0.5, d + 0.8, 0, h + 0.2, 0, tileMat, { p: g });
+        (domes || [[0, 0, Math.min(w, d) * 0.3]]).forEach(function (dm) {
+          var rr = dm[2];
+          var dr = new T.Mesh(new T.CylinderGeometry(rr * 0.92, rr * 0.98, rr * 0.5, 16), tmat(texByzWall, 8, 0.6, { roughness: 0.92, k: 'byz2' }));
+          dr.position.set(dm[0], h + rr * 0.25, dm[1]); dr.castShadow = true; g.add(dr);
+          var dd = new T.Mesh(new T.SphereGeometry(rr, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), domeMat2);
+          dd.scale.set(1, 0.82, 1); dd.position.set(dm[0], h + rr * 0.48, dm[1]); dd.castShadow = true; g.add(dd);
+          box(0.15, rr * 0.7, 0.15, dm[0], h + rr * 1.4, dm[1], goldMat, { p: g });
+          box(rr * 0.4, 0.13, 0.13, dm[0], h + rr * 1.52, dm[1], goldMat, { p: g });
+        });
+        blob(x, z, Math.max(w, d) * 2.0, Math.max(w, d) * 2.0, 0.4, gy + 0.1);
+        return g;
+      }
+      domeChurch(-24, -148, 26, 28, 17, 0.06, [[0, 0, 6.6], [-10, 0, 3.4], [10, 0, 3.4], [0, -12, 3.4], [0, 12, 3.4]]);
+      domeChurch(-56, -126, 15, 24, 15, -0.1, [[0, -2, 5.0]]);
+      domeChurch(38, -136, 13, 17, 13, 0.12, [[0, 0, 4.2]]);
+      domeChurch(-74, -172, 18, 22, 14, 0.2, [[0, 0, 5.2]]);
+      domeChurch(52, -102, 14, 18, 12, -0.08, [[0, 0, 4.0]]);
+
+      // 6.3 君士坦丁纪念柱（斑岩柱 + 镀金雕像）
+      (function columnConstantine() {
+        var cx = -26, cz = -120, gy = H(cx, cz), g = grp(cx, gy, cz);
+        texBox(11, 1.4, 11, 0, 0.7, 0, texRubble, 3, { roughness: 0.95, k: 'rb' }, g);
+        texBox(8.6, 1.4, 8.6, 0, 2.1, 0, texRubble, 3, { roughness: 0.95, k: 'rb' }, g);
+        texBox(6.4, 1.5, 6.4, 0, 3.55, 0, texRubble, 3, { roughness: 0.95, k: 'rb' }, g);
+        var porph = cmat(0x7c3d4c, 0.62, 0.05);
+        var col = new T.Mesh(new T.CylinderGeometry(1.72, 1.95, 30, 18), porph);
+        col.position.set(0, 3.55 + 15 + 0.7, 0); col.castShadow = true; col.receiveShadow = true; g.add(col);
+        for (var r = 0; r < 7; r++) {
+          var ring = new T.Mesh(new T.TorusGeometry(1.95 - r * 0.02, 0.2, 6, 18), cmat(0x9a5a5e, 0.55, 0.25));
+          ring.rotation.x = Math.PI / 2; ring.position.set(0, 7.5 + r * 4.2, 0); g.add(ring);
+        }
+        box(4.6, 1.0, 4.6, 0, 35.1, 0, cmat(0xc8b9a0, 0.85), { p: g });
+        // 镀金雕像（披袍立像 + 太阳冠 + 十字宝球）
+        sphere(1.15, 0, 39.6, 0, goldMat, { p: g, ws: 12, hs: 8 });
+        sphere(0.78, 0, 41.3, 0, goldMat, { p: g, ws: 10, hs: 8 });
+        cone(1.5, 4.2, 10, 0, 38.4, 0, goldMat, { p: g });
+        for (var k = 0; k < 7; k++) {
+          var a = (k - 3) * 0.36;
+          cone(0.14, 1.5, 5, Math.sin(a) * 0.86, 42.5, Math.cos(a) * 0.15, goldMat, { p: g, rz: -a });
+        }
+        sphere(0.42, 0.95, 38.8, -0.2, goldMat, { p: g, ws: 8, hs: 6 });
+        blob(cx, cz, 18, 18, 0.42, gy + 0.12);
+      })();
+
+      // 6.4 瓦伦斯输水道（双层拱廊）
+      (function aqueduct() {
+        var ax = -62, az = -106, gy = H(ax, az), g = grp(ax, gy, az);
+        var baseY = -12, topY = 24;
+        var pierMat = tmat(texRubble, 1, 1, { roughness: 0.95, k: 'aq' });
+        var n = 11, span = 4.3, total = n * span;
+        for (var i = 0; i <= n; i++) {
+          var px = -total / 2 + i * span;
+          texBox(2.3, topY - baseY, 3.8, px, (topY + baseY) / 2, 0, texRubble, 3.2, { roughness: 0.95, k: 'aq' }, g);
+        }
+        for (var a = 0; a < n; a++) {
+          var cx = -total / 2 + a * span + span / 2;
+          var rIn = span / 2 - 1.15;
+          var arch = new T.Mesh(new T.TorusGeometry(rIn, 1.15, 6, 12, Math.PI), pierMat);
+          arch.position.set(cx, 14.2, 0); arch.castShadow = true; g.add(arch);
+          // 下部小拱
+          var arch2 = new T.Mesh(new T.TorusGeometry(rIn * 0.9, 0.72, 5, 10, Math.PI), pierMat);
+          arch2.position.set(cx, 5.6, 0); g.add(arch2);
+        }
+        texBox(total + 2.6, 5.2, 3.6, 0, topY - 2.4, 0, texBandWall, 4.0, { roughness: 0.94, k: 'bw' }, g);
+        box(total + 2.2, 0.5, 3.2, 0, topY + 0.2, 0, cmat(0x9a8a72, 0.95), { p: g });
+      })();
+
+      // 6.5 城内民居（红瓦白墙 / 赭墙，带窗）
+      (function houses() {
+        var tints = [0xffffff, 0xf2e2c8, 0xe8d0b0, 0xdfc6a4, 0xf6ece0, 0xd8b890];
+        var winList = [];
+        var count = 0, guard = 0;
+        function blocked(cx, cz, w, d) {
+          if (Math.abs(cx - 6) < 46 + w && Math.abs(cz + 186) < 54 + d) return true;           // 圣索菲亚
+          if (Math.abs(cx + 26) < 9 + w && Math.abs(cz + 120) < 9 + d) return true;           // 纪念柱
+          if (cz > -112 && cz < -100 && cx > -88 && cx < -36) return true;                    // 输水道
+          if (Math.abs(cx + 24) < 20 && Math.abs(cz + 148) < 20) return true;
+          if (Math.abs(cx + 56) < 14 && Math.abs(cz + 126) < 18) return true;
+          if (Math.abs(cx - 38) < 12 && Math.abs(cz + 136) < 14) return true;
+          if (Math.abs(cx + 74) < 14 && Math.abs(cz + 172) < 16) return true;
+          if (Math.abs(cx - 52) < 12 && Math.abs(cz + 102) < 14) return true;
+          if (cz > -78) return true;
+          return false;
+        }
+        var placed = [];
+        while (count < 128 && guard++ < 2200) {
+          var cx = -102 + rnd() * 204;
+          var cz = -84 - rnd() * 128;
+          var w = 5.6 + rnd() * 4.6, d = 5.0 + rnd() * 3.8;
+          if (blocked(cx, cz, w * 0.6, d * 0.6)) continue;
+          var ok = true;
+          for (var q = 0; q < placed.length; q++) {
+            var p = placed[q];
+            if (Math.abs(cx - p[0]) < (w + p[2]) * 0.56 && Math.abs(cz - p[1]) < (d + p[3]) * 0.56) { ok = false; break; }
+          }
+          if (!ok) continue;
+          placed.push([cx, cz, w, d]);
+          var gy = H(cx, cz) - 0.25;
+          var h = (rnd() < 0.22 ? 6.2 + rnd() * 2.2 : 3.4 + rnd() * 2.4);
+          var ry = (rnd() - 0.5) * 0.24;
+          var tint = tints[Math.floor(rnd() * tints.length)];
+          var g = grp(cx, gy, cz); g.rotation.y = ry;
+          texBox(w, h + 0.8, d, 0, (h + 0.8) / 2, 0, texPlaster, 5.0, { color: tint, roughness: 0.93, k: 'h' + tint }, g);
+          var rh = 1.5 + rnd() * 1.3;
+          var useGable = rnd() < 0.42;
+          if (useGable) {
+            // 双坡红瓦
+            var half = d / 2 + 0.45, sl = Math.sqrt(half * half + rh * rh), ang = Math.atan2(rh, half);
+            var slabMat = tmat(texRoofTile, (w + 0.7) / 2.0, sl / 2.0, { roughness: 0.88, k: 'roof' });
+            box(w + 0.7, 0.22, sl, 0, h + rh / 2 + 0.25, -half / 2, slabMat, { p: g, rx: ang });
+            box(w + 0.7, 0.22, sl, 0, h + rh / 2 + 0.25, half / 2, slabMat, { p: g, rx: -ang });
+            box(w - 0.2, rh * 0.72, d * 0.56, 0, h + rh * 0.34, 0, tmat(texPlaster, w / 5, 1, { color: tint, roughness: 0.93, k: 'h' + tint }), { p: g, cast: false });
+          } else {
+            var rad = Math.max(w, d) * 0.5 * 1.42;
+            var rf = new T.Mesh(new T.ConeGeometry(rad, rh, 4), tmat(texRoofTile, 1.4, 1.0, { roughness: 0.88, k: 'roof' }));
+            rf.rotation.y = Math.PI / 4; rf.scale.set(w / Math.max(w, d) * 1.05, 1, d / Math.max(w, d) * 1.05);
+            rf.position.y = h + 0.8 + rh / 2 - 0.2; rf.castShadow = true; rf.receiveShadow = true; g.add(rf);
+          }
+          // 窗户（朝 +Z 立面）
+          var nw = Math.max(2, Math.round(w / 2.6));
+          var floors = h > 6 ? 2 : 1;
+          for (var f = 0; f < floors; f++) {
+            for (var wi = 0; wi < nw; wi++) {
+              var lx = (wi - (nw - 1) / 2) * (w / nw + 0.2);
+              var ly = gy + (f === 0 ? 1.9 : 4.5) + 0.4;
+              var lz = d / 2 + 0.06;
+              winList.push([cx + lx * Math.cos(ry) + lz * Math.sin(ry), ly, cz - lx * Math.sin(ry) + lz * Math.cos(ry), ry]);
+            }
+          }
+          count++;
+        }
+        var winMat = cmat(0x241c16, 0.85);
+        ctx.instanced(new T.BoxGeometry(0.72, 1.1, 0.1), winMat, winList, { cast: false, receive: false });
+        console.log('[CONST] houses', count, 'windows', winList.length);
+      })();
+
+      // 6.6 城内火头与黑烟（炮击引发的火灾）
+      var fires = [];
+      function addSmoke(x, y0, z, o) {
+        // 每根烟柱由 4 枚错相精灵组成连续上升的烟团
+        var base = rnd();
+        for (var q = 0; q < 7; q++) {
+          var mat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0, depthWrite: false, color: o.color || 0x504b46 });
+          var sp = new T.Sprite(mat); sp.position.set(x, y0, z); sp.scale.set(1, 1, 1); ctx.scene.add(sp);
+          smokes.push({ sp: sp, mat: mat, x: x, y0: y0, z: z, h: o.h || 38, spd: o.spd || 0.06, size: (o.size || 6.5) * (0.86 + q * 0.045), wind: o.wind === undefined ? 3.2 : o.wind, op: (o.op || 0.5) * 0.62, ph: base + q / 7 });
+        }
+      }
+      function addFire(x, y, z, s, color) {
+        var mat = new T.SpriteMaterial({ map: texFire, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending, color: color || 0xff9a4a });
+        var sp = new T.Sprite(mat); sp.position.set(x, y, z); sp.scale.set(s, s * 1.4, 1); ctx.scene.add(sp);
+        fires.push({ sp: sp, mat: mat, s: s, ph: rnd() * 6.28, spd: 6 + rnd() * 5 });
+        return sp;
+      }
+      // 城内燃烧的房屋（靠近城墙处，从墙头上方可见烟柱）
+      addFire(26, H(26, -94) + 5.5, -94, 5.2); addSmoke(27, H(27, -94) + 7, -94, { h: 46, size: 7.5, spd: 0.062, wind: 3.6, op: 0.55, color: 0x47423e });
+      addFire(-16, H(-16, -106) + 5, -106, 4.2); addSmoke(-15, H(-15, -106) + 6.5, -106, { h: 36, size: 6.0, spd: 0.07, wind: 3.0, op: 0.45, color: 0x5a544c });
+      addFire(-42, H(-42, -90) + 4.5, -90, 3.4); addSmoke(-41, H(-41, -90) + 6, -90, { h: 30, size: 5.0, spd: 0.075, wind: 2.8, op: 0.4, color: 0x57504a });
+      // 缺口处的大火与浓烟（前线）
+      addFire(16.6, 3.2, -51.6, 4.6, 0xff8a3c); addFire(18.4, 2.2, -49.8, 3.4, 0xffa050);
+      addSmoke(17.2, 4.4, -51.2, { h: 34, size: 6.4, spd: 0.085, wind: 3.4, op: 0.6, color: 0x3c3834 });
+      // 城墙台地上的迫击小火点（落点附近）
+      addFire(6.6, 1.0, -56.8, 2.4, 0xff9440); addSmoke(6.8, 2.2, -56.6, { h: 16, size: 3.6, spd: 0.11, wind: 2.4, op: 0.36, color: 0x6e675c });
+      // 内城墙顶被点燃的木质战棚（默认机位正前上方的火与烟柱）
+      box(2.9, 0.26, 1.5, 8.2, 13.6, -65.3, woodMat, {});
+      box(0.18, 1.7, 0.18, 7.3, 14.4, -64.75, woodMat, {});
+      box(0.18, 1.7, 0.18, 9.1, 14.4, -64.75, woodMat, {});
+      addFire(8.2, 15.0, -64.8, 4.6, 0xff8736); addFire(7.2, 15.5, -64.8, 3.0, 0xffa050);
+      addSmoke(8.4, 15.2, -64.8, { h: 44, size: 5.4, spd: 0.07, wind: 2.4, op: 0.5, color: 0x34302c });
+      // 城外营地炊烟
+      addSmoke(33.5, H(33.5, 23) + 1.6, 23, { h: 18, size: 3.2, spd: 0.1, wind: 2.0, op: 0.32, color: 0x8a8378 });
+      addSmoke(-52, H(-52, 12) + 1.6, 12, { h: 16, size: 3.0, spd: 0.11, wind: 2.0, op: 0.3, color: 0x8a8378 });
+// ============================================================
+      //  7. 箭矢齐射、晨云、飞鸟、薄雾
+      // ============================================================
+      // 7.1 箭矢（双方对射，抛物线飞行）
+      var arrows = [];
+      (function arrowVolleys() {
+        var shaftMat = cmat(0x4a3826, 0.9), headMat = cmat(0x6a6a68, 0.5, 0.5), fletchMat = cmat(0xd8cfba, 0.9);
+        function mkArrow() {
+          var g = new T.Group();
+          var sh = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 0.95, 4), shaftMat); sh.rotation.x = Math.PI / 2; g.add(sh);
+          var hd = new T.Mesh(new T.ConeGeometry(0.038, 0.12, 4), headMat); hd.rotation.x = -Math.PI / 2; hd.position.z = -0.52; g.add(hd);
+          var fl = new T.Mesh(new T.BoxGeometry(0.085, 0.012, 0.15), fletchMat); fl.position.z = 0.4; g.add(fl);
+          g.visible = false; ctx.scene.add(g);
+          return g;
+        }
+        // 奥斯曼射向城头（从 z≈-30 射向 z≈-64 城头）
+        for (var i = 0; i < 24; i++) {
+          var x0 = -30 + rnd() * 64, z0 = -31.5 - rnd() * 2.5;
+          var x1 = x0 + (rnd() - 0.5) * 9 + 2.0, y1 = 13.4 + rnd() * 3.6, z1 = -64.2;
+          arrows.push({ m: mkArrow(), x0: x0, y0: H(x0, z0) + 1.45, z0: z0, x1: x1, y1: y1, z1: z1, T: 1.55 + rnd() * 0.5, P: 2.1 + rnd() * 2.4, ph: rnd() * 8, arc: 7 + rnd() * 4 });
+        }
+        // 拜占庭射向敌阵（从城头射向 z≈-29）
+        for (var j = 0; j < 20; j++) {
+          var bx = -26 + rnd() * 52, y0 = 13.6 + rnd() * 0.8, bz = -64.6;
+          var tx = bx + (rnd() - 0.5) * 10, tz = -27 - rnd() * 5;
+          arrows.push({ m: mkArrow(), x0: bx, y0: y0, z0: bz, x1: tx, y1: H(tx, tz) + 1.2, z1: tz, T: 1.75 + rnd() * 0.5, P: 2.4 + rnd() * 2.6, ph: rnd() * 9, arc: 8 + rnd() * 4 });
+        }
+        // 外城墙射向护板后弓手（短距）
+        for (var k = 0; k < 10; k++) {
+          var ox = -30 + rnd() * 58;
+          arrows.push({ m: mkArrow(), x0: ox, y0: 9.6 + rnd() * 1.6, z0: -49.8, x1: ox + (rnd() - 0.5) * 6, y1: 1.3 + rnd(), z1: -33.5 - rnd() * 1.5, T: 0.85 + rnd() * 0.25, P: 2.2 + rnd() * 2.2, ph: rnd() * 7, arc: 2.6 + rnd() * 1.6 });
+        }
+        // 城头越过默认机位、射向前景的箭（近景纵深）
+        for (var m = 0; m < 14; m++) {
+          var fx0 = -6 + rnd() * 14, fz1 = -12 - rnd() * 12;
+          arrows.push({ m: mkArrow(), x0: fx0, y0: 13.9 + rnd() * 0.8, z0: -64.4, x1: fx0 + (rnd() - 0.5) * 8, y1: 0.5 + rnd() * 1.2, z1: fz1, T: 2.0 + rnd() * 0.5, P: 2.2 + rnd() * 2.6, ph: rnd() * 8, arc: 8 + rnd() * 3.5 });
+        }
+      })();
+
+      // 7.2 清晨云层（精灵云片）
+      var clouds = [];
+      (function skyClouds() {
+        var defs = [
+          [-70, 96, -300, 170, 0.78, 0xfff2e0], [90, 118, -380, 220, 0.72, 0xfff0dc], [-170, 86, -240, 130, 0.66, 0xf6e8d6], [-14, 80, -255, 150, 0.72, 0xfff4e4], [58, 104, -320, 200, 0.7, 0xffeed8],
+          [30, 72, -250, 120, 0.6, 0xfff4e2], [210, 100, -300, 160, 0.68, 0xffe8cc], [-260, 110, -340, 190, 0.7, 0xecdccb],
+          [140, 132, -430, 240, 0.64, 0xf8ecdc], [-20, 160, -470, 260, 0.58, 0xeaded4],
+          [60, 92, 300, 190, 0.72, 0xfff0dc], [-150, 104, 260, 170, 0.66, 0xefe2d2], [230, 96, 220, 150, 0.66, 0xf6e8d6],
+          [-290, 120, 120, 180, 0.64, 0xecdfd0], [300, 112, -60, 170, 0.62, 0xf6e8d8], [-240, 98, -80, 150, 0.6, 0xefe2d4],
+          [110, 84, -140, 120, 0.56, 0xfff4e2], [-120, 88, -160, 130, 0.58, 0xfaeedc]
+        ];
+        defs.forEach(function (d) {
+          var mat = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: d[4], depthWrite: false, color: d[5] });
+          var sp = new T.Sprite(mat); sp.position.set(d[0], d[1], d[2]); sp.scale.set(d[3], d[3] * 0.46, 1);
+          ctx.scene.add(sp);
+          clouds.push({ sp: sp, x: d[0], ph: rnd() * 6.28, amp: 10 + rnd() * 16 });
+        });
+      })();
+
+      // 7.3 低空薄雾（城内与河岸方向的晨霭）
+      var hazes = [];
+      (function haze() {
+        var defs = [[-40, 26, -150, 260, 44, 0.2, 0xffe6c8], [70, 24, -130, 220, 38, 0.18, 0xf6dcc0], [0, 34, -230, 320, 52, 0.2, 0xf2dcc6], [-120, 18, -70, 150, 26, 0.16, 0xe8d6c2], [140, 18, -60, 140, 26, 0.15, 0xe8d6c2]];
+        defs.forEach(function (d) {
+          var mat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: d[5], depthWrite: false, color: d[6] });
+          var sp = new T.Sprite(mat); sp.position.set(d[0], d[1], d[2]); sp.scale.set(d[3], d[4], 1); ctx.scene.add(sp);
+          hazes.push({ sp: sp, x: d[0], ph: rnd() * 6.28 });
+        });
+      })();
+
+      // 7.4 飞鸟（绕圣索菲亚穹顶盘旋）
+      var birds = [];
+      (function birdFlock() {
+        var tb = ctx.makeTex(32, 16, function (g, W, H) {
+          g.clearRect(0, 0, W, H);
+          g.strokeStyle = '#2a2826'; g.lineWidth = 2; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(3, 10); g.quadraticCurveTo(9, 4, 16, 9); g.quadraticCurveTo(23, 4, 29, 10); g.stroke();
+        });
+        for (var i = 0; i < 16; i++) {
+          var mat = new T.SpriteMaterial({ map: tb, transparent: true, opacity: 0.82, depthWrite: false, color: 0x3a3632 });
+          var sp = new T.Sprite(mat); ctx.scene.add(sp);
+          var s = 2.2 + rnd() * 1.8;
+          sp.scale.set(s, s * 0.5, 1);
+          birds.push({ sp: sp, cx: 6 + (rnd() - 0.5) * 20, cy: 54 + rnd() * 26, cz: -180 + (rnd() - 0.5) * 26, r: 16 + rnd() * 34, spd: 0.16 + rnd() * 0.14, ph: rnd() * 6.28, fl: 5 + rnd() * 4, s: s });
+        }
+        for (var j = 0; j < 6; j++) {
+          var mat2 = new T.SpriteMaterial({ map: tb, transparent: true, opacity: 0.78, depthWrite: false, color: 0x322e2a });
+          var sp2 = new T.Sprite(mat2); ctx.scene.add(sp2);
+          var s2 = 1.1 + rnd() * 0.8; sp2.scale.set(s2, s2 * 0.5, 1);
+          birds.push({ sp: sp2, cx: -10 + rnd() * 30, cy: 26 + rnd() * 10, cz: -40 + rnd() * 16, r: 10 + rnd() * 16, spd: 0.22 + rnd() * 0.14, ph: rnd() * 6.28, fl: 6 + rnd() * 4, s: s2 });
+        }
+      })();
+
+      // 7.5 营地篝火烟（把 campSmokes 转成真实精灵）
+      campSmokes.forEach(function (c) {
+        for (var q = 0; q < 5; q++) {
+          var mat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0, depthWrite: false, color: 0x9a9288 });
+          var sp = new T.Sprite(mat); sp.position.set(c.x, c.y, c.z); sp.scale.set(1, 1, 1); ctx.scene.add(sp);
+          smokes.push({ sp: sp, mat: mat, x: c.x, y0: c.y, z: c.z, h: c.h, spd: c.spd, size: c.size, wind: c.wind, op: c.op * 0.72, ph: c.ph + q / 5 });
+        }
+      });
+
+      // 7.5b 前景道具：插地箭矢、散石、近景弓手与画框战旗
+      (function foreground() {
+        [[-2.2, -15.6, 0.18], [-1.4, -16.4, -0.3], [2.3, -15.2, 0.12], [3.4, -16.8, -0.2], [-3.6, -14.6, 0.3], [0.6, -17.2, 0.05], [-5.2, -17.8, -0.12], [4.6, -9.8, 0.2]].forEach(function (a) {
+          var gy = H(a[0], a[1]);
+          strut(a[0], gy, a[1], a[0] + Math.sin(a[2]) * 0.5, gy + 0.92, a[1] + Math.cos(a[2]) * 0.24, 0.016, cmat(0x4a3826, 0.9), null, 4);
+          strut(a[0] + Math.sin(a[2]) * 0.46, gy + 0.84, a[1] + Math.cos(a[2]) * 0.22, a[0] + Math.sin(a[2]) * 0.52, gy + 1.0, a[1] + Math.cos(a[2]) * 0.26, 0.045, cmat(0xcfc4ac, 0.9), null, 4);
+        });
+        var rocks = [];
+        for (var i = 0; i < 34; i++) {
+          var x = (rnd() - 0.5) * 13, z = -5 - rnd() * 21;
+          if (Math.abs(x) < 1.8) continue;
+          var s = 0.07 + rnd() * 0.15;
+          rocks.push([x, H(x, z) + s * 0.45, z, rnd() * 6.28, s, s * 0.7, s]);
+        }
+        ctx.instanced(new T.SphereGeometry(1, 6, 4), cmat(0x35322d, 0.96), rocks);
+        // 近景弓手（左侧）
+        makeSoldier(-2.75, H(-2.75, -13.4), -13.4, 2.45, 'stand', UNI_JAN_A);
+        makeSoldier(-3.55, H(-3.55, -13.9), -13.9, 2.2, 'crouch', UNI_AZAB);
+        // 近景奥斯曼战旗（右侧画框）
+        addFlag(texFlagOM, 2.5, 1.55, 2.5, H(2.5, -13.0) + 6.9, -13.0, 0.26, { poleH: 6.9, amp: 0.4, sp: 4.6 });
+      })();
+
+      // 7.6 场景统计
+      var stats = { objects: 0, meshes: 0, inst: 0, tris: 0 };
+      ctx.scene.traverse(function (o) {
+        stats.objects++;
+        if (o.isMesh) {
+          stats.meshes++;
+          var gg = o.geometry;
+          var tri = gg.index ? gg.index.count / 3 : (gg.attributes.position ? gg.attributes.position.count / 3 : 0);
+          if (o.isInstancedMesh) { stats.inst += o.count; tri *= o.count; }
+          stats.tris += tri;
+        }
+      });
+      console.log('[CONST] built', JSON.stringify(stats), 'flags', flags.length, 'flashes', flashes.length, 'arrows', arrows.length, 'smokes', smokes.length);
+
+      // ============================================================
+      //  8. 逐帧动画
+      // ============================================================
+      var _v0 = new T.Vector3(), _v1 = new T.Vector3();
+      ctx.onFrame(function (time, dt) {
+        var t = time;
+        // 巨炮 / 炮组：炮口焰 + 炮烟
+        for (var i = 0; i < flashes.length; i++) {
+          var f = flashes[i];
+          var u = (t + f.ph) % f.P; if (u < 0) u += f.P;
+          if (u < f.tl) {
+            var k = u / f.tl;
+            f.sp.visible = true;
+            var sc = f.size * (0.72 + 0.55 * k);
+            f.sp.scale.set(sc, sc, 1);
+            f.mat.opacity = Math.max(0, 1 - k * 0.88);
+          } else f.sp.visible = false;
+          if (f.light) {
+            if (u < f.tl * 5) f.light.intensity = f.li * Math.exp(-u / (f.tl * 1.6)) * (0.82 + 0.18 * Math.sin(t * 42));
+            else f.light.intensity = 0;
+          }
+          // 炮烟：4 团烟团沿射向推出并上浮扩散
+          for (var j = 0; j < f.puffs.length; j++) {
+            var pf = f.puffs[j];
+            var ta = u - j * 0.07;
+            if (ta > 0 && ta < f.dur && u > f.tl * 0.35) {
+              var p = ta / f.dur;
+              pf.sp.visible = true;
+              var trv = p * f.travel * (0.65 + j * 0.22);
+              var up = p * (1.8 + j * 1.15) * f.sSize * 0.28;
+              var side = Math.sin(p * 2.6 + j * 2.1) * 0.8 * f.sSize * 0.2;
+              pf.sp.position.set(f.x + f.dx * trv + side, f.y + f.dy * trv + up, f.z + f.dz * trv);
+              var s2 = f.sSize * (0.32 + p * 1.05) * (0.72 + j * 0.16);
+              pf.sp.scale.set(s2, s2 * 0.9, 1);
+              pf.mat.opacity = 0.58 * Math.pow(Math.sin(Math.PI * Math.min(1, p * 1.04)), 0.7) * (1 - p * 0.35) / (1 + j * 0.35);
+            } else pf.sp.visible = false;
+          }
+        }
+        // 落点尘爆
+        for (i = 0; i < impacts.length; i++) {
+          var im = impacts[i];
+          var ui = (t + im.ph) % im.P; if (ui < 0) ui += im.P;
+          if (ui < im.tl) {
+            var ki = ui / im.tl;
+            im.sp.visible = true;
+            var si = im.size * (0.6 + 0.7 * ki);
+            im.sp.scale.set(si, si, 1); im.mat.opacity = 0.85 * (1 - ki);
+          } else im.sp.visible = false;
+          for (var j2 = 0; j2 < im.puffs.length; j2++) {
+            var q = im.puffs[j2];
+            var tb2 = ui - j2 * 0.08;
+            if (tb2 > 0 && tb2 < im.dur) {
+              var pb = tb2 / im.dur;
+              q.sp.visible = true;
+              q.sp.position.set(im.x + Math.sin(pb * 3 + j2) * 0.9 * im.sSize * 0.22, im.y + pb * im.up * (1.2 + j2 * 0.55), im.z + pb * im.back * (0.6 + j2 * 0.3));
+              var sb = im.sSize * (0.28 + pb * 1.0) * (0.72 + j2 * 0.14);
+              q.sp.scale.set(sb, sb * 0.92, 1);
+              q.mat.opacity = (j2 < 3 ? 0.62 : 0.36) * Math.sin(Math.PI * Math.min(1, pb * 1.05)) * (1 - pb * 0.2);
+            } else q.sp.visible = false;
+          }
+        }
+        // 烟柱（城内火头 / 缺口 / 炊烟）
+        for (i = 0; i < smokes.length; i++) {
+          var sm = smokes[i];
+          var p2 = (t * sm.spd + sm.ph) % 1; if (p2 < 0) p2 += 1;
+          sm.sp.position.set(sm.x + sm.wind * p2 * p2 * 2.2 + Math.sin(p2 * 5.0 + sm.ph * 6.28) * 1.6, sm.y0 + p2 * sm.h, sm.z + Math.cos(p2 * 3.6 + sm.ph * 4) * 1.2);
+          var sc3 = sm.size * (0.34 + p2 * 1.8);
+          sm.sp.scale.set(sc3, sc3 * 1.04, 1);
+          sm.mat.opacity = sm.op * Math.pow(Math.sin(Math.PI * Math.min(1, p2 * 1.05)), 0.75) * (1 - p2 * 0.3);
+        }
+        // 火焰闪烁
+        for (i = 0; i < fires.length; i++) {
+          var ff = fires[i];
+          var fl = 1.0 + 0.22 * Math.sin(t * ff.spd + ff.ph) + 0.12 * Math.sin(t * ff.spd * 1.7 + ff.ph * 2.3);
+          ff.sp.scale.set(ff.s * fl * 0.94, ff.s * 1.42 * fl, 1);
+          ff.mat.opacity = 0.66 + 0.28 * Math.sin(t * ff.spd * 0.8 + ff.ph * 1.3);
+        }
+        // 篝火
+        for (i = 0; i < campFires.length; i++) {
+          var cf = campFires[i];
+          var fs = cf.base * (0.9 + 0.16 * Math.sin(t * 7.2 + cf.ph) + 0.08 * Math.sin(t * 13.1 + cf.ph * 2));
+          cf.sp.scale.set(fs, fs * 1.36, 1);
+          cf.mat.opacity = 0.78 + 0.16 * Math.sin(t * 9 + cf.ph);
+          cf.glow.material.opacity = 0.34 + 0.1 * Math.sin(t * 6.4 + cf.ph) + (cf.big ? 0.08 : 0);
+        }
+        campLight1.intensity = 2.1 + 0.5 * Math.sin(t * 8.4) + 0.24 * Math.sin(t * 15.1 + 1.1);
+        campLight2.intensity = 2.0 + 0.46 * Math.sin(t * 7.7 + 2.0) + 0.22 * Math.sin(t * 14.2);
+        // 箭矢抛物线飞行
+        for (i = 0; i < arrows.length; i++) {
+          var ar = arrows[i];
+          var ua = ((t + ar.ph) % ar.P) / ar.T;
+          if (ua < 0 || ua > 1) { ar.m.visible = false; continue; }
+          var uu = ua;
+          _v0.set(ar.x0 + (ar.x1 - ar.x0) * uu, ar.y0 + (ar.y1 - ar.y0) * uu + ar.arc * 4 * uu * (1 - uu), ar.z0 + (ar.z1 - ar.z0) * uu);
+          var u2 = Math.min(1, uu + 0.03);
+          _v1.set(ar.x0 + (ar.x1 - ar.x0) * u2, ar.y0 + (ar.y1 - ar.y0) * u2 + ar.arc * 4 * u2 * (1 - u2), ar.z0 + (ar.z1 - ar.z0) * u2);
+          ar.m.position.copy(_v0);
+          ar.m.lookAt(_v1);
+          ar.m.visible = true;
+        }
+        // 云层缓移
+        for (i = 0; i < clouds.length; i++) {
+          var cl = clouds[i];
+          cl.sp.position.x = cl.x + Math.sin(t * 0.011 + cl.ph) * cl.amp;
+        }
+        // 薄雾轻摆
+        for (i = 0; i < hazes.length; i++) {
+          var hz = hazes[i];
+          hz.sp.position.x = hz.x + Math.sin(t * 0.02 + hz.ph) * 10;
+        }
+        // 飞鸟盘旋
+        for (i = 0; i < birds.length; i++) {
+          var bd = birds[i];
+          var a2 = t * bd.spd + bd.ph;
+          bd.sp.position.set(bd.cx + Math.cos(a2) * bd.r, bd.cy + Math.sin(a2 * 1.7 + bd.ph) * 2.4, bd.cz + Math.sin(a2) * bd.r * 0.72);
+          var wf = 0.55 + 0.45 * Math.abs(Math.sin(t * bd.fl + bd.ph));
+          bd.sp.scale.set(bd.s, bd.s * 0.52 * wf, 1);
+        }
+        // 旗帜飘动
+        for (i = 0; i < flags.length; i++) {
+          var flag = flags[i], pa = flag.geo.attributes.position, base = flag.base;
+          for (var vi = 0; vi < pa.count; vi++) {
+            var lx = base[vi * 3], kk = lx / flag.w;
+            pa.setZ(vi, (Math.sin(lx * 2.7 - t * flag.sp + flag.ph) * flag.amp + Math.sin(lx * 5.2 - t * flag.sp * 1.55 + flag.ph * 2.1) * flag.amp * 0.34) * kk);
+          }
+          pa.needsUpdate = true;
+          flag.geo.computeVertexNormals();
+        }
+      });
+    }
+  };
+
+  // ============================================================
+  //  utils
+  // ============================================================
+  var seed = 20261216;
+  function rand() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rr(a, b) { return a + (b - a) * rand(); }
+  function pick(arr) { return arr[Math.floor(rand() * arr.length) % arr.length]; }
+  function deg(d) { return d * Math.PI / 180; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function gauss() { return (rand() + rand() + rand() + rand() + rand() + rand() - 3) * 0.72; }
+  function rgba(hex, a) {
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  // direction on sphere: az=0 faces -Z, positive az turns right (+X)
+  function dirPos(azDeg, elDeg, r) {
+    var a = deg(azDeg), e = deg(elDeg);
+    return new THREE.Vector3(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, -Math.cos(a) * Math.cos(e) * r);
+  }
+
+
+  // ============================================================
+  //  renderer / scene / camera
+  // ============================================================
+  var canvas = document.getElementById('scene');
+  // MSAA ("antialias: true") is disabled: edges are resolved by the temporal anti-aliasing
+  // pipeline below (sub-pixel jitter + reprojected history + neighbourhood clamp).
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = envVal(SCENE.env, 'exposure', 1.0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  var scene = new THREE.Scene();
+  // linear value: the TAA present pass sRGB-encodes the final image (sky dome covers the
+  // clear colour anyway, this just keeps the fallback colour consistent)
+  scene.background = new THREE.Color(envVal(SCENE.env, 'background', 0x1b2a40)).convertSRGBToLinear();
+  var fogCfg = envVal(SCENE.env, 'fog', [0xdcb9a4, 60, 520]);
+  scene.fog = new THREE.Fog(fogCfg[0], fogCfg[1], fogCfg[2]);
+
+  // v2：fov 可为数字或 [竖屏, 横屏]（默认 [76, 64]）；pitch 为初始俯仰（默认 0.03）；idle 控制开场漂移
+  function sceneFov(portrait) {
+    var f = envVal(SCENE.env, 'fov', [76, 64]);
+    if (typeof f === 'number') return f;
+    if (f && f.length) return portrait ? f[0] : f[1];
+    return portrait ? 76 : 64;
+  }
+  var INIT_PITCH = envVal(SCENE.env, 'pitch', 0.03);
+  var IDLE_CFG = envVal(SCENE.env, 'idle', {});
+  var VIEWPOINT = new THREE.Vector3().fromArray(envVal(SCENE.env, 'viewpoint', [0, 1.62, 10.2]));
+  var camera = new THREE.PerspectiveCamera(sceneFov(true), window.innerWidth / window.innerHeight, 0.08, 1600);
+  camera.position.copy(VIEWPOINT);
+  camera.rotation.order = 'YXZ';
+  camera.quaternion.setFromEuler(new THREE.Euler(INIT_PITCH, 0, 0, 'YXZ'));
+  scene.add(camera);
+
+  var MAX_ANISO = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+
+  function makeTex(w, h, draw, linear) {
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d');
+    draw(g, w, h);
+    var t = new THREE.CanvasTexture(cv);
+    t.encoding = linear ? THREE.LinearEncoding : THREE.sRGBEncoding;
+    t.anisotropy = MAX_ANISO;
+    return t;
+  }
+  var glowTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,.75)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,.22)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  var dotTex = makeTex(64, 64, function (g, W, H) {
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,.9)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+
+
+
+// ============================================================
+  //  ENGINE v2 — 环境自动构建（天空 / 太阳 / 灯光）与建模上下文（兼容 v1 场景模型）
+  //  （模板外壳：一般不需要修改，新场景只改上方 SCENE MODEL 区块）
+  // ============================================================
+  var frameCallbacks = [];
+
+  function envVal(obj, key, def) { return (obj && obj[key] !== undefined) ? obj[key] : def; }
+
+  (function buildEnvironment() {
+    var env = SCENE.env || {};
+
+    // ---- 天空渐变天穹（由 env.sky 色标 [位置0~1, 颜色] 生成）----
+    var skyStops = envVal(env, 'sky', [[0.0, '#0b1a36'], [0.45, '#7b7fa6'], [0.5, '#f2c8a8'], [1.0, '#6b6e78']]);
+    var skyTex = makeTex(16, 512, function (g, W, H) {
+      var gr = g.createLinearGradient(0, 0, 0, H);
+      for (var i = 0; i < skyStops.length; i++) gr.addColorStop(skyStops[i][0], skyStops[i][1]);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    });
+    var skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(600, 32, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    scene.add(skyDome);
+
+    // ---- 半球天光 ----
+    var hemi = envVal(env, 'hemi', {});
+    scene.add(new THREE.HemisphereLight(envVal(hemi, 'sky', 0x93b4ff), envVal(hemi, 'ground', 0x9a8f88), envVal(hemi, 'intensity', 0.5)));
+
+    // ---- 主方向光（太阳） + 静态阴影 ----
+    var sunCfg = envVal(env, 'sun', {});
+    var SUN_AZ = envVal(sunCfg, 'az', -70), SUN_EL = envVal(sunCfg, 'el', 28);
+    var sunTarget = new THREE.Object3D();
+    sunTarget.position.set(0, 0, envVal(env, 'sunTargetZ', -2.5));
+    scene.add(sunTarget);
+    var sun = new THREE.DirectionalLight(envVal(sunCfg, 'color', 0xffd2a6), envVal(sunCfg, 'intensity', 2.2));
+    sun.position.copy(dirPos(SUN_AZ, SUN_EL, 85)).add(sunTarget.position);
+    sun.target = sunTarget;
+    sun.castShadow = true;
+    var shadowRes = renderer.capabilities.isWebGL2 ? 3072 : 2048;
+    sun.shadow.mapSize.set(shadowRes, shadowRes);
+    var shR = envVal(sunCfg, 'shadow', 26);
+    sun.shadow.camera.near = 6; sun.shadow.camera.far = 180;
+    sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
+    sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
+    sun.shadow.bias = envVal(sunCfg, 'bias', -0.0004);
+    sun.shadow.normalBias = envVal(sunCfg, 'normalBias', 0.03);
+    scene.add(sun);
+
+    // ---- 冷色补光（与主光相对一侧，模拟天空漫射）----
+    var fill = envVal(env, 'fill', {});
+    if (fill !== false) {
+      var fillLight = new THREE.DirectionalLight(envVal(fill, 'color', 0x9fc2ff), envVal(fill, 'intensity', 0.34));
+      fillLight.position.copy(dirPos(SUN_AZ + envVal(fill, 'azOff', 150), envVal(fill, 'el', 45), 60));
+      scene.add(fillLight);
+    }
+
+    // ---- 环境光（少量，兜底）----
+    var ambI = envVal(env, 'ambient', 0.05);
+    if (ambI > 0) scene.add(new THREE.AmbientLight(envVal(env, 'ambientColor', 0xc4d4f0), ambI));
+
+    // ---- 太阳光晕（转到主光方向时可见；sun.halo:false 可关闭）----
+    if (envVal(sunCfg, 'halo', true) !== false) {
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'halo', 0xffc890), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      halo.position.copy(dirPos(SUN_AZ, SUN_EL, 520));
+      var hs = envVal(sunCfg, 'haloScale', 120); halo.scale.set(hs, hs, 1); scene.add(halo);
+      var core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: envVal(sunCfg, 'core', 0xfff4e0), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      core.position.copy(dirPos(SUN_AZ, SUN_EL, 510));
+      var cs = envVal(sunCfg, 'coreScale', 34); core.scale.set(cs, cs, 1); scene.add(core);
+    }
+  })();
+
+  // ---- 建模上下文：SCENE.build(ctx) 可用的全部工具 ----
+  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0.0, envMapIntensity: 0.8 }, o)); }
+  var aoTex = makeTex(128, 128, function (g, W, H) {
+    var gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(10,14,24,.55)');
+    gr.addColorStop(0.6, 'rgba(10,14,24,.22)');
+    gr.addColorStop(1, 'rgba(10,14,24,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  });
+  function addAO(x, z, r, op) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, z); m.renderOrder = 1;
+    scene.add(m);
+    return m;
+  }
+  // ---- v2 新增建模工具：颜色 / 贴图 / 平涂与精灵 / 光晕 / 实例化 / 场景控制 ----
+  function color(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
+  function rep(tex, rx, ry) {
+    var t = tex.clone(); t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry === undefined ? rx : ry);
+    return t;
+  }
+  function nearest(tex) {
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  function pixTex(draw, size) {
+    var S = size || 16;
+    var t = makeTex(S, S, function (g) { draw(g, S); });
+    nearest(t);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  function sprite(w, h, draw, scale) {
+    var S = scale || 10;
+    var t = makeTex(w * S, h * S, function (g) { g.save(); g.scale(S, S); draw(g); g.restore(); });
+    nearest(t);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  }
+  function rect(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+  function px(g, x, y, c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+  function flat(o) { return new THREE.MeshBasicMaterial(Object.assign({ toneMapped: false }, o)); }
+  function sprMat(tex, o) { return flat(Object.assign({ map: tex, transparent: true, alphaTest: 0.42, side: THREE.DoubleSide }, o)); }
+  function spriteGeo(w, h) { var g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2, 0); return g; }
+  function addSprite(tex, w, h, x, baseY, z, o) {
+    var m = new THREE.Mesh(spriteGeo(w, h), sprMat(tex, o));
+    m.position.set(x, baseY, z);
+    scene.add(m); return m;
+  }
+  function addSpriteC(tex, w, h, x, y, z, o) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sprMat(tex, o));
+    m.position.set(x, y, z);
+    scene.add(m); return m;
+  }
+  function addGlow(x, y, z, gs, c, op) {
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: c === undefined ? 0xffffff : c,
+      transparent: true, opacity: op === undefined ? 0.6 : op,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    sp.position.set(x, y, z); sp.scale.set(gs, gs, 1);
+    scene.add(sp); return sp;
+  }
+  function addInstanced(geo, mat, list, o) {
+    if (!list || !list.length) return null;
+    var im = new THREE.InstancedMesh(geo, mat, list.length);
+    var m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), eul = new THREE.Euler();
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      pos.set(it[0], it[1], it[2]);
+      var ry = it[3] || 0;
+      var sx = it[4] === undefined ? 1 : it[4];
+      var sy = it[5] === undefined ? sx : it[5];
+      var sz = it[6] === undefined ? sx : it[6];
+      if (ry) { eul.set(0, ry, 0); quat.setFromEuler(eul); } else { quat.identity(); }
+      scl.set(sx, sy, sz);
+      m4.compose(pos, quat, scl);
+      im.setMatrixAt(i, m4);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = !(o && o.cast === false);
+    im.receiveShadow = !(o && o.receive === false);
+    scene.add(im); return im;
+  }
+  var ctx = {
+    THREE: THREE, scene: scene, camera: camera, renderer: renderer,
+    std: std, flat: flat, sprMat: sprMat,
+    makeTex: makeTex, pixTex: pixTex, sprite: sprite, nearest: nearest, rep: rep, color: color,
+    glowTex: glowTex, dotTex: dotTex, aoTex: aoTex,
+    rect: rect, px: px, spriteGeo: spriteGeo, addSprite: addSprite, addSpriteC: addSpriteC, addGlow: addGlow,
+    instanced: addInstanced,
+    rand: rand, rr: rr, pick: pick, deg: deg, clamp: clamp, gauss: gauss, rgba: rgba, dirPos: dirPos,
+    ao: addAO,
+    refreshShadows: function () { renderer.shadowMap.needsUpdate = true; },
+    taaReset: function () { taa.reset(); },
+    onFrame: function (fn) { if (typeof fn === 'function') frameCallbacks.push(fn); }
+  };
+  if (typeof SCENE.build === 'function') SCENE.build(ctx);
+
+  // ============================================================
+  //  environment reflection capture + PMREM IBL + 静态阴影（不需要修改）
+  // ============================================================
+  var envRT = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  var cubeCam = new THREE.CubeCamera(0.4, 1400, envRT);
+  var ec = envVal(SCENE.env, 'envCapture', [0, 2.4, 2.2]);
+  cubeCam.position.set(ec[0], ec[1], ec[2]);
+  scene.add(cubeCam);
+  var envPMREM = null;
+  // v2：可重抓的环境反射 + PMREM IBL（追加 / 挪动物体或改天空后调用 ctx.recaptureEnv()）
+  function recaptureEnvironment() {
+    var prevShadow = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
+    cubeCam.update(renderer, scene);
+    renderer.shadowMap.enabled = prevShadow;
+    try {
+      if (typeof THREE.PMREMGenerator !== 'function') return;
+      var pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileCubemapShader();
+      if (envPMREM && envPMREM.dispose) envPMREM.dispose();
+      envPMREM = pmrem.fromCubemap(envRT.texture);
+      scene.environment = envPMREM.texture;
+      pmrem.dispose();
+    } catch (err) {
+      scene.environment = envPMREM ? envPMREM.texture : null;
+    }
+  }
+  recaptureEnvironment();
+  ctx.recaptureEnv = recaptureEnvironment;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
+  // ============================================================
+  //  temporal anti-aliasing (TAA) pipeline — replaces MSAA
+  //  - scene renders into an offscreen target with sub-pixel camera jitter
+  //    (Halton 2,3). ACES tone mapping stays baked into the materials,
+  //    the target holds tone-mapped linear colour; the present pass only
+  //    applies the sRGB encode.
+  //  - history is reprojected with the camera rotation delta only. The
+  //    viewpoint never translates (pure gyro/touch look-around), so that
+  //    reprojection is exact for every static pixel.
+  //  - a 3x3 neighbourhood clamp on the current frame removes ghosting
+  //    from the few moving things (see the ctx.onFrame callbacks registered in SCENE.build).
+  // ============================================================
+  var taa = (function () {
+    var gl = renderer.getContext();
+    var halfOK = false;
+    try {
+      if (renderer.capabilities.isWebGL2) {
+        halfOK = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+      } else {
+        halfOK = !!(gl.getExtension('OES_texture_half_float') && gl.getExtension('OES_texture_half_float_linear') && gl.getExtension('EXT_color_buffer_half_float'));
+      }
+    } catch (err) { halfOK = false; }
+
+    var JITTER_N = 8;
+    var jitter = [];
+    (function () {
+      function halton(i, b) { var f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+      for (var i = 0; i < JITTER_N; i++) jitter.push([halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+    })();
+
+    var quadScene = new THREE.Scene();
+    var quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    var quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
+    quadMesh.frustumCulled = false;
+    quadScene.add(quadMesh);
+    var QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+    var resolveMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tCurr: { value: null }, tHist: { value: null },
+        uReproj: { value: new THREE.Matrix3() },
+        uTexel: { value: new THREE.Vector2() },
+        uTanFov: { value: new THREE.Vector2() },
+        uBlend: { value: 0.15 }, uValid: { value: 0 }
+      },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tCurr; uniform sampler2D tHist;',
+        'uniform mat3 uReproj; uniform vec2 uTexel; uniform vec2 uTanFov;',
+        'uniform float uBlend; uniform float uValid;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec3 curr = texture2D(tCurr, vUv).rgb;',
+        '  if (uValid < 0.5) { gl_FragColor = vec4(curr, 1.0); return; }',
+        '  vec2 ndc = vUv * 2.0 - 1.0;',
+        '  vec3 d = vec3(ndc.x * uTanFov.x, ndc.y * uTanFov.y, -1.0);',
+        '  vec3 dp = uReproj * d;',            // current view dir -> previous frame's view dir
+        '  vec3 outc = curr;',
+        '  if (dp.z < -1e-4) {',
+        '    vec2 puv = (dp.xy / (-dp.z * uTanFov)) * 0.5 + 0.5;',
+        '    if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0) {',
+        '      vec3 hist = texture2D(tHist, puv).rgb;',
+        '      vec3 mn = curr, mx = curr;',
+        '      for (int j = -1; j <= 1; j++) {',
+        '        for (int i = -1; i <= 1; i++) {',
+        '          vec3 c = texture2D(tCurr, vUv + vec2(float(i), float(j)) * uTexel).rgb;',
+        '          mn = min(mn, c); mx = max(mx, c);',
+        '        }',
+        '      }',
+        '      hist = clamp(hist, mn, mx);',
+        '      outc = mix(hist, curr, uBlend);',
+        '    }',
+        '  }',
+        '  gl_FragColor = vec4(outc, 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+    var presentMat = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null }, uVig: { value: envVal(SCENE.env, 'vignette', 0.36) } },
+      vertexShader: QUAD_VS,
+      fragmentShader: [
+        'uniform sampler2D tSrc; uniform float uVig; varying vec2 vUv;',
+        'vec3 lin2srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }',
+        'void main(){',
+        '  vec3 c = clamp(texture2D(tSrc, vUv).rgb, 0.0, 1.0);',
+        // gentle lens vignette for photographic depth
+        '  vec2 q = vUv - 0.5;',
+        '  c *= clamp(1.0 - dot(q, q) * uVig, 0.0, 1.0);',
+        // tiny dither hides 8-bit banding when the half-float target is unavailable
+        '  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;',
+        '  c = clamp(c + n / 255.0, 0.0, 1.0);',
+        '  gl_FragColor = vec4(lin2srgb(c), 1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+
+    var state = {
+      hdr: halfOK, w: 0, h: 0, frame: 0, valid: false,
+      sceneRT: null, histA: null, histB: null, histIdx: 0,
+      baseProj: new THREE.Matrix4(), prevQuat: new THREE.Quaternion(),
+      qTmp: new THREE.Quaternion(), m4: new THREE.Matrix4(), m3: new THREE.Matrix3(),
+      tmpSize: new THREE.Vector2()
+    };
+    function makeRT(w, h, depth) {
+      var rt = new THREE.WebGLRenderTarget(w, h, {
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat, type: halfOK ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        depthBuffer: depth, stencilBuffer: false
+      });
+      rt.texture.generateMipmaps = false;
+      rt.texture.encoding = THREE.LinearEncoding;
+      return rt;
+    }
+    function disposeRTs() {
+      if (state.sceneRT) state.sceneRT.dispose();
+      if (state.histA) state.histA.dispose();
+      if (state.histB) state.histB.dispose();
+      state.sceneRT = state.histA = state.histB = null;
+    }
+    function reset() {
+      state.valid = false; state.frame = 0;
+      state.baseProj.copy(camera.projectionMatrix);
+    }
+    function resize() {
+      var s = renderer.getDrawingBufferSize(state.tmpSize);
+      var W = Math.max(1, Math.floor(s.x)), H = Math.max(1, Math.floor(s.y));
+      if (W === state.w && H === state.h && state.sceneRT) { reset(); return; }
+      disposeRTs();
+      state.w = W; state.h = H;
+      state.sceneRT = makeRT(W, H, true);
+      state.histA = makeRT(W, H, false);
+      state.histB = makeRT(W, H, false);
+      reset();
+    }
+    function render() {
+      if (!state.sceneRT) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      camera.updateMatrixWorld();
+      var j = jitter[state.frame % JITTER_N];
+      camera.projectionMatrix.copy(state.baseProj);
+      camera.projectionMatrix.elements[8] -= j[0] * 2 / state.w;  // sub-pixel NDC jitter
+      camera.projectionMatrix.elements[9] -= j[1] * 2 / state.h;
+
+      renderer.setRenderTarget(state.sceneRT);
+      renderer.render(scene, camera);
+      camera.projectionMatrix.copy(state.baseProj);
+
+      var readHist = state.histIdx === 0 ? state.histA : state.histB;
+      var writeHist = state.histIdx === 0 ? state.histB : state.histA;
+
+      state.qTmp.copy(state.prevQuat).conjugate().multiply(camera.quaternion); // q_prev^-1 * q_curr
+      state.m4.makeRotationFromQuaternion(state.qTmp);
+      state.m3.setFromMatrix4(state.m4);
+
+      var tf = Math.tan(camera.fov * Math.PI / 360);
+      resolveMat.uniforms.tCurr.value = state.sceneRT.texture;
+      resolveMat.uniforms.tHist.value = readHist.texture;
+      resolveMat.uniforms.uReproj.value.copy(state.m3);
+      resolveMat.uniforms.uTexel.value.set(1 / state.w, 1 / state.h);
+      resolveMat.uniforms.uTanFov.value.set(tf * camera.aspect, tf);
+      resolveMat.uniforms.uBlend.value = state.valid ? envVal(SCENE.env, 'taaBlend', 0.15) : 1.0;
+      resolveMat.uniforms.uValid.value = state.valid ? 1 : 0;
+
+      var prevAuto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(writeHist);
+      quadMesh.material = resolveMat;
+      renderer.render(quadScene, quadCam);
+
+      presentMat.uniforms.tSrc.value = writeHist.texture;
+      renderer.setRenderTarget(null);
+      quadMesh.material = presentMat;
+      renderer.render(quadScene, quadCam);
+      renderer.autoClear = prevAuto;
+
+      state.histIdx = 1 - state.histIdx;
+      state.valid = true;
+      state.frame++;
+      state.prevQuat.copy(camera.quaternion);
+    }
+    return { state: state, resize: resize, reset: reset, render: render };
+  })();
+  window.__taaInfo = function () { return { hdr: taa.state.hdr, w: taa.state.w, h: taa.state.h, frame: taa.state.frame, valid: taa.state.valid }; };
+  // v2：场景诊断（QA / 性能排查用）
+  window.__sceneInfo = function () {
+    var meshes = 0, instanced = 0, instances = 0, sprites = 0, points = 0, lines = 0, tris = 0;
+    scene.traverse(function (o) {
+      if (o.isSprite) { sprites++; return; }
+      if (o.isPoints) { points++; return; }
+      if (o.isLine) { lines++; return; }
+      if (!o.isMesh || !o.geometry) return;
+      meshes++;
+      var g = o.geometry;
+      var count = g.index ? g.index.count : (g.attributes && g.attributes.position ? g.attributes.position.count : 0);
+      var n = Math.round(count / 3);
+      if (o.isInstancedMesh) { instanced++; instances += o.count; n *= o.count; }
+      tris += n;
+    });
+    return {
+      three: THREE.REVISION, mode: orient.mode, started: state.started,
+      frame: taa.state.frame, hdr: taa.state.hdr, valid: taa.state.valid,
+      objects: scene.children.length, meshObjects: meshes, instancedMeshes: instanced, instances: instances,
+      sprites: sprites, points: points, lines: lines,
+      triangles: tris, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries
+    };
+  };
+  // v2：合成陀螺仪事件（QA 脚本用；等价于真实设备派发 deviceorientation）
+  window.__sceneGyro = function (alpha, beta, gamma) {
+    var ev = new Event('deviceorientation');
+    Object.defineProperty(ev, 'alpha', { value: alpha });
+    Object.defineProperty(ev, 'beta', { value: beta });
+    Object.defineProperty(ev, 'gamma', { value: gamma === undefined ? 0 : gamma });
+    Object.defineProperty(ev, 'absolute', { value: false });
+    window.dispatchEvent(ev);
+  };
+
+  // ============================================================
+  //  viewport / resize
+  // ============================================================
+  function screenAngle() {
+    var a = 0;
+    // window.orientation is the convention the classic three.js DeviceOrientationControls
+    // was proven against on mobile (90 = landscape-left). Prefer it when present and only
+    // fall back to screen.orientation.angle on browsers that dropped the legacy property.
+    if (typeof window.orientation === 'number') a = window.orientation;
+    else if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+    a = ((Math.round(a) % 360) + 360) % 360;
+    return a;
+  }
+  function updateViewport() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.fov = sceneFov(w / h < 0.8);
+    camera.updateProjectionMatrix();
+    taa.resize();
+    updateScreenLabel();
+  }
+  window.addEventListener('resize', updateViewport);
+  window.addEventListener('orientationchange', function () { setTimeout(updateViewport, 150); });
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', function () { setTimeout(updateViewport, 150); });
+  }
+  updateViewport();
+
+  // ============================================================
+  //  device orientation control
+  // ============================================================
+  var orient = {
+    mode: 'none',          // none | pending | gyro | touch
+    source: null,          // 'deviceorientation' | 'deviceorientationabsolute' | null
+    listening: false,
+    rawAlpha: null, rawBeta: null, rawGamma: null,
+    anchored: false,       // true once yawOffset / smoothQuat are seeded from a real sample
+    orientUsed: null,      // screen angle (deg) the current target quaternion was built with
+    yawOffset: 0,          // horizontal recenter offset (radians, rotation about world Y)
+    targetQuat: new THREE.Quaternion(),
+    smoothQuat: new THREE.Quaternion(),
+    hasData: false, lastEvent: 0, evCount: 0, rate: 0,
+    pendingTimer: null, rateTimer: 0
+  };
+  var state = { started: false };
+  var touch = { yaw: 0, pitch: INIT_PITCH };
+  var keys = {};
+
+  function onOrient(e, channel) {
+    if (!state.started) return;
+    if (e.alpha === null || e.alpha === undefined || e.beta === null || e.beta === undefined) return;
+    if (orient.source === null) orient.source = channel;
+    else if (orient.source !== channel) return;
+
+    var a = Number(e.alpha), b = Number(e.beta), g = Number(e.gamma || 0);
+    if (!isFinite(a) || !isFinite(b)) return;
+    orient.rawAlpha = a; orient.rawBeta = b; orient.rawGamma = g;
+    orient.evCount++; orient.lastEvent = performance.now();
+
+    if (!orient.hasData) {
+      orient.hasData = true;
+      orient.anchored = false;
+      if (orient.mode === 'pending') {
+        if (orient.pendingTimer) { clearTimeout(orient.pendingTimer); orient.pendingTimer = null; }
+        enterGyroMode();
+      }
+    }
+    // Rebuild the camera quaternion from the raw pose on every sample.
+    // Alpha / beta / gamma must NOT be smoothed independently: in landscape the gamma
+    // angle sits on its ±90° branch boundary, and the sensor representation flips
+    // (beta 0 <-> 180, alpha +180, gamma sign flip) for the very same physical pose.
+    // Interpolating Euler angles across that flip made the camera tumble. All smoothing
+    // now happens in quaternion space (see applyGyro).
+    updateGyroTarget();
+  }
+  function attachOrientation() {
+    if (orient.listening) return;
+    orient.listening = true;
+    window.addEventListener('deviceorientationabsolute', function (e) { onOrient(e, 'deviceorientationabsolute'); });
+    window.addEventListener('deviceorientation', function (e) { onOrient(e, 'deviceorientation'); });
+  }
+
+  var q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+  var zAxis = new THREE.Vector3(0, 0, 1);
+  var yAxis = new THREE.Vector3(0, 1, 0);
+  var eTmp = new THREE.Euler();
+  var qRaw = new THREE.Quaternion();
+  var qAxis = new THREE.Quaternion();
+  var qYawOff = new THREE.Quaternion();
+  var viewTmp = new THREE.Vector3();
+  var touchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  // device orientation (deg) -> camera quaternion (three world), with screen-orientation
+  // compensation. Same construction as three.js DeviceOrientationControls.
+  function rawCameraQuat(alphaDeg, betaDeg, gammaDeg, orientDeg, out) {
+    eTmp.set(deg(betaDeg), deg(alphaDeg), -deg(gammaDeg), 'YXZ');
+    out.setFromEuler(eTmp);
+    out.multiply(q1);                                   // camera looks out the back of the device
+    qAxis.setFromAxisAngle(zAxis, -deg(orientDeg));     // compensate for screen rotation
+    out.multiply(qAxis);
+    return out;
+  }
+
+  function updateGyroTarget() {
+    if (orient.rawAlpha === null) return;
+    var screenDeg = screenAngle();
+    rawCameraQuat(orient.rawAlpha, orient.rawBeta, orient.rawGamma, screenDeg, qRaw);
+
+    if (!orient.anchored) {
+      // anchor: make the current horizontal facing direction the scene front (-Z)
+      viewTmp.set(0, 0, -1).applyQuaternion(qRaw);
+      if (Math.hypot(viewTmp.x, viewTmp.z) > 0.12) {
+        orient.yawOffset = -Math.atan2(-viewTmp.x, -viewTmp.z);
+      } else {
+        orient.yawOffset = 0;
+      }
+      orient.anchored = true;
+      orient.targetQuat.copy(qRaw).premultiply(qYawOff.setFromAxisAngle(yAxis, orient.yawOffset));
+      orient.smoothQuat.copy(orient.targetQuat);      // snap: no sweep from a stale pose
+      orient.orientUsed = screenDeg;
+      return;
+    }
+    qYawOff.setFromAxisAngle(yAxis, orient.yawOffset);
+    orient.targetQuat.copy(qRaw).premultiply(qYawOff);
+    orient.orientUsed = screenDeg;
+  }
+
+  function applyGyro(dt) {
+    // screen orientation can change between sensor samples: rebuild target with the new angle
+    if (orient.anchored && screenAngle() !== orient.orientUsed) updateGyroTarget();
+    var k = Math.min(1, 1 - Math.exp(-dt * 16));
+    if (orient.smoothQuat.dot(orient.targetQuat) < 0) {
+      // keep the slerp on the short arc
+      orient.targetQuat.set(-orient.targetQuat.x, -orient.targetQuat.y, -orient.targetQuat.z, -orient.targetQuat.w);
+    }
+    orient.smoothQuat.slerp(orient.targetQuat, k);
+    camera.quaternion.copy(orient.smoothQuat);
+  }
+  function applyTouch(dt) {
+    // arrow keys (desktop convenience)
+    var ks = 0, kp = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) ks += 1;
+    if (keys['ArrowRight'] || keys['KeyD']) ks -= 1;
+    if (keys['ArrowUp'] || keys['KeyW']) kp += 1;
+    if (keys['ArrowDown'] || keys['KeyS']) kp -= 1;
+    if (ks || kp) {
+      touch.yaw += ks * 1.4 * dt;
+      touch.pitch = clamp(touch.pitch + kp * 0.9 * dt, -1.35, 1.35);
+    }
+    touchEuler.set(touch.pitch, touch.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(touchEuler);
+  }
+
+  // ============================================================
+  //  UI helpers
+  // ============================================================
+  var el = function (id) { return document.getElementById(id); };
+  var hudEl = el('hud'), startEl = el('start'), toastEl = el('toast');
+  var pillEl = el('pill'), pillText = el('pillText');
+  var sDot = el('sDot'), sState = el('sState'), sRate = el('sRate');
+  var sAlpha = el('sAlpha'), sBeta = el('sBeta'), sGamma = el('sGamma'), sExtra = el('sExtra');
+  var hintText = el('hintText'), fpsEl = el('fps');
+  var toastTimer = null;
+  // ---- 将 SCENE.meta 套用到页面：标题 / 品牌 / 文案 / 主题色 ----
+  (function applySceneMeta() {
+    var m = SCENE.meta || {};
+    if (m.title) document.title = m.title;
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt && m.themeColor) mt.setAttribute('content', m.themeColor);
+    var q = function (sel, txt) { var n = document.querySelector(sel); if (n && txt) n.textContent = txt; };
+    q('.brand-name', m.brand); q('.brand-sub', m.brandSub); q('.panel h1', m.heading);
+    q('.panel .sub', m.sub); q('.eyebrow', m.eyebrow);
+    var descEl = document.querySelector('.panel .desc');
+    if (descEl && m.desc) descEl.innerHTML = m.desc;
+    if (m.features && m.features.length) {
+      var ul = document.querySelector('.features');
+      if (ul) {
+        ul.innerHTML = '';
+        for (var fi = 0; fi < m.features.length; fi++) {
+          var li = document.createElement('li');
+          li.textContent = m.features[fi];
+          ul.appendChild(li);
+        }
+      }
+    }
+    q('#btn-gyro', m.btnGyro); q('#btn-touch', m.btnTouch);
+    if (m.reticle === false) { var ret = el('reticle'); if (ret) ret.classList.add('hidden'); }
+    var hintEl = el('hintText');
+    if (hintEl && m.hint) hintEl.textContent = m.hint;
+    var th = m.theme || {};
+    Object.keys(th).forEach(function (k) { document.documentElement.style.setProperty('--' + k, th[k]); });
+  })();
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 2600);
+  }
+  function setPill(cls, txt) {
+    pillEl.className = 'pill' + (cls ? ' ' + cls : '');
+    pillText.textContent = txt;
+    sDot.className = cls || '';
+  }
+  function updateScreenLabel() {
+    if (!sExtra) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var layout = (h >= w - 4) ? '竖屏' : '横屏';
+    sExtra.textContent = '屏幕 ' + layout + ' · ' + w + '×' + h + ' @' + (Math.round(dpr * 10) / 10) + 'x · 旋转 ' + screenAngle() + '°';
+  }
+
+  function enterGyroMode() {
+    orient.mode = 'gyro';
+    // first sample: snap straight to the current pose so the view doesn't sweep from a stale one
+    orient.anchored = false;
+    if (orient.rawAlpha !== null) updateGyroTarget();
+    setPill('gyro', '姿态控制中 · 转动手机环顾');
+    hintText.textContent = (SCENE.meta && SCENE.meta.gyroHint) || '转动手机环顾四周';
+    toast((SCENE.meta && SCENE.meta.gyroToast) || '姿态视角已开启 · 转动手机环顾四周', 2400);
+    requestWakeLock();
+  }
+  function setTouchMode(msg, silent) {
+    orient.mode = 'touch';
+    setPill('touch', '触摸拖动模式 · 拖动屏幕环顾');
+    hintText.textContent = '拖动屏幕环顾四周 · 双击归零';
+    if (!silent && msg) toast(msg, 3000);
+  }
+  function resetOrientation(msg) {
+    if (orient.mode === 'gyro') {
+      orient.anchored = false;
+      updateGyroTarget();   // re-anchor: current facing -> scene front, snap upright
+    } else {
+      touch.yaw = 0; touch.pitch = INIT_PITCH;
+    }
+    if (msg) toast(msg, 1800);
+  }
+
+  // ---------------- wake lock / fullscreen ----------------
+  var wakeLock = null;
+  function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock && document.visibilityState === 'visible') {
+        navigator.wakeLock.request('screen').then(function (wl) { wakeLock = wl; }).catch(function () {});
+      }
+    } catch (err) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && state.started) { requestWakeLock(); taa.reset(); }
+  });
+  var btnFs = el('btnFs');
+  if (!document.documentElement.requestFullscreen) { btnFs.style.display = 'none'; }
+  btnFs.addEventListener('click', function () {
+    try {
+      if (!document.fullscreenElement) {
+        var p = document.documentElement.requestFullscreen();
+        if (p && p.catch) p.catch(function () { toast('当前浏览器不支持全屏'); });
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    } catch (err) { toast('当前浏览器不支持全屏'); }
+  });
+
+  // ---------------- start flow ----------------
+  async function start(withGyro) {
+    if (state.started) return;
+    state.started = true;
+    startEl.classList.add('hidden');
+    hudEl.classList.add('show');
+    requestWakeLock();
+    if (!withGyro) {
+      setTouchMode('触摸模式 · 拖动屏幕环顾四周', false);
+      return;
+    }
+    if (!('DeviceOrientationEvent' in window)) {
+      setTouchMode('此设备不支持姿态传感器 · 已切换触摸拖动', false);
+      return;
+    }
+    // iOS 13+ requires an explicit permission request inside a user gesture
+    var needPerm = (typeof DeviceOrientationEvent.requestPermission === 'function');
+    if (needPerm) {
+      try {
+        var res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          setTouchMode('未获得「动作与方向」权限 · 已切换触摸拖动', false);
+          return;
+        }
+      } catch (err) {
+        setTouchMode('权限请求失败 · 已切换触摸拖动', false);
+        return;
+      }
+    }
+    attachOrientation();
+    if (orient.hasData) { enterGyroMode(); return; }
+    orient.mode = 'pending';
+    orient.source = null;
+    setPill('pending', '等待姿态数据…');
+    hintText.textContent = '正在接收姿态传感器数据…';
+    orient.pendingTimer = setTimeout(function () {
+      orient.pendingTimer = null;
+      if (orient.mode === 'pending') {
+        setTouchMode('未检测到姿态数据 · 已切换为触摸拖动', false);
+      }
+    }, 1900);
+  }
+  el('btn-gyro').addEventListener('click', function () { start(true); });
+  el('btn-touch').addEventListener('click', function () { start(false); });
+
+  // ---------------- HUD buttons ----------------
+  el('btnRecenter').addEventListener('click', function () {
+    resetOrientation(orient.mode === 'gyro' ? '已归零 · 当前朝向设为正面' : '视角已归零');
+  });
+  el('btnHud').addEventListener('click', function () {
+    var off = hudEl.classList.toggle('hud-off');
+    this.classList.toggle('off', off);
+  });
+
+  // ---------------- drag look (touch / mouse) ----------------
+  var drag = { active: false, id: null, x: 0, y: 0 };
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!state.started || orient.mode === 'gyro') return;
+    drag.active = true; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    var sens = 0.0042 * (camera.fov / 70);
+    touch.yaw += dx * sens;
+    touch.pitch = clamp(touch.pitch + dy * sens, -1.35, 1.35);
+  });
+  function endDrag(e) {
+    if (drag.active && (e.pointerId === drag.id || e.type === 'pointercancel')) { drag.active = false; drag.id = null; }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  // double-tap to recenter in touch mode
+  var lastTap = 0;
+  canvas.addEventListener('pointerup', function (e) {
+    if (e.pointerType === 'mouse' || !state.started || orient.mode === 'gyro') return;
+    var now = performance.now();
+    if (now - lastTap < 300) resetOrientation('视角已归零');
+    lastTap = now;
+  });
+  window.addEventListener('keydown', function (e) {
+    keys[e.code] = true;
+    if (!state.started) return;
+    if (e.code === 'KeyR' && orient.mode === 'gyro') resetOrientation('已归零 · 当前朝向设为正面');
+    if (e.code === 'KeyH') { var off = hudEl.classList.toggle('hud-off'); el('btnHud').classList.toggle('off', off); }
+  });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+
+
+// ============================================================
+  //  animation loop — 相机控制 / 渲染 / HUD 骨架（不需要修改）
+  // ============================================================
+  var clock = new THREE.Clock();
+  var time = 0;
+  var frameCount = 0, fpsTimer = 0, uiTimer = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    time += dt;
+
+    // ---- camera：开场漂移 / 陀螺仪姿态 / 触摸拖动 ----
+    if (!state.started) {
+      var idleSpeed = envVal(IDLE_CFG, 'speed', 1);
+      var idlePitch = envVal(IDLE_CFG, 'pitch', 0.04) + Math.sin(time * 0.11 * idleSpeed) * 0.025;
+      var idleYaw = Math.sin(time * 0.12 * idleSpeed) * envVal(IDLE_CFG, 'yaw', 0.42);
+      touchEuler.set(idlePitch, idleYaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(touchEuler);
+    } else if (orient.mode === 'gyro') {
+      applyGyro(dt);
+    } else {
+      applyTouch(dt);
+    }
+
+    // ---- 场景动态：SCENE.build 里用 ctx.onFrame 注册的每帧回调 ----
+    for (var fi = 0; fi < frameCallbacks.length; fi++) frameCallbacks[fi](time, dt);
+
+    taa.render();
+
+    // ---- HUD / stats ----
+    frameCount++; fpsTimer += dt; uiTimer += dt; orient.rateTimer += dt;
+    if (orient.rateTimer >= 0.5) {
+      orient.rate = Math.round(orient.evCount / orient.rateTimer);
+      orient.evCount = 0; orient.rateTimer = 0;
+    }
+    if (fpsTimer >= 0.5) {
+      var fps = Math.round(frameCount / fpsTimer);
+      fpsEl.textContent = fps + ' FPS';
+      frameCount = 0; fpsTimer = 0;
+    }
+    if (uiTimer >= 0.12) {
+      uiTimer = 0;
+      updateSensorPanel();
+    }
+  }
+
+  function updateSensorPanel() {
+    var m = orient.mode;
+    var stale = (m === 'gyro' && orient.rawAlpha !== null && (performance.now() - orient.lastEvent >= 2000));
+    if (m === 'gyro') {
+      sState.textContent = stale ? '数据中断 · 等待传感器' : '姿态传感器已连接';
+    } else if (m === 'pending') {
+      sState.textContent = '等待姿态数据…';
+    } else if (m === 'touch') {
+      sState.textContent = '触摸拖动（无姿态）';
+    } else {
+      sState.textContent = '未开启';
+    }
+    sAlpha.textContent = orient.rawAlpha === null ? '--' : orient.rawAlpha.toFixed(1) + '°';
+    sBeta.textContent = orient.rawBeta === null ? '--' : orient.rawBeta.toFixed(1) + '°';
+    sGamma.textContent = orient.rawGamma === null ? '--' : orient.rawGamma.toFixed(1) + '°';
+    sRate.textContent = (m === 'gyro' ? orient.rate : 0) + '/s';
+    if (m === 'gyro' && orient.rawAlpha === null) { sAlpha.textContent = '--'; }
+  }
+
+  updateViewport(); // refresh labels now that UI refs exist
+  animate();
+})();
+</script>
+</body>
+</html>
