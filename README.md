@@ -43,6 +43,8 @@
 
 `_template/index.html` 是从 `sunlit-park/` 与 `frost-peak/` 提炼的单文件 3D 场景模板（手机姿态观察方案 + TAA / PMREM IBL / 静态阴影渲染外壳 + 一个最小示例场景）。**新场景只需要修改文件顶部的 `SCENE MODEL` 区块**：`meta` 文案主题、`env` 天空 / 雾 / 太阳与灯光参数、`build(ctx)` 建模、`ctx.onFrame` 动态；天空、灯光、阴影、环境反射、抗锯齿、姿态控制与 HUD 全部由外壳自动完成。目录以下划线开头，不会被 GitHub Pages 发布，详见 `_template/README.md`。
 
+`_template-v2/index.html` 是模板 v2：在 v1 的观察 / 渲染外壳上，把 20+ 个场景反复手写的建模工具收进 `ctx`（像素贴图 `pixTex`、精灵 `sprite` 与底部锚定 `addSprite`、光晕 `addGlow`、实例化 `instanced`、平涂/精灵材质 `flat / sprMat`、静态阴影刷新 `refreshShadows`、环境重抓 `recaptureEnv` 等），补充 `fov / pitch / idle / exposure / vignette / taaBlend` 环境参数、`features / reticle` 元信息与 `window.__sceneInfo() / __sceneGyro()` 诊断接口；附带 `tools/`（`make-scene.mjs` 注入构建、`qa-views.mjs` 无头手机姿态 QA、`selftest.mjs` 自检），并向后兼容 v1 的 `SCENE MODEL`（已用 Terraria 模型回归验证）。示例场景为三层石台祭坛 + 实例化符文石环 + 像素「V2」徽章 + 萤火光晕 + 远景丘陵环。目录以下划线开头，不会被 GitHub Pages 发布，详见 `_template-v2/README.md`。
+
 ## 技术
 
 每个场景都是自包含的单文件 HTML，通过 CDN 加载 Three.js（多数场景为 r128，星渊之门、明日的夜空哨戒班与星际穿越书柜为 r0.160.0 importmap 版本；部分场景还使用 Tailwind CSS / Lucide 图标）。无需构建步骤，无需 npm 依赖。页面需要联网以加载 CDN 资源，建议使用桌面浏览器。
