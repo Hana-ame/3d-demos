@@ -231,7 +231,7 @@ var SCENE = {
     brand: '美军基地',
     brandSub: 'CAMP LIBERTY · FORWARD OPERATING BASE',
     heading: '美军基地 · 自由营',
-    eyebrow: '美军基地 · 指挥楼 · 黑鹰直升机 · HESCO 防爆墙 · 瞭望塔 · 360° 金色黄昏',
+    eyebrow: '美军基地 · 指挥楼 · 黑鹰直升机 · 帐篷区 · 车队 · 浮空器 · 360° 金色黄昏',
     sub: 'CAMP LIBERTY · FOB · GOLDEN HOUR · DEVICE ORIENTATION',
     desc: '金色黄昏里的<b>美军前进作战基地「自由营」</b>（CAMP LIBERTY · FOB）。你站在基地中轴主干道的柏油路上，<strong>正前方</strong>是迎风招展的<b>星条旗</b>与两层沙色指挥楼（HEADQUARTERS），楼后是红白相间的通信塔、卫星天线，再往后是连绵的荒漠群山；<strong>右侧</strong>是混凝土停机坪，一架<b>UH-60 黑鹰直升机</b>停在「H」标上，另一架正悬停在空中、主旋翼高速旋转；<strong>左侧</strong>是成排的沙色营房、食堂与车辆场，悍马停在伪装网车棚下，沙袋工事与发电机散落其间；<strong>身后</strong>是基地大门：值班岗亭、红白起落杆、「CAMP LIBERTY」门牌、两侧 HESCO 防爆墙与瞭望塔。成排的 HESCO 防爆墙、预制混凝土 T 型墙、铁丝网围栏与高杆泛光灯把营地围成一圈，荒漠灌丛、棕榈、岩石与远山向四周 360° 铺开。士兵沿路巡逻，旗面飘动、旋翼旋转、探照灯扫过围栏、通信塔顶红灯明灭、远处炊烟升起、晚霞与沙尘薄雾染红天际。',
     hint: '转动手机环顾四周 · 正前方是星条旗与指挥楼 · 右侧是黑鹰直升机停机坪 · 左侧是营房与悍马 · 身后是大门与瞭望塔',
@@ -239,7 +239,7 @@ var SCENE = {
     gyroToast: '姿态视角已开启 · 美军基地 · 金色黄昏',
     themeColor: '#2a1d12',
     features: [
-      '美军前进作战基地 360° 金色黄昏：指挥楼（两层沙色波纹钢楼身、门廊与招牌、成排长窗、屋顶空调与卫星天线、外挂机） · 星条旗（逐点飘动） · 通信塔与闪烁红灯 · 停机坪与两架 UH-60 黑鹰（一架停放、一架悬停旋翼旋转） · 悍马越野车 ×4 · 营房 / 食堂 / 仓库 / 机库 / 塔台 / 水塔 · 伪装网车棚 · HESCO 防爆墙与 T 型墙 · 沙袋工事 · 瞭望塔（探照灯扫动） · 大门岗亭与起落杆 · 集装箱 · 泛光灯杆 · 荒漠群山与灌丛 · 棕榈 · 巡逻美军士兵 · 晚霞流云与炊烟',
+      '美军前进作战基地 360° 金色黄昏：指挥楼（两层沙色波纹钢楼身、门廊招牌、成排长窗、屋顶护栏与空调机组、卫星天线、外挂管线） · 星条旗（逐点飘动） · 红白格构通信塔与闪烁红灯 · 停机坪与三架 UH-60 黑鹰（两架停放、一架悬停旋翼旋转） · M939 五吨卡车 / 油罐车 / 叉车 / 水罐拖车 · 悍马越野车 ×5 · 营房 ×3 / 食堂 / 仓库 / 机库 / 塔台 / 水塔 · 伪装网车棚 · 帐篷区（GP 军用帐篷 ×7） · 油料站（卧式储油罐 ×4 + 围堰 + 管线） · 移动照明灯塔 ×4 · 岗亭移动厕所 / 垃圾箱 / 方向路牌 / 配电路灯 · HESCO 防爆墙与 T 型墙 · 沙袋工事 · 瞭望塔 ×4 · 大门岗亭与起落杆 · 集装箱 · 系留浮空器 · 荒漠群山（主山脉 + 远景蓝调山影）与灌丛 · 棕榈 · 巡逻与站岗美军士兵 · 晚霞流云与炊烟',
       '线性 HDR → TAA 时间抗锯齿 → ACES + 4-tap 锐化呈现 · PMREM 天空环境反射 · 静态高分辨率阴影',
       '旗面逐点飘动 · 黑鹰悬停与旋翼旋转 · 探照灯扫动 · 红灯明灭 · 炊烟升腾 · 云层漂移 逐帧动画',
       '手机陀螺仪环顾，无传感器自动降级触摸拖动，横竖屏不翻滚'
@@ -251,22 +251,22 @@ var SCENE = {
     }
   },
   env: {
-    background: 0xc79a6c,
-    fog: [0xe9c190, 130, 2300],
+    background: 0xc4925e,
+    fog: [0xeec08a, 95, 2050],
     viewpoint: [0, 1.68, 14],
     fov: [78, 66],
     pitch: 0.06,
-    exposure: 0.80,
-    vignette: 0.3,
+    exposure: 0.82,
+    vignette: 0.34,
     taaBlend: 0.14,
     idle: { yaw: 0.035, pitch: 0.004, speed: 0.4 },
-    sky: [[0.00, '#1d3c70'], [0.12, '#2a548c'], [0.24, '#44719f'], [0.34, '#7391a8'], [0.41, '#aba9a0'], [0.452, '#dab58a'], [0.488, '#f7c98d'], [0.502, '#f5c084'], [0.54, '#e0a878'], [0.62, '#b0805c'], [1.00, '#6a4c3a']],
-    sun: { az: -122, el: 13, color: 0xffc684, intensity: 3.0, shadow: 118, bias: -0.0004, normalBias: 0.06, halo: 0xffa85a, haloScale: 240, core: 0xfff0cc, coreScale: 42 },
-    sunTargetZ: -46,
-    hemi: { sky: 0xa9bde0, ground: 0x7d5b40, intensity: 0.40 },
-    fill: { color: 0x9fb4e0, intensity: 0.2, azOff: 152, el: 30 },
-    ambient: 0.035,
-    ambientColor: 0xb8a792,
+    sky: [[0.00, '#122a58'], [0.10, '#1e4279'], [0.20, '#326090'], [0.30, '#587fa4'], [0.375, '#8e9ea6'], [0.425, '#bfa48d'], [0.462, '#e3b17e'], [0.49, '#f9c27c'], [0.503, '#ffcd88'], [0.53, '#efa574'], [0.60, '#bd8259'], [0.74, '#845c42'], [1.00, '#5c4132']],
+    sun: { az: -124, el: 11, color: 0xffb970, intensity: 3.35, shadow: 122, bias: -0.0005, normalBias: 0.055, halo: 0xff9c4c, haloScale: 320, core: 0xffe4b8, coreScale: 52 },
+    sunTargetZ: -40,
+    hemi: { sky: 0x9fb6de, ground: 0x86603f, intensity: 0.42 },
+    fill: { color: 0x93aad6, intensity: 0.22, azOff: 152, el: 28 },
+    ambient: 0.04,
+    ambientColor: 0xbfa88e,
     envCapture: [0, 3.2, -34]
   },
   build: function (ctx) {
@@ -512,7 +512,7 @@ var SCENE = {
       var si, sj, sx, sy, sr;
       for (si = 0; si < 260; si++) {
         sx = rnd() * W; sy = rnd() * H; sr = 8 + rnd() * 46;
-        var sc = rnd() < 0.5 ? 'rgba(128,100,70,0.26)' : 'rgba(190,158,112,0.2)';
+        var sc = rnd() < 0.5 ? 'rgba(122,94,64,0.34)' : 'rgba(196,164,118,0.28)';
         g.fillStyle = sc; g.beginPath(); g.ellipse(sx, sy, sr, sr * (0.4 + rnd() * 0.5), rnd() * 3, 0, 6.29); g.fill();
       }
       for (si = 0; si < 5200; si++) {
@@ -531,23 +531,58 @@ var SCENE = {
     });
 
     var texRoad = ctx.makeTex(512, 512, function (g, W, H) {
-      g.fillStyle = '#5d574e'; g.fillRect(0, 0, W, H);
-      var ri, rx, ry, rr2;
-      for (ri = 0; ri < 4200; ri++) {
-        rx = rnd() * W; ry = rnd() * H; rr2 = 0.5 + rnd() * 1.8;
-        g.fillStyle = rnd() < 0.5 ? 'rgba(40,38,34,0.45)' : 'rgba(130,120,104,0.35)';
+      g.fillStyle = '#57524b'; g.fillRect(0, 0, W, H);
+      var ri, rj, rx, ry, rr2;
+      // 骨料颗粒（粗细分层）
+      for (ri = 0; ri < 9000; ri++) {
+        rx = rnd() * W; ry = rnd() * H; rr2 = 0.5 + rnd() * 1.5;
+        var kk = rnd();
+        g.fillStyle = kk < 0.4 ? 'rgba(36,34,31,0.42)' : (kk < 0.72 ? 'rgba(126,118,106,0.34)' : 'rgba(160,150,132,0.26)');
         g.fillRect(rx, ry, rr2, rr2);
       }
-      for (ri = 0; ri < 34; ri++) { // 沙尘覆盖斑块
-        rx = rnd() * W; ry = rnd() * H; rr2 = 14 + rnd() * 54;
+      // 车道轮迹带（沿 v 方向两道磨光的浅色带 + 中间油渍暗带）
+      for (ri = 0; ri < 2; ri++) {
+        var ux = ri === 0 ? 0.24 : 0.76;
+        var lg = g.createLinearGradient((ux - 0.13) * W, 0, (ux + 0.13) * W, 0);
+        lg.addColorStop(0, 'rgba(120,112,100,0)'); lg.addColorStop(0.5, 'rgba(128,120,108,0.20)'); lg.addColorStop(1, 'rgba(120,112,100,0)');
+        g.fillStyle = lg; g.fillRect((ux - 0.13) * W, 0, 0.26 * W, H);
+      }
+      var cg = g.createLinearGradient(0.42 * W, 0, 0.58 * W, 0);
+      cg.addColorStop(0, 'rgba(30,28,26,0)'); cg.addColorStop(0.5, 'rgba(30,28,26,0.20)'); cg.addColorStop(1, 'rgba(30,28,26,0)');
+      g.fillStyle = cg; g.fillRect(0.42 * W, 0, 0.16 * W, H);
+      // 沙尘覆盖斑块
+      for (ri = 0; ri < 46; ri++) {
+        rx = rnd() * W; ry = rnd() * H; rr2 = 16 + rnd() * 62;
         var gr = g.createRadialGradient(rx, ry, 0, rx, ry, rr2);
-        gr.addColorStop(0, 'rgba(168,138,98,0.30)'); gr.addColorStop(1, 'rgba(168,138,98,0)');
+        gr.addColorStop(0, 'rgba(172,142,102,' + (0.16 + rnd() * 0.14) + ')'); gr.addColorStop(1, 'rgba(172,142,102,0)');
         g.fillStyle = gr; g.fillRect(rx - rr2, ry - rr2, rr2 * 2, rr2 * 2);
       }
-      g.strokeStyle = 'rgba(32,30,28,0.55)'; g.lineWidth = 1.4;
-      for (ri = 0; ri < 9; ri++) {
+      // 修补过的沥青补丁（深色矩形 + 接缝）
+      for (ri = 0; ri < 5; ri++) {
+        var pw = 40 + rnd() * 80, ph = 50 + rnd() * 120, px2 = rnd() * (W - pw), py2 = rnd() * (H - ph);
+        g.fillStyle = 'rgba(38,36,34,0.15)'; g.fillRect(px2, py2, pw, ph);
+        g.strokeStyle = 'rgba(24,22,20,0.24)'; g.lineWidth = 1.6; g.strokeRect(px2, py2, pw, ph);
+      }
+      // 灌缝沥青线（细长、较直）
+      g.strokeStyle = 'rgba(26,24,22,0.44)'; g.lineWidth = 1.8; g.lineCap = 'round';
+      for (ri = 0; ri < 6; ri++) {
         rx = rnd() * W; ry = rnd() * H; g.beginPath(); g.moveTo(rx, ry);
-        for (var rj = 0; rj < 5; rj++) { rx += (rnd() - 0.5) * 70; ry += (rnd() - 0.5) * 90; g.lineTo(rx, ry); }
+        var dirY = rnd() < 0.6 ? 1 : 0.15;
+        for (rj = 0; rj < 5; rj++) { rx += (rnd() - 0.5) * 16; ry += dirY * (18 + rnd() * 26); g.lineTo(rx, ry); }
+        g.stroke();
+      }
+      // 油渍
+      for (ri = 0; ri < 7; ri++) {
+        rx = rnd() * W; ry = rnd() * H; rr2 = 8 + rnd() * 20;
+        var og = g.createRadialGradient(rx, ry, 0, rx, ry, rr2);
+        og.addColorStop(0, 'rgba(18,16,15,0.42)'); og.addColorStop(1, 'rgba(18,16,15,0)');
+        g.fillStyle = og; g.fillRect(rx - rr2, ry - rr2, rr2 * 2, rr2 * 2);
+      }
+      // 细小裂缝
+      g.strokeStyle = 'rgba(30,28,26,0.34)'; g.lineWidth = 1;
+      for (ri = 0; ri < 12; ri++) {
+        rx = rnd() * W; ry = rnd() * H; g.beginPath(); g.moveTo(rx, ry);
+        for (rj = 0; rj < 4; rj++) { rx += (rnd() - 0.5) * 26; ry += (rnd() - 0.5) * 26; g.lineTo(rx, ry); }
         g.stroke();
       }
     });
@@ -596,28 +631,90 @@ var SCENE = {
       g.fillStyle = 'rgba(232,230,220,0.82)'; g.font = 'bold 34px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('27', 256, 448);
     });
 
-    var texHesco = ctx.makeTex(256, 256, function (g, W, H) {
-      // 土工布 + 钢丝网箱
-      g.fillStyle = '#bfa57c'; g.fillRect(0, 0, W, H);
-      var qi;
-      for (qi = 0; qi < 900; qi++) { g.fillStyle = rnd() < 0.5 ? 'rgba(140,116,82,0.25)' : 'rgba(214,190,150,0.22)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 4, 1 + rnd() * 2); }
-      // 竖向布褶
-      for (qi = 0; qi < 10; qi++) {
-        var qx = 8 + qi * 25 + rnd() * 8;
-        var qg = g.createLinearGradient(qx - 9, 0, qx + 9, 0);
-        qg.addColorStop(0, 'rgba(96,78,54,0)'); qg.addColorStop(0.5, 'rgba(96,78,54,0.34)'); qg.addColorStop(1, 'rgba(96,78,54,0)');
-        g.fillStyle = qg; g.fillRect(qx - 9, 0, 18, H);
+    var texHesco = ctx.makeTex(512, 512, function (g, W, H) {
+      // 土工布（沙色粗布）+ 细钢丝网箱
+      g.fillStyle = '#c2b198'; g.fillRect(0, 0, W, H);
+      var qi, qj;
+      // 大块布面色差
+      for (qi = 0; qi < 90; qi++) {
+        var hx2 = rnd() * W, hy2 = rnd() * H, hr2 = 14 + rnd() * 46;
+        var hg = g.createRadialGradient(hx2, hy2, 0, hx2, hy2, hr2);
+        var hd = rnd() < 0.5;
+        hg.addColorStop(0, hd ? 'rgba(132,110,80,0.20)' : 'rgba(226,208,176,0.18)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = hg; g.fillRect(hx2 - hr2, hy2 - hr2, hr2 * 2, hr2 * 2);
       }
-      // 顶部压边
-      g.fillStyle = 'rgba(78,64,44,0.5)'; g.fillRect(0, 0, W, 10);
-      g.fillStyle = 'rgba(222,202,164,0.4)'; g.fillRect(0, 10, W, 3);
-      // 钢丝网（横竖 + 斜拉）
-      g.strokeStyle = 'rgba(52,46,38,0.78)'; g.lineWidth = 2.4;
-      var qj; for (qj = 0; qj <= 8; qj++) { g.beginPath(); g.moveTo(qj * 32, 0); g.lineTo(qj * 32, H); g.stroke(); g.beginPath(); g.moveTo(0, qj * 32); g.lineTo(W, qj * 32); g.stroke(); }
-      g.strokeStyle = 'rgba(190,186,172,0.55)'; g.lineWidth = 1;
-      for (qj = 0; qj <= 8; qj++) { g.beginPath(); g.moveTo(qj * 32 + 1.6, 0); g.lineTo(qj * 32 + 1.6, H); g.stroke(); g.beginPath(); g.moveTo(0, qj * 32 + 1.6); g.lineTo(W, qj * 32 + 1.6); g.stroke(); }
+      // 布面颗粒与绒毛
+      for (qi = 0; qi < 2600; qi++) {
+        g.fillStyle = rnd() < 0.5 ? 'rgba(112,92,66,0.20)' : 'rgba(228,212,182,0.16)';
+        g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 2);
+      }
+      // 16×16 网袋分格：每格轻微明暗差（细密，近似真实钢丝网格）
+      for (qi = 0; qi < 16; qi++) for (qj = 0; qj < 16; qj++) {
+        g.fillStyle = rnd() < 0.5 ? 'rgba(96,78,56,' + (0.02 + rnd() * 0.055) + ')' : 'rgba(236,222,196,' + (0.02 + rnd() * 0.055) + ')';
+        g.fillRect(qi * 32, qj * 32, 32, 32);
+      }
+      // 横向布褶（受重力下垂）
+      for (qi = 0; qi < 9; qi++) {
+        var qy = 24 + qi * 56 + rnd() * 14;
+        var qg2 = g.createLinearGradient(0, qy - 14, 0, qy + 14);
+        qg2.addColorStop(0, 'rgba(88,70,48,0)'); qg2.addColorStop(0.45, 'rgba(88,70,48,0.22)'); qg2.addColorStop(0.6, 'rgba(232,216,186,0.12)'); qg2.addColorStop(1, 'rgba(88,70,48,0)');
+        g.fillStyle = qg2; g.fillRect(0, qy - 14, W, 28);
+      }
+      // 底部积尘压暗
+      var bg2 = g.createLinearGradient(0, 0, 0, H);
+      bg2.addColorStop(0, 'rgba(70,56,38,0.0)'); bg2.addColorStop(0.72, 'rgba(70,56,38,0.0)'); bg2.addColorStop(1, 'rgba(70,56,38,0.30)');
+      g.fillStyle = bg2; g.fillRect(0, 0, W, H);
+      // 顶部卷边
+      g.fillStyle = 'rgba(92,74,50,0.42)'; g.fillRect(0, 0, W, 14);
+      g.fillStyle = 'rgba(226,210,180,0.30)'; g.fillRect(0, 14, W, 5);
+      // 钢丝网：16×16 细密网格、低对比
+      g.strokeStyle = 'rgba(62,54,44,0.30)'; g.lineWidth = 1.1;
+      for (qj = 0; qj <= 16; qj++) {
+        g.beginPath(); g.moveTo(qj * 32 + 0.6, 0); g.lineTo(qj * 32 + 0.6, H); g.stroke();
+        g.beginPath(); g.moveTo(0, qj * 32 + 0.6); g.lineTo(W, qj * 32 + 0.6); g.stroke();
+      }
+      g.strokeStyle = 'rgba(214,208,194,0.14)'; g.lineWidth = 0.8;
+      for (qj = 0; qj <= 16; qj++) {
+        g.beginPath(); g.moveTo(qj * 32 + 1.9, 0); g.lineTo(qj * 32 + 1.9, H); g.stroke();
+        g.beginPath(); g.moveTo(0, qj * 32 + 1.9); g.lineTo(W, qj * 32 + 1.9); g.stroke();
+      }
+      // 网丝交叉节点
+      g.fillStyle = 'rgba(50,44,36,0.26)';
+      for (qi = 0; qi <= 16; qi++) for (qj = 0; qj <= 16; qj++) g.fillRect(qi * 32 - 1, qj * 32 - 1, 2.6, 2.6);
     });
 
+    // 岩石 / 山体细节贴图（中性浅灰米色，乘顶点色）
+    var texRock = ctx.makeTex(512, 512, function (g, W, H) {
+      g.fillStyle = '#e2dbce'; g.fillRect(0, 0, W, H);
+      var ri, rx, ry, rr, sj3;
+      for (ri = 0; ri < 70; ri++) {
+        rx = rnd() * W; ry = rnd() * H; rr = 24 + rnd() * 90;
+        var rg2 = g.createRadialGradient(rx, ry, 0, rx, ry, rr);
+        var dark2 = rnd() < 0.55;
+        rg2.addColorStop(0, dark2 ? 'rgba(104,84,62,' + (0.12 + rnd() * 0.14) + ')' : 'rgba(255,246,228,' + (0.10 + rnd() * 0.12) + ')');
+        rg2.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg2; g.fillRect(rx - rr, ry - rr, rr * 2, rr * 2);
+      }
+      for (ri = 0; ri < 5200; ri++) {
+        var k3 = rnd();
+        g.fillStyle = k3 < 0.4 ? 'rgba(92,74,54,0.26)' : (k3 < 0.72 ? 'rgba(246,236,214,0.22)' : 'rgba(52,42,32,0.22)');
+        var sz = 0.8 + rnd() * 2.4;
+        g.fillRect(rnd() * W, rnd() * H, sz, sz * (0.6 + rnd() * 0.8));
+      }
+      for (ri = 0; ri < 46; ri++) {
+        rx = rnd() * W; ry = rnd() * H;
+        g.strokeStyle = 'rgba(60,48,36,' + (0.16 + rnd() * 0.16) + ')'; g.lineWidth = 0.8 + rnd() * 1.4;
+        g.beginPath(); g.moveTo(rx, ry);
+        var ang = rnd() * 6.28;
+        for (sj3 = 0; sj3 < 7; sj3++) { ang += (rnd() - 0.5) * 1.1; rx += Math.cos(ang) * (8 + rnd() * 20); ry += Math.sin(ang) * (8 + rnd() * 20); g.lineTo(rx, ry); }
+        g.stroke();
+      }
+      for (ri = 0; ri < 220; ri++) {
+        rx = rnd() * W; ry = rnd() * H;
+        g.strokeStyle = rnd() < 0.5 ? 'rgba(96,78,58,0.12)' : 'rgba(248,238,218,0.10)'; g.lineWidth = 0.8 + rnd();
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + (rnd() - 0.5) * 10, ry + 10 + rnd() * 34); g.stroke();
+      }
+    });
     // 通用波纹钢板（浅灰，靠材质颜色染色）
     var texCorrBase = ctx.makeTex(256, 256, function (g, W, H) {
       var xi;
@@ -819,7 +916,7 @@ var SCENE = {
     var matConcrete = tmat(texConcrete, 4, 4, { roughness: 0.92 });
     var matConcreteSide = cmat('#a79e8d', 0.94);
     var matHelipad = tmat(texHelipad, 1, 1, { roughness: 0.9, envMapIntensity: 0.3 });
-    var matHesco = tmat(texHesco, 1, 1, { color: C('#d2b88c'), roughness: 0.95, envMapIntensity: 0.2 });
+    var matHesco = tmat(texHesco, 1, 1, { color: C('#e0d7c4'), roughness: 0.97, envMapIntensity: 0.14 });
     var matHescoTop = cmat('#a58c66', 0.96);
     var matCorrTan = tmat(texCorrBase, 2, 1, { color: C('#cdb488'), roughness: 0.72, metalness: 0.12, envMapIntensity: 0.45 });
     var matCorrTan2 = tmat(texCorrBase, 3, 1.2, { color: C('#c2a87c'), roughness: 0.76, metalness: 0.1, envMapIntensity: 0.4 });
@@ -873,7 +970,7 @@ var SCENE = {
     var matBush = cmat('#5d6142', 0.97, 0, 0.2);
     var matBushDry = cmat('#8d8058', 0.97, 0, 0.2);
     var matRock = cmat('#9e8b70', 0.95, 0, 0.25);
-    var matMountain = ctx.std({ vertexColors: true, roughness: 1.0, metalness: 0, envMapIntensity: 0.22 });
+    var matMountain = tmat(texRock, 30, 30, { vertexColors: true, roughness: 1.0, metalness: 0, envMapIntensity: 0.22, color: new T.Color(1.2, 1.17, 1.13) });
     var matMesh = ctx.std({ map: texMesh, transparent: true, alphaTest: 0.3, side: T.DoubleSide, roughness: 0.55, metalness: 0.45, envMapIntensity: 0.5 });
     var matSkin = cmat('#c49a76', 0.85, 0, 0.3);
     var matBoot = cmat('#3b3125', 0.9, 0, 0.3);
@@ -886,6 +983,112 @@ var SCENE = {
     var matDrums = tmat(texRib, 1, 1, { color: C('#6e7358'), roughness: 0.6, metalness: 0.35 });
     var matDrumsRed = tmat(texRib, 1, 1, { color: C('#8c4530'), roughness: 0.65, metalness: 0.3 });
     var matSmokeMat = new T.SpriteMaterial({ map: texSmoke, transparent: true, opacity: 0.55, depthWrite: false, color: 0xd8c2a8, fog: true });
+
+    // ------------------------------------------------------------
+    //  v2 精细版追加：帆布 / 篷布 / 木料 / 标识贴花 / 警示牌
+    // ------------------------------------------------------------
+    var texTent = ctx.makeTex(512, 512, function (g, W, H) {
+      g.fillStyle = '#767a55'; g.fillRect(0, 0, W, H);
+      // 帆布织纹与雨渍
+      var ti;
+      for (ti = 0; ti < 5200; ti++) {
+        g.fillStyle = rnd() < 0.5 ? 'rgba(48,52,34,0.22)' : 'rgba(150,150,112,0.18)';
+        g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2);
+      }
+      for (ti = 0; ti < 26; ti++) {
+        var tx = rnd() * W, ty = rnd() * H, tr = 20 + rnd() * 60;
+        var tg = g.createRadialGradient(tx, ty, 0, tx, ty, tr);
+        tg.addColorStop(0, rnd() < 0.5 ? 'rgba(44,46,30,0.24)' : 'rgba(158,154,110,0.20)'); tg.addColorStop(1, 'rgba(60,60,40,0)');
+        g.fillStyle = tg; g.fillRect(tx - tr, ty - tr, tr * 2, tr * 2);
+      }
+      // 接缝（竖向拼幅 + 双线缝合）
+      for (ti = 1; ti < 4; ti++) {
+        var sx = ti * W / 4;
+        g.fillStyle = 'rgba(36,38,26,0.5)'; g.fillRect(sx - 2, 0, 4, H);
+        g.strokeStyle = 'rgba(170,168,128,0.45)'; g.lineWidth = 1.2; g.setLineDash([5, 4]);
+        g.beginPath(); g.moveTo(sx - 7, 0); g.lineTo(sx - 7, H); g.stroke();
+        g.beginPath(); g.moveTo(sx + 7, 0); g.lineTo(sx + 7, H); g.stroke();
+        g.setLineDash([]);
+      }
+      // 横向加强带
+      g.fillStyle = 'rgba(40,42,28,0.32)'; g.fillRect(0, H * 0.36, W, 10);
+      g.fillStyle = 'rgba(160,158,118,0.25)'; g.fillRect(0, H * 0.36 + 10, W, 4);
+      // 褶皱暗纹
+      for (ti = 0; ti < 14; ti++) {
+        var fx = rnd() * W, fy = rnd() * H, fl = 40 + rnd() * 130;
+        var fg = g.createLinearGradient(fx, fy, fx + fl * 0.4, fy + fl);
+        fg.addColorStop(0, 'rgba(30,32,20,0.22)'); fg.addColorStop(1, 'rgba(30,32,20,0)');
+        g.fillStyle = fg; g.fillRect(fx, fy, 6, fl);
+      }
+    });
+    var texTarp = ctx.makeTex(256, 256, function (g, W, H) {
+      g.fillStyle = '#6e6a4c'; g.fillRect(0, 0, W, H);
+      var ti;
+      for (ti = 0; ti < 2400; ti++) { g.fillStyle = rnd() < 0.5 ? 'rgba(40,40,28,0.24)' : 'rgba(150,144,108,0.2)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); }
+      g.strokeStyle = 'rgba(36,36,24,0.5)'; g.lineWidth = 3; g.strokeRect(6, 6, W - 12, H - 12);
+      for (ti = 0; ti < 10; ti++) { var gx = 10 + rnd() * (W - 20), gy = 10 + rnd() * (H - 20); g.fillStyle = 'rgba(28,28,20,0.7)'; g.beginPath(); g.arc(gx, gy, 4, 0, 6.29); g.fill(); g.fillStyle = 'rgba(170,168,128,0.7)'; g.beginPath(); g.arc(gx, gy, 2.2, 0, 6.29); g.fill(); }
+    });
+    var texWood = ctx.makeTex(256, 256, function (g, W, H) {
+      g.fillStyle = '#9a7c52'; g.fillRect(0, 0, W, H);
+      var wi;
+      for (wi = 0; wi < 6; wi++) {
+        var wy = wi * H / 6;
+        g.fillStyle = wi % 2 ? 'rgba(110,84,50,0.35)' : 'rgba(180,150,102,0.22)'; g.fillRect(0, wy, W, H / 6 - 3);
+        g.fillStyle = 'rgba(50,36,20,0.55)'; g.fillRect(0, wy + H / 6 - 3, W, 3);
+        for (var wj = 0; wj < 26; wj++) { g.fillStyle = 'rgba(80,58,32,0.28)'; g.fillRect(rnd() * W, wy + rnd() * (H / 6 - 4), 10 + rnd() * 40, 1.4); }
+      }
+    });
+    var texPly = ctx.makeTex(256, 256, function (g, W, H) {
+      g.fillStyle = '#b79a6e'; g.fillRect(0, 0, W, H);
+      var pi2;
+      for (pi2 = 0; pi2 < 2600; pi2++) { g.fillStyle = rnd() < 0.5 ? 'rgba(120,96,62,0.22)' : 'rgba(214,192,150,0.2)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 2); }
+      g.strokeStyle = 'rgba(96,74,46,0.6)'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4);
+      g.strokeStyle = 'rgba(96,74,46,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2, 4); g.lineTo(W / 2, H - 4); g.moveTo(4, H / 2); g.lineTo(W - 4, H / 2); g.stroke();
+    });
+    // 喷漆大字贴花（透明底）
+    function stencilTex(text, col, size) {
+      return ctx.makeTex(512, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        g.fillStyle = col || 'rgba(236,228,208,0.85)';
+        g.font = 'bold ' + (size || 92) + 'px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(text, W / 2, H / 2 + 4);
+        // 喷漆磨损颗粒
+        g.globalCompositeOperation = 'destination-out';
+        for (var i = 0; i < 260; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.3 + rnd() * 0.5) + ')'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 4, 1 + rnd() * 3); }
+        g.globalCompositeOperation = 'source-over';
+      });
+    }
+    // 路牌（绿底白字 + 箭头）
+    function dirSignTex(text, arrow, o) {
+      o = o || {};
+      return ctx.makeTex(512, 128, function (g, W, H) {
+        g.fillStyle = o.bg || '#1f5a34'; g.fillRect(0, 0, W, H);
+        g.strokeStyle = '#e8e6da'; g.lineWidth = 6; g.strokeRect(6, 6, W - 12, H - 12);
+        g.fillStyle = '#f2f0e4'; g.font = 'bold 60px Arial, sans-serif'; g.textBaseline = 'middle';
+        g.textAlign = arrow === 'left' ? 'left' : (arrow === 'right' ? 'right' : 'center');
+        var tx0 = arrow === 'left' ? 118 : (arrow === 'right' ? W - 118 : W / 2);
+        g.fillText(text, tx0, H / 2 + 2);
+        // 箭头
+        g.beginPath();
+        if (arrow === 'left') { g.moveTo(30, 64); g.lineTo(96, 30); g.lineTo(96, 52); g.lineTo(100, 52); g.lineTo(100, 76); g.lineTo(96, 76); g.lineTo(96, 98); }
+        else if (arrow === 'right') { g.moveTo(W - 30, 64); g.lineTo(W - 96, 30); g.lineTo(W - 96, 52); g.lineTo(W - 100, 52); g.lineTo(W - 100, 76); g.lineTo(W - 96, 76); g.lineTo(W - 96, 98); }
+        else { g.moveTo(W / 2, 18); g.lineTo(W / 2 + 34, 52); g.lineTo(W / 2 + 12, 52); g.lineTo(W / 2 + 12, 108); g.lineTo(W / 2 - 12, 108); g.lineTo(W / 2 - 12, 52); g.lineTo(W / 2 - 34, 52); }
+        g.closePath(); g.fill();
+      });
+    }
+    var matCanvas = tmat(texTent, 2, 2, { roughness: 0.94, envMapIntensity: 0.2, side: T.DoubleSide });
+    var matCanvasRoof = tmat(texTent, 2.4, 2.4, { color: C('#c8c39a'), roughness: 0.94, envMapIntensity: 0.2 });
+    var matTarp = tmat(texTarp, 1, 1, { roughness: 0.9, envMapIntensity: 0.25, side: T.DoubleSide });
+    var matWood = tmat(texWood, 1, 1, { roughness: 0.9, envMapIntensity: 0.25 });
+    var matPly = tmat(texPly, 1, 1, { roughness: 0.88, envMapIntensity: 0.25 });
+    var matPlasticBlue = cmat('#3f6ea6', 0.52, 0.05, 0.55);
+    var matPlasticWht = cmat('#d9d8d0', 0.55, 0.05, 0.55);
+    var matCone = cmat('#d8682a', 0.72, 0.05, 0.4);
+    var matConeBand = cmat('#e8e2d4', 0.7, 0.05, 0.4);
+    var matLampPanel = ctx.std({ color: 0xfff2d6, emissive: 0xffd08a, emissiveIntensity: 1.9, roughness: 0.35 });
+    var matRedPaint = cmat('#b03028', 0.7, 0.1, 0.4);
+    var matBluePaint = cmat('#2e4f7a', 0.72, 0.1, 0.4);
+    var matGreenMetal = cmat('#4a5340', 0.62, 0.35, 0.55);
 // ------------------------------------------------------------
 //  c-ground：荒漠地面 · 柏油路 · 混凝土场坪 · 停机坪 · 标线 · 围栏
 // ------------------------------------------------------------
@@ -914,8 +1117,18 @@ var SCENE = {
       slab(30, 18, -25, 3, 0.034, tmat(texConcrete, 3.8, 2.3, { roughness: 0.92 }));
       slab(26, 3.6, -27, -20.7, 0.038, tmat(texConcrete, 3.2, 0.5, { roughness: 0.92 }));
       slab(24, 3.8, -29, -36.4, 0.038, tmat(texConcrete, 3, 0.5, { roughness: 0.92 }));
-      // 机库前坪（右远）
-      slab(40, 22, 50, -72, 0.03, tmat(texConcrete, 5, 2.8, { roughness: 0.92 }));
+      // 机库前坪（右远，随新机库位置）
+      slab(32, 28, 44, -83, 0.03, tmat(texConcrete, 4, 3.5, { roughness: 0.92 }));
+      // 帐篷区地坪（右前）
+      slab(25, 15.5, 31.5, 18.6, 0.031, tmat(texConcrete, 3.1, 1.9, { roughness: 0.93 }));
+      // 车队场坪（右后）
+      slab(21, 25, 29.5, -80, 0.03, tmat(texConcrete, 2.6, 3.1, { roughness: 0.93 }));
+      // 油料站地坪（左后）
+      slab(25, 15, -42, -93, 0.032, tmat(texConcrete, 3.1, 1.9, { roughness: 0.93 }));
+      // 半场篮球场（左中）
+      slab(11.5, 13, -51.5, 7.5, 0.03, tmat(texConcrete, 1.6, 1.8, { roughness: 0.92 }));
+      // 小屋前坪（岗亭后侧）
+      slab(10, 7, 24.5, 26.2, 0.028, tmat(texConcrete, 1.3, 0.9, { roughness: 0.93 }));
       // 大门内广场 & 门外道路
       slab(15, 8, 0, 27.2, 0.04, tmat(texConcrete, 2, 1, { roughness: 0.92 }));
       slab(7.4, 150, 0, 106, 0.026, tmat(texRoad, 2.4, 36, { roughness: 0.9 }));
@@ -948,6 +1161,48 @@ var SCENE = {
         box(0.14, 0.008, 13.4, 33.3, 0.052, -24.2, matYellow, { cast: false });
         box(13.4, 0.008, 0.14, 26.6, 0.052, -30.9, matYellow, { cast: false });
         box(13.4, 0.008, 0.14, 26.6, 0.052, -17.5, matYellow, { cast: false });
+        // 门前黄色网格禁停区（ECP 前）
+        var hatch = [], hi2, hk;
+        for (hi2 = -5; hi2 <= 5; hi2++) for (hk = 0; hk < 2; hk++) hatch.push([hi2 * 0.7 + hk * 0.35, 0.049, 24.6 + hk * 1.9, 0.72, 1, 1, 1]);
+        ctx.instanced(new T.BoxGeometry(0.12, 0.008, 3.8), matYellow, hatch, { cast: false, receive: false });
+        box(7.2, 0.008, 0.12, 0, 0.049, 23.1, matYellow, { cast: false });
+        box(7.2, 0.008, 0.12, 0, 0.049, 25.9, matYellow, { cast: false });
+        // 车队场坪停车位线
+        var mp = [], mi2;
+        for (mi2 = 0; mi2 < 6; mi2++) mp.push([20.4 + mi2 * 3.4, 0.046, -71.5, 0, 1, 1, 1]);
+        ctx.instanced(new T.BoxGeometry(0.12, 0.008, 6.4), matWhitePaint, mp, { cast: false, receive: false });
+        // 油料站防溢围堰警示边 + 消防沙箱标线
+        box(25.4, 0.01, 0.16, -42, 0.044, -85.6, matYellow, { cast: false });
+        box(25.4, 0.01, 0.16, -42, 0.044, -100.4, matYellow, { cast: false });
+        // 篮球场边线 + 罚球区（贴地线条）
+        (function () {
+          var cx0 = -51.5, cz0 = 7.5;
+          box(0.12, 0.008, 12.4, cx0 - 5.2, 0.042, cz0, matWhitePaint, { cast: false });
+          box(0.12, 0.008, 12.4, cx0 + 5.2, 0.042, cz0, matWhitePaint, { cast: false });
+          box(10.4, 0.008, 0.12, cx0, 0.042, cz0 - 6.2, matWhitePaint, { cast: false });
+          box(10.4, 0.008, 0.12, cx0, 0.042, cz0 + 6.2, matWhitePaint, { cast: false });
+          box(0.12, 0.008, 4.6, cx0 - 1.6, 0.042, cz0, matWhitePaint, { cast: false });
+          box(0.12, 0.008, 4.6, cx0 + 1.6, 0.042, cz0, matWhitePaint, { cast: false });
+          box(3.2, 0.008, 0.12, cx0, 0.042, cz0 - 2.3, matWhitePaint, { cast: false });
+          box(3.2, 0.008, 0.12, cx0, 0.042, cz0 + 2.3, matWhitePaint, { cast: false });
+        })();
+        // 帐篷区步道
+        box(24, 0.008, 1.3, 31.5, 0.06, 18.6, cmat('#b7a98e', 0.95, 0, 0.2), { cast: false });
+        // 路缘沙尘堆积（道路两缘低矮沙带）
+        var texDust = ctx.makeTex(128, 64, function (g, W, H) {
+          g.clearRect(0, 0, W, H);
+          for (var di = 0; di < 70; di++) {
+            var dx = rnd() * W, dy = rnd() * H, dr = 6 + rnd() * 16;
+            var dg = g.createRadialGradient(dx, dy, 0, dx, dy, dr);
+            dg.addColorStop(0, 'rgba(188,156,112,0.5)'); dg.addColorStop(1, 'rgba(188,156,112,0)');
+            g.fillStyle = dg; g.fillRect(dx - dr, dy - dr, dr * 2, dr * 2);
+          }
+        });
+        var dustMat = ctx.std({ map: texDust, transparent: true, opacity: 0.82, roughness: 1, depthWrite: false, envMapIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -1 });
+        slab(2.6, 70, 4.45, 2, 0.036, dustMat);
+        slab(2.6, 70, -4.45, 2, 0.036, dustMat);
+        slab(2.2, 46, 26.9, -6, 0.033, dustMat);
+        slab(2.2, 46, -26.9, -6, 0.033, dustMat);
       })();
 
       // ---- 铁丝网围栏（链网 + 立柱 + 顶部刀片刺网）----
@@ -1223,10 +1478,138 @@ var SCENE = {
         beaconGlows.push({ mesh: null, glow: ctx.addGlow(tx + 2.6, 19.1, tz, 3.4, 0xff3a20, 0.5), phase: 1.7 });
         ctx.ao(tx, tz, 7, 0.5);
       })();
+
+      // ======== 指挥楼追加细节（v2 精细版）========
+      (function () {
+        var fm = cmat('#6a6454', 0.7, 0.2), qi;
+        // 楼层腰线（正面 + 两侧）
+        box(26.2, 0.2, 0.18, 0, 3.74, -46.84, matConcrete2, {});
+        box(0.18, 0.2, 10.1, -13.01, 3.74, -52, matConcrete2, {});
+        box(0.18, 0.2, 10.1, 13.01, 3.74, -52, matConcrete2, {});
+        // 正面窗楣遮阳板（两排）
+        var wxs2 = [-11.2, -8.85, -6.5, -4.15, 4.15, 6.5, 8.85, 11.2], wi2;
+        for (wi2 = 0; wi2 < wxs2.length; wi2++) {
+          box(1.78, 0.07, 0.3, wxs2[wi2], 3.18, -46.76, matConcrete2, {});
+          box(1.78, 0.07, 0.3, wxs2[wi2], 6.18, -46.76, matConcrete2, {});
+        }
+        // 侧面窗楣
+        var wzs2 = [-49.6, -52, -54.4];
+        for (wi2 = 0; wi2 < wzs2.length; wi2++) {
+          box(0.3, 0.07, 1.66, -12.9, 3.18, wzs2[wi2], matConcrete2, {});
+          box(0.3, 0.07, 1.66, 12.9, 3.18, wzs2[wi2], matConcrete2, {});
+          box(0.3, 0.07, 1.66, -12.9, 6.18, wzs2[wi2], matConcrete2, {});
+          box(0.3, 0.07, 1.66, 12.9, 6.18, wzs2[wi2], matConcrete2, {});
+        }
+        // 落水管（四角）+ 弯头
+        var dpx = [-12.86, 12.86], di2;
+        for (di2 = 0; di2 < 2; di2++) {
+          cyl(0.065, 0.065, 7.1, 8, dpx[di2], 3.86, -46.72, matSteelDark, {});
+          cyl(0.065, 0.065, 7.1, 8, dpx[di2], 3.86, -57.28, matSteelDark, {});
+          box(0.34, 0.1, 0.12, dpx[di2], 7.46, -46.9, matSteelDark, { cast: false });
+          box(0.34, 0.1, 0.12, dpx[di2], 7.46, -57.1, matSteelDark, { cast: false });
+        }
+        // 正面外墙线管 + 接线盒
+        cyl(0.045, 0.045, 6.4, 6, -3.05, 3.6, -46.8, matSteelDark, { cast: false });
+        cyl(0.045, 0.045, 6.4, 6, 3.05, 3.6, -46.8, matSteelDark, { cast: false });
+        box(0.34, 0.44, 0.2, -3.05, 2.0, -46.76, matMetalLight, {});
+        box(0.34, 0.44, 0.2, 3.05, 2.0, -46.76, matMetalLight, {});
+        // 壁灯（正面 4 盏）
+        var lpx = [-3.5, 3.5, -9.9, 9.9];
+        for (di2 = 0; di2 < 4; di2++) {
+          box(0.1, 0.3, 0.26, lpx[di2], 4.05, -46.76, matLampHousing, { cast: false });
+          box(0.24, 0.16, 0.24, lpx[di2], 4.24, -46.64, matLampHousing, {});
+          box(0.2, 0.04, 0.2, lpx[di2], 4.15, -46.64, matLampWarm, { cast: false });
+          ctx.addGlow(lpx[di2], 4.08, -46.5, 1.8, 0xffb868, 0.4);
+        }
+        // 门廊柱础 + 台阶侧墩 + 防撞柱
+        cyl(0.32, 0.36, 0.5, 12, -2.85, 0.25, -44.1, matConcrete2, {});
+        cyl(0.32, 0.36, 0.5, 12, 2.85, 0.25, -44.1, matConcrete2, {});
+        var bpx = [-3.9, -1.4, 1.4, 3.9];
+        for (di2 = 0; di2 < 4; di2++) {
+          cyl(0.085, 0.095, 0.92, 10, bpx[di2], 0.46, -43.2, matSteel, {});
+          cyl(0.1, 0.1, 0.12, 10, bpx[di2], 0.86, -43.2, matYellow, {});
+          sphere(0.095, bpx[di2], 0.94, -43.2, matSteel, { ws: 8, hs: 6 });
+        }
+        // 台阶两侧矮墩
+        box(0.5, 0.55, 0.9, -4.45, 0.27, -45.55, matConcrete2, {});
+        box(0.5, 0.55, 0.9, 4.45, 0.27, -45.55, matConcrete2, {});
+        sphere(0.2, -4.45, 0.72, -45.3, matConcrete2, { ws: 10, hs: 7 });
+        sphere(0.2, 4.45, 0.72, -45.3, matConcrete2, { ws: 10, hs: 7 });
+        // 门侧长椅（两条）
+        function bench(x, z) {
+          box(1.9, 0.08, 0.46, x, 0.58, z, matWood, {});
+          box(1.9, 0.1, 0.09, x, 0.86, z - 0.22, matWood, {});
+          box(1.9, 0.1, 0.09, x, 0.86, z + 0.22, matWood, {});
+          box(0.12, 0.56, 0.42, x - 0.78, 0.3, z, matConcrete2, {});
+          box(0.12, 0.56, 0.42, x + 0.78, 0.3, z, matConcrete2, {});
+        }
+        bench(-5.7, -46.55); bench(5.7, -46.55);
+        // 铜牌（门右侧）
+        var plqTex = ctx.makeTex(256, 128, function (g, W, H) {
+          g.fillStyle = '#6d5a34'; g.fillRect(0, 0, W, H);
+          g.strokeStyle = '#c9a852'; g.lineWidth = 5; g.strokeRect(5, 5, W - 10, H - 10);
+          g.fillStyle = '#f0dfae'; g.textAlign = 'center'; g.font = 'bold 30px Arial, sans-serif';
+          g.fillText('CAMP LIBERTY', W / 2, 44); g.font = 'bold 21px Arial, sans-serif'; g.fillText('HEADQUARTERS', W / 2, 74); g.font = '16px Arial, sans-serif'; g.fillText('BLDG 101 · FOB', W / 2, 100);
+        });
+        var plq = new T.Mesh(new T.PlaneGeometry(0.72, 0.36), ctx.std({ map: plqTex, roughness: 0.45, metalness: 0.45, envMapIntensity: 0.8 }));
+        plq.position.set(1.95, 1.85, -46.84); ctx.scene.add(plq);
+        // 外墙喷漆大字：侧面 HQ / BLDG 101
+        var stq = new T.Mesh(new T.PlaneGeometry(4.2, 1.05), ctx.std({ map: stencilTex('HQ', 'rgba(240,232,210,0.82)', 108), transparent: true, roughness: 0.9, depthWrite: false }));
+        stq.position.set(-13.055, 6.3, -52); stq.rotation.y = -Math.PI / 2; ctx.scene.add(stq);
+        var stb = new T.Mesh(new T.PlaneGeometry(3.6, 0.9), ctx.std({ map: stencilTex('BLDG 101', 'rgba(240,232,210,0.8)', 84), transparent: true, roughness: 0.9, depthWrite: false }));
+        stb.position.set(13.055, 6.4, -52); stb.rotation.y = Math.PI / 2; ctx.scene.add(stb);
+        // ---- 屋顶护栏 ----
+        var rpList = [], rpi;
+        for (rpi = 0; rpi <= 12; rpi++) {
+          rpList.push([-13.1 + rpi * (26.2 / 12), 8.42, -46.9, 0, 1, 1, 1]);
+          rpList.push([-13.1 + rpi * (26.2 / 12), 8.42, -57.1, 0, 1, 1, 1]);
+        }
+        for (rpi = 1; rpi <= 4; rpi++) {
+          rpList.push([-13.1, 8.42, -46.9 - rpi * (10.2 / 5), 0, 1, 1, 1]);
+          rpList.push([13.1, 8.42, -46.9 - rpi * (10.2 / 5), 0, 1, 1, 1]);
+        }
+        ctx.instanced(new T.CylinderGeometry(0.028, 0.028, 0.86, 6), matSteelDark, rpList);
+        box(26.4, 0.055, 0.055, 0, 8.86, -46.9, matSteelDark, { cast: false });
+        box(26.4, 0.055, 0.055, 0, 8.86, -57.1, matSteelDark, { cast: false });
+        box(0.055, 0.055, 10.3, -13.1, 8.86, -52, matSteelDark, { cast: false });
+        box(0.055, 0.055, 10.3, 13.1, 8.86, -52, matSteelDark, { cast: false });
+        box(26.4, 0.045, 0.045, 0, 8.45, -46.9, matSteelDark, { cast: false });
+        box(26.4, 0.045, 0.045, 0, 8.45, -57.1, matSteelDark, { cast: false });
+        // 屋顶风管 + 通风帽
+        bone(-8.6, 8.02, -52.6, 8.6, 8.02, -52.6, 0.16, 0.16, matMetalLight, null, 8);
+        bone(-4.6, 7.75, -52.6, -4.6, 7.75, -50.4, 0.13, 0.13, matMetalLight, null, 8);
+        bone(4.6, 7.75, -52.6, 4.6, 7.75, -50.4, 0.13, 0.13, matMetalLight, null, 8);
+        cyl(0.26, 0.26, 0.6, 10, -10.6, 7.78, -49.4, matMetalLight, {});
+        cone(0.36, 0.24, 10, -10.6, 8.2, -49.4, matSteelDark, {});
+        cyl(0.22, 0.22, 0.55, 10, 10.4, 7.76, -55.6, matMetalLight, {});
+        cone(0.32, 0.22, 10, 10.4, 8.15, -55.6, matSteelDark, {});
+        // 屋顶细杆 + 避雷针
+        cyl(0.025, 0.03, 4.6, 6, -11.4, 10.1, -50.2, matSteelDark, { cast: false });
+        cyl(0.02, 0.02, 1.6, 6, -11.4, 11.4, -50.2, matSteelDark, { cast: false });
+        sphere(0.06, -11.4, 12.24, -50.2, matSteelDark, { ws: 6, hs: 5, cast: false });
+        // 侧墙爬梯
+        bone(13.4, 0.3, -50.2, 13.3, 8.3, -50.2, 0.035, 0.035, matSteelDark, null, 5);
+        bone(13.4, 0.3, -49.6, 13.3, 8.3, -49.6, 0.035, 0.035, matSteelDark, null, 5);
+        for (qi = 0; qi < 22; qi++) box(0.05, 0.035, 0.62, 13.39 - qi * 0.0045, 0.62 + qi * 0.36, -49.9, matSteelDark, { cast: false });
+        // 西侧外墙配电箱 + 管线
+        box(0.28, 1.1, 0.9, -13.12, 1.55, -47.95, matMetalLight, {});
+        box(0.06, 0.88, 0.7, -13.27, 1.55, -47.95, matGreenMetal, { cast: false });
+        cyl(0.05, 0.05, 5.6, 6, -13.06, 4.1, -47.95, matSteelDark, { cast: false });
+        // 地面冷水机组（东侧） + 管线
+        box(3.8, 0.22, 2.6, 15.8, 0.11, -53.5, matConcrete2, {});
+        box(3.2, 1.45, 1.9, 15.8, 0.95, -53.5, matMetalLight, {});
+        cyl(0.62, 0.62, 0.14, 16, 15.0, 1.72, -53.5, matSteelDark, {});
+        cyl(0.62, 0.62, 0.14, 16, 16.6, 1.72, -53.5, matSteelDark, {});
+        cyl(0.1, 0.1, 2.8, 8, 14.6, 1.2, -52.2, matSteel, { rx: Math.PI / 2, ry: 0.5 });
+        bone(14.4, 0.5, -52.8, 13.1, 2.1, -52.8, 0.07, 0.07, matSteel, null, 6);
+        box(2.9, 0.1, 0.18, 15.8, 1.1, -52.54, matSteelDark, { cast: false });
+        ctx.ao(15.8, -53.5, 3.2, 0.55);
+      })();
     })();
 // ------------------------------------------------------------
 //  e-barracks：营房 · 食堂 · 仓库 · 机库 · 伪装网车棚 · 集装箱 · 油桶 · 发电机
 // ------------------------------------------------------------
+    var buildBarracks, buildContainer, buildGenerator;
     (function () {
       var eFrame = cmat('#5f594c', 0.7, 0.2);
       var eSill = cmat('#d4ccb8', 0.86, 0.05);
@@ -1256,7 +1639,7 @@ var SCENE = {
       }
 
       // 通用单层营房
-      function barracks(o) {
+      buildBarracks = function (o) {
         var g = grp(o.x, 0, o.z); g.rotation.y = o.ry || 0;
         var w = o.w, d = o.d, h = o.h, base = 0.28, y0 = base + h / 2;
         box(w + 0.6, base, d + 0.6, 0, base / 2, 0, matConcrete2, { p: g });
@@ -1310,18 +1693,18 @@ var SCENE = {
       }
 
       // ---- 营房 1（左前，面朝镜头）----
-      barracks({
+      buildBarracks({
         x: -27, z: -26, w: 22, d: 6.4, h: 3.5, ry: 0, bays: 7, doors: [-7.5, 0.2, 7.8], label: 'BARRACKS 1 · 2-7 IN',
         wallMat: tmat(texCorrBase, 4.4, 1.25, { color: C('#cab086'), roughness: 0.74, metalness: 0.1, envMapIntensity: 0.42 })
       });
       // ---- 营房 2（左侧远，面向 +X）----
-      barracks({
+      buildBarracks({
         x: -55, z: -38, w: 18, d: 6.2, h: 3.4, ry: Math.PI / 2, bays: 6, doors: [-5.5, 5.5], label: 'BARRACKS 2',
         wallMat: tmat(texCorrBase, 3.8, 1.2, { color: C('#c4aa7e'), roughness: 0.76, metalness: 0.1, envMapIntensity: 0.4 })
       });
       // ---- 食堂 DFAC（带门廊雨棚）----
       (function () {
-        var g = barracks({
+        var g = buildBarracks({
           x: -29, z: -43, w: 20, d: 8, h: 4.3, ry: 0, bays: 6, doors: [-3.0, 3.0], label: 'DFAC · MESS HALL', signX: 0,
           wallMat: tmat(texCorrBase, 4.2, 1.55, { color: C('#c6ac80'), roughness: 0.74, metalness: 0.1, envMapIntensity: 0.42 }), doorMat: eDoorMat2
         });
@@ -1336,14 +1719,14 @@ var SCENE = {
         cyl(0.36, 0.36, 0.5, 8, 5.5, 5.5, -1.2, matSteelDark, { p: g });
       })();
       // ---- 仓库（左远，灰钢，微微斜放）----
-      barracks({
+      buildBarracks({
         x: -40, z: -64, w: 24, d: 9, h: 5.2, ry: 0.42, bays: 5, doors: [-6, 0, 6], label: 'WAREHOUSE 3',
         wallMat: tmat(texCorrBase, 5, 1.9, { color: C('#9c9b90'), roughness: 0.72, metalness: 0.14, envMapIntensity: 0.42 }), signBg: '#333a3c'
       });
 
       // ---- 机库（右远）----
       (function () {
-        var hx = 52, hz = -86, g = grp(hx, 0, hz);
+        var hx = 45, hz = -88, g = grp(hx, 0, hz);
         var w = 28, d = 20, h = 8.8;
         var hw = tmat(texCorrBase, 5.6, 2.8, { color: C('#bfae86'), roughness: 0.72, metalness: 0.12, envMapIntensity: 0.45 });
         box(w + 0.8, 0.3, d + 0.8, 0, 0.15, 0, matConcrete2, { p: g });
@@ -1404,7 +1787,7 @@ var SCENE = {
       })();
 
       // ---- 集装箱 ----
-      function container(x, z, ry, mat, y) {
+      buildContainer = function (x, z, ry, mat, y) {
         var g = grp(x, y || 0, z); g.rotation.y = ry || 0;
         var L = 6.06, Wd = 2.44, Hh = 2.6;
         var sideM = mat; // 预制材质（带 texRib 重复）
@@ -1428,15 +1811,15 @@ var SCENE = {
       var contOlive = tmat(texRib, 4, 1.2, { color: C('#6d7157'), roughness: 0.68, metalness: 0.25, envMapIntensity: 0.5 });
       var contRust = tmat(texRib, 4, 1.2, { color: C('#955a40'), roughness: 0.75, metalness: 0.2, envMapIntensity: 0.45 });
       var contBlue = tmat(texRib, 4, 1.2, { color: C('#5c6f7a'), roughness: 0.68, metalness: 0.25, envMapIntensity: 0.5 });
-      container(12.4, 19.4, 0.1, contTan, 0);
-      container(12.6, 22.2, -0.04, contOlive, 0);
-      container(12.4, 19.4, 0.1, contRust, 2.76);
-      container(-35.2, -2.2, 0.06, contBlue, 0);
-      container(-35.4, -4.9, 0.02, contTan, 0);
-      container(38.5, -11.2, 1.5, contOlive, 0);
-      container(-13.5, 18.2, 1.56, contTan, 2.76); // 叠放（下层见下）
-      container(-13.5, 18.2, 1.56, contRust, 0);
-      container(49.5, -73.0, 0.2, contOlive, 0);
+      buildContainer(10.1, 21.5, 0.08, contTan, 0);
+      buildContainer(12.65, 21.3, -0.03, contOlive, 0);
+      buildContainer(10.1, 21.5, 0.08, contRust, 2.76);
+      buildContainer(-36.7, -2.3, 0.05, contBlue, 0);
+      buildContainer(-33.9, -2.6, -0.03, contTan, 0);
+      buildContainer(38.5, -11.2, 1.5, contOlive, 0);
+      buildContainer(-13.5, 18.2, 1.56, contTan, 2.76); // 叠放（下层见下）
+      buildContainer(-13.5, 18.2, 1.56, contRust, 0);
+      buildContainer(57.0, -72.6, 0.2, contOlive, 0);
 
       // ---- 油桶（实例化）----
       (function () {
@@ -1451,7 +1834,7 @@ var SCENE = {
       })();
 
       // ---- 发电机 ----
-      function generator(x, z, ry) {
+      buildGenerator = function (x, z, ry) {
         var g = grp(x, 0, z); g.rotation.y = ry || 0;
         box(3.0, 0.18, 1.5, 0, 0.09, 0, matSteelDark, { p: g });
         box(2.6, 1.35, 1.3, -0.1, 0.85, 0, matDrums, { p: g });
@@ -1461,9 +1844,9 @@ var SCENE = {
         box(1.2, 0.5, 0.05, -0.6, 0.75, 0.66, matSteel, { p: g, cast: false });
         ctx.ao(x, z, 2.2, 0.55);
       }
-      generator(-13.8, -29.5, 0.2);
-      generator(8.6, 17.0, -1.2);
-      generator(-30.5, -36.5, 0.05);
+      buildGenerator(-13.8, -29.5, 0.2);
+      buildGenerator(8.6, 17.0, -1.2);
+      buildGenerator(-30.5, -36.5, 0.05);
 
       // ---- 货物托盘 / 弹药箱 ----
       (function () {
@@ -1487,6 +1870,7 @@ var SCENE = {
 // ------------------------------------------------------------
     var heliHover = null;
     var heliParkedRotors = [];
+    var buildHumveeRef = null, buildBlackHawkRef = null;
     (function () {
       var fGrille = ctx.std({ map: texGrille, roughness: 0.6, metalness: 0.25, envMapIntensity: 0.5 });
       var fArmy = ctx.std({ map: texArmy, transparent: true, roughness: 0.6, depthWrite: false });
@@ -1582,6 +1966,25 @@ var SCENE = {
         cyl(0.025, 0.025, 0.5, 6, 0.72, 2.05, -4.72, matSteelDark, { p: g, rx: Math.PI / 2, cast: false });
         var a1 = new T.Mesh(new T.PlaneGeometry(2.3, 0.5), fArmy); a1.position.set(-0.42, 2.86, 5.5); a1.rotation.y = -Math.PI / 2; a1.rotation.x = 0.03; g.add(a1);
         var a2 = new T.Mesh(new T.PlaneGeometry(2.3, 0.5), fArmy); a2.position.set(0.42, 2.86, 5.5); a2.rotation.y = Math.PI / 2; a2.rotation.x = -0.03; g.add(a2);
+        // v2 追加细节：机头 FLIR 转塔 · 空速管 · 桨毂变距拉杆 · 红外干扰机 · 登机踏梯
+        sphere(0.26, 0, 1.5, -4.25, matHeliDark, { p: g, ws: 12, hs: 8, s: [1, 0.95, 1.15] });
+        cyl(0.14, 0.14, 0.2, 10, 0, 1.28, -4.25, matHeliDark, { p: g });
+        sphere(0.12, 0, 1.5, -4.52, matGlass, { p: g, ws: 8, hs: 6 });
+        cyl(0.02, 0.02, 0.9, 5, -1.16, 2.1, -3.6, matSteelDark, { p: g, rx: Math.PI / 2, cast: false });
+        cyl(0.02, 0.02, 0.9, 5, 1.16, 2.1, -3.6, matSteelDark, { p: g, rx: Math.PI / 2, cast: false });
+        // 桨毂：旋转斜盘 + 4 根变距拉杆
+        cyl(0.34, 0.34, 0.1, 14, 0, 4.2, -0.05, matSteelDark, { p: g });
+        for (bi = 0; bi < 4; bi++) {
+          var pa = bi * Math.PI / 2 + 0.4;
+          bone(Math.cos(pa) * 0.42, 4.3, -0.05 + Math.sin(pa) * 0.42, Math.cos(pa) * 0.28, 4.52, -0.05 + Math.sin(pa) * 0.28, 0.035, 0.035, matSteel, g, 5);
+        }
+        // 红外干扰机 + 机腹天线
+        box(0.28, 0.2, 0.5, -0.62, 2.9, 2.9, matHeliDark, { p: g, cast: false });
+        box(0.28, 0.2, 0.5, 0.62, 2.9, 2.9, matHeliDark, { p: g, cast: false });
+        box(0.24, 0.1, 0.34, 0.2, 1.06, 0.9, matHeliDark, { p: g, cast: false });
+        // 登机踏梯（右侧舱门）
+        box(0.05, 0.3, 0.4, 1.25, 1.25, -1.45, matSteelDark, { p: g, cast: false });
+        box(0.05, 0.05, 0.5, 1.33, 1.1, -1.45, matSteelDark, { p: g, cast: false });
         // 航行灯 / 防撞灯
         if (spinning) {
           sphere(0.09, 0, 1.06, 0.4, matBeacon, { p: g, cast: false });
@@ -1708,11 +2111,287 @@ var SCENE = {
       buildHumvee(-20.6, 4.4, 1.5, { dark: true, spare: true });
       buildHumvee(17.4, -9.6, -1.05, {});
       buildHumvee(-7.4, 20.2, 0.28, { dark: true });
+      // v2 追加：指挥楼广场东侧 / 门外土路旁
+      buildHumvee(15.4, -38.8, 2.72, { dark: true });
+      buildHumvee(-6.9, 36.6, 0.12, {});
+      buildHumvee(30.6, -77.6, 1.35, { turret: true });
+      buildHumveeRef = buildHumvee; buildBlackHawkRef = buildBlackHawk;
+    })();
+// ------------------------------------------------------------
+//  m-vehicles：M939 五吨卡车 ×2 · 油罐车 · 叉车 · M149 水罐拖车 ×2（v2 精细版）
+// ------------------------------------------------------------
+    (function () {
+      var vGrille = ctx.std({ map: texGrille, roughness: 0.6, metalness: 0.25, envMapIntensity: 0.5 });
+      var vDark = cmat('#26261f', 0.8, 0.2, 0.35);
+      var vSteel = cmat('#8c9094', 0.4, 0.8, 0.9);
+      var vTire = cmat('#1a1a1b', 0.95, 0, 0.2);
+      var vLamp = cmat('#e6e2d2', 0.35, 0.3, 0.8);
+      var vAmber = cmat('#d08a28', 0.5, 0.15, 0.5);
+      var vBody = matHumvee2, vDarkBody = matHumveeDark;
+
+      function vWheel(g, x, y, z, r, w, hubMat) {
+        cyl(r, r, w, 18, x, y, z, vTire, { p: g, rz: Math.PI / 2 });
+        cyl(r * 0.5, r * 0.5, w + 0.04, 12, x, y, z, hubMat || vDark, { p: g, rz: Math.PI / 2 });
+        cyl(r * 0.2, r * 0.2, w + 0.1, 8, x, y, z, vSteel, { p: g, rz: Math.PI / 2, cast: false });
+      }
+
+      // 通用 M939 底盘 + 驾驶室（车头朝 -Z）
+      function truckBase(g, body) {
+        // 大梁
+        box(1.7, 0.34, 7.2, 0, 0.98, 0, vDark, { p: g });
+        box(0.5, 0.3, 7.0, -0.72, 0.76, 0, vDark, { p: g, cast: false });
+        box(0.5, 0.3, 7.0, 0.72, 0.76, 0, vDark, { p: g, cast: false });
+        // 前保险杠 + 拖钩 + 绞盘
+        box(2.5, 0.34, 0.26, 0, 0.96, -3.66, vDark, { p: g });
+        box(0.3, 0.2, 0.12, -0.7, 0.86, -3.8, vSteel, { p: g });
+        box(0.3, 0.2, 0.12, 0.7, 0.86, -3.8, vSteel, { p: g });
+        box(0.62, 0.3, 0.2, 0, 1.05, -3.74, vDark, { p: g });
+        // 引擎盖 + 顶盖
+        box(1.95, 1.04, 1.95, 0, 1.64, -2.48, body, { p: g });
+        box(1.72, 0.14, 1.72, 0, 2.22, -2.5, body, { p: g });
+        // 中网 + 大灯 + 转向灯
+        var gr = new T.Mesh(new T.PlaneGeometry(1.55, 0.9), vGrille); gr.position.set(0, 1.64, -3.465); gr.rotation.y = Math.PI; g.add(gr);
+        box(0.3, 0.26, 0.1, -0.96, 2.0, -3.44, vLamp, { p: g, cast: false });
+        box(0.3, 0.26, 0.1, 0.96, 2.0, -3.44, vLamp, { p: g, cast: false });
+        box(0.14, 0.12, 0.08, -1.02, 1.72, -3.46, vAmber, { p: g, cast: false });
+        box(0.14, 0.12, 0.08, 1.02, 1.72, -3.46, vAmber, { p: g, cast: false });
+        // 前翼子板 + 挡泥板
+        box(0.58, 0.13, 1.6, -1.04, 1.5, -2.2, body, { p: g });
+        box(0.58, 0.13, 1.6, 1.04, 1.5, -2.2, body, { p: g });
+        box(0.58, 0.5, 0.06, -1.04, 1.16, -1.38, vDark, { p: g });
+        box(0.58, 0.5, 0.06, 1.04, 1.16, -1.38, vDark, { p: g });
+        // 驾驶室
+        box(2.24, 1.72, 1.62, 0, 2.44, -0.86, body, { p: g });
+        box(2.2, 0.12, 1.56, 0, 3.34, -0.86, body, { p: g });
+        // 风挡（微后倾）
+        var ws = new T.Mesh(new T.PlaneGeometry(1.88, 0.72), matGlass); ws.position.set(0, 2.82, -1.665); ws.rotation.set(-0.1, Math.PI, 0); g.add(ws);
+        box(1.96, 0.08, 0.1, 0, 3.2, -1.64, body, { p: g, cast: false });
+        box(1.96, 0.08, 0.1, 0, 2.44, -1.64, body, { p: g, cast: false });
+        box(0.08, 0.78, 0.1, 0, 2.82, -1.64, body, { p: g, cast: false });
+        // 侧窗 + 车门缝 + 把手 + 后视镜
+        var sx;
+        for (sx = -1; sx <= 1; sx += 2) {
+          var sw = new T.Mesh(new T.PlaneGeometry(0.92, 0.62), matGlass); sw.position.set(sx * 1.126, 2.8, -1.1); sw.rotation.y = sx * Math.PI / 2; g.add(sw);
+          box(0.04, 1.5, 0.05, sx * 1.128, 2.42, -1.62, vDark, { p: g, cast: false });
+          box(0.04, 1.5, 0.05, sx * 1.128, 2.42, -0.66, vDark, { p: g, cast: false });
+          box(0.05, 0.08, 0.24, sx * 1.15, 2.3, -0.86, vSteel, { p: g, cast: false });
+          box(0.46, 0.09, 0.34, sx * 1.32, 1.28, -0.98, vDark, { p: g });
+          bone(sx * 1.14, 2.98, -1.5, sx * 1.62, 3.02, -1.58, 0.025, 0.025, vDark, g, 4);
+          box(0.1, 0.38, 0.22, sx * 1.66, 2.86, -1.6, vDark, { p: g });
+        }
+        // 登车踏梯
+        box(0.42, 0.07, 0.56, -1.12, 1.06, -1.08, vDark, { p: g });
+        box(0.42, 0.07, 0.56, 1.12, 1.06, -1.08, vDark, { p: g });
+        // 空滤罐 + 排气管 + 油箱
+        cyl(0.2, 0.2, 0.9, 12, 1.24, 2.5, -0.42, vDark, { p: g });
+        cyl(0.08, 0.09, 2.6, 8, -1.2, 3.1, -0.2, matSteelDark, { p: g });
+        cyl(0.085, 0.085, 0.3, 8, -1.2, 4.42, -0.2, matSteelDark, { p: g });
+        box(0.26, 0.9, 0.26, -1.2, 2.95, -0.2, vDark, { p: g, cast: false });
+        box(0.6, 0.52, 1.1, 1.06, 1.22, 0.08, vDark, { p: g });
+        cyl(0.06, 0.06, 0.12, 8, 1.3, 1.52, 0.08, vSteel, { p: g, cast: false });
+        // 备胎（驾驶室后竖放）
+        cyl(0.5, 0.5, 0.3, 16, 0.62, 2.02, -0.08, vTire, { p: g, rx: Math.PI / 2 });
+        cyl(0.2, 0.2, 0.34, 10, 0.62, 2.02, -0.08, vDark, { p: g, rx: Math.PI / 2 });
+        // 车轮：前单胎 + 后双胎 ×2 轴
+        vWheel(g, -1.06, 0.55, -2.2, 0.55, 0.38); vWheel(g, 1.06, 0.55, -2.2, 0.55, 0.38);
+        var az;
+        for (az = 1.6; az <= 2.9; az += 1.25) {
+          vWheel(g, -0.86, 0.55, az, 0.55, 0.34); vWheel(g, -1.24, 0.55, az, 0.55, 0.34);
+          vWheel(g, 0.86, 0.55, az, 0.55, 0.34); vWheel(g, 1.24, 0.55, az, 0.55, 0.34);
+          cyl(0.09, 0.09, 1.9, 8, 0, 0.55, az, vDark, { p: g, rz: Math.PI / 2 });
+        }
+        cyl(0.09, 0.09, 2.2, 8, 0, 0.55, -2.2, vDark, { p: g, rz: Math.PI / 2 });
+        // 车厢下部挡板 + 后轮挡泥板
+        box(0.56, 0.5, 0.06, -1.06, 1.12, 3.3, vDark, { p: g });
+        box(0.56, 0.5, 0.06, 1.06, 1.12, 3.3, vDark, { p: g });
+        // 车尾灯
+        box(0.3, 0.14, 0.08, -1.0, 1.08, 3.66, matBeacon, { p: g, cast: false });
+        box(0.3, 0.14, 0.08, 1.0, 1.08, 3.66, matBeacon, { p: g, cast: false });
+      }
+
+      // ---- 1) M939 篷布货运卡车 ----
+      function buildTruck(tx, tz, ry, o) {
+        o = o || {};
+        var g = grp(tx, 0, tz); g.rotation.y = ry || 0;
+        var body = o.dark ? vDarkBody : vBody;
+        truckBase(g, body);
+        // 货厢底板 + 边板
+        box(2.5, 0.16, 4.55, 0, 1.66, 1.58, body, { p: g });
+        box(0.08, 0.62, 4.55, -1.21, 2.04, 1.58, body, { p: g });
+        box(0.08, 0.62, 4.55, 1.21, 2.04, 1.58, body, { p: g });
+        box(2.5, 0.62, 0.08, 0, 2.04, -0.66, body, { p: g });
+        box(2.5, 0.62, 0.08, 0, 2.04, 3.82, body, { p: g });
+        // 尾门铰链与锁杆
+        box(0.06, 0.6, 0.05, -0.9, 2.04, 3.87, vDark, { p: g, cast: false });
+        box(0.06, 0.6, 0.05, 0.9, 2.04, 3.87, vDark, { p: g, cast: false });
+        box(0.6, 0.1, 0.06, 0, 2.1, 3.88, vSteel, { p: g, cast: false });
+        // 篷布拱顶（分片拼成半圆拱）
+        var archN = 10, ai, segLen = Math.PI * 1.27 / archN;
+        for (ai = 0; ai < archN; ai++) {
+          var ang = Math.PI * (ai + 0.5) / archN;
+          var ax = Math.cos(ang) * 1.27, ay = 2.34 + Math.sin(ang) * 1.16;
+          box(segLen + 0.03, 0.045, 4.5, ax, ay, 1.58, matCanvas, { p: g, rz: ang + Math.PI / 2 });
+        }
+        // 前后篷布端面（半圆）
+        var flapG = new T.CircleGeometry(1.25, 16, 0, Math.PI);
+        var ff = new T.Mesh(flapG, matCanvas); ff.position.set(0, 2.34, -0.68); ff.scale.set(1, 0.92, 1); ff.castShadow = true; g.add(ff);
+        var fb = new T.Mesh(flapG, matCanvas); fb.position.set(0, 2.34, 3.84); fb.rotation.y = Math.PI; fb.scale.set(1, 0.92, 1); fb.castShadow = true; g.add(fb);
+        // 篷布束带
+        var bi2;
+        for (bi2 = 0; bi2 < 4; bi2++) {
+          var bz = -0.4 + bi2 * 1.32;
+          box(2.62, 0.05, 0.07, 0, 2.36, bz, matTarp, { p: g, cast: false });
+          box(0.05, 0.72, 0.07, -1.28, 2.14, bz, matTarp, { p: g, cast: false });
+          box(0.05, 0.72, 0.07, 1.28, 2.14, bz, matTarp, { p: g, cast: false });
+        }
+        // 货厢侧面喷字
+        var stA = new T.Mesh(new T.PlaneGeometry(2.1, 0.4), ctx.std({ map: signTex('U.S. ARMY · 22', { w: 512, h: 96, bg: '#8a7854', fg: '#e9e2cc', border: false, size: 46 }), roughness: 0.85, envMapIntensity: 0.25 }));
+        stA.position.set(1.262, 2.04, 1.5); stA.rotation.y = Math.PI / 2; g.add(stA);
+        var stB = stA.clone(); stB.position.x = -1.262; stB.rotation.y = -Math.PI / 2; g.add(stB);
+        ctx.ao(tx, tz, 4.2, 0.6);
+        return g;
+      }
+
+      // ---- 2) 油罐车 ----
+      function buildTanker(tx, tz, ry) {
+        var g = grp(tx, 0, tz); g.rotation.y = ry || 0;
+        truckBase(g, vBody);
+        // 罐体
+        var tankM = cmat('#8d8464', 0.62, 0.22, 0.5);
+        cyl(1.1, 1.1, 4.3, 22, 0, 2.42, 1.48, tankM, { p: g, rx: Math.PI / 2 });
+        sphere(1.1, 0, 2.42, -0.67, tankM, { p: g, ws: 18, hs: 10, s: [1, 1, 0.32] });
+        sphere(1.1, 0, 2.42, 3.63, tankM, { p: g, ws: 18, hs: 10, s: [1, 1, 0.32] });
+        // 罐体加强箍
+        var bz2;
+        for (bz2 = -0.4; bz2 <= 3.4; bz2 += 0.95) {
+          var tr = new T.Mesh(new T.TorusGeometry(1.11, 0.045, 6, 22), matSteelDark); tr.position.set(0, 2.42, bz2); tr.castShadow = true; g.add(tr);
+        }
+        // 人孔盖
+        var hz;
+        for (hz = -0.15; hz <= 3.1; hz += 1.12) {
+          cyl(0.26, 0.28, 0.16, 12, 0, 3.56, hz, matSteelDark, { p: g });
+          cyl(0.3, 0.3, 0.05, 12, 0, 3.66, hz, matMetalLight, { p: g, cast: false });
+        }
+        // 顶部走道 + 扶手
+        box(0.5, 0.05, 4.1, 0, 3.58, 1.48, matSteelDark, { p: g, cast: false });
+        bone(0.24, 3.6, -0.5, 0.24, 4.0, -0.5, 0.025, 0.025, matSteelDark, g, 4);
+        bone(0.24, 4.0, -0.5, 0.24, 4.0, 3.45, 0.025, 0.025, matSteelDark, g, 4);
+        bone(0.24, 4.0, 3.45, 0.24, 3.6, 3.45, 0.025, 0.025, matSteelDark, g, 4);
+        bone(-0.24, 3.6, -0.5, -0.24, 4.0, -0.5, 0.025, 0.025, matSteelDark, g, 4);
+        bone(-0.24, 4.0, -0.5, -0.24, 4.0, 3.45, 0.025, 0.025, matSteelDark, g, 4);
+        bone(-0.24, 4.0, 3.45, -0.24, 3.6, 3.45, 0.025, 0.025, matSteelDark, g, 4);
+        // 两侧软管槽
+        box(0.26, 0.24, 3.7, -1.2, 1.9, 1.48, vDark, { p: g });
+        box(0.26, 0.24, 3.7, 1.2, 1.9, 1.48, vDark, { p: g });
+        cyl(0.09, 0.09, 3.5, 8, -1.3, 2.12, 1.48, matTire, { p: g, rx: Math.PI / 2 });
+        cyl(0.09, 0.09, 3.5, 8, 1.3, 2.12, 1.48, matTire, { p: g, rx: Math.PI / 2 });
+        // 尾部泵箱 + 软管卷盘 + 爬梯
+        box(1.7, 1.2, 0.5, 0, 1.72, 3.98, vDark, { p: g });
+        cyl(0.28, 0.28, 0.3, 12, 0.4, 1.85, 4.3, matSteelDark, { p: g, rx: Math.PI / 2 });
+        box(0.5, 0.36, 0.06, -0.4, 1.9, 4.26, matSteel, { p: g, cast: false });
+        bone(-0.26, 0.9, 3.95, -0.26, 3.95, 3.95, 0.03, 0.03, matSteelDark, g, 4);
+        bone(0.26, 0.9, 3.95, 0.26, 3.95, 3.95, 0.03, 0.03, matSteelDark, g, 4);
+        for (hz = 0; hz < 8; hz++) box(0.52, 0.035, 0.035, 0, 1.15 + hz * 0.36, 3.95, matSteelDark, { p: g, cast: false });
+        // 危险品菱形牌
+        var hzTex = ctx.makeTex(128, 128, function (gg, W, H) { gg.fillStyle = '#d2682a'; gg.fillRect(0, 0, W, H); gg.strokeStyle = '#1c1c1c'; gg.lineWidth = 6; gg.strokeRect(6, 6, W - 12, H - 12); gg.fillStyle = '#1c1c1c'; gg.font = 'bold 64px Arial, sans-serif'; gg.textAlign = 'center'; gg.fillText('3', 64, 92); });
+        var hzM = ctx.std({ map: hzTex, roughness: 0.7 });
+        var d1 = new T.Mesh(new T.PlaneGeometry(0.52, 0.52), hzM); d1.position.set(0.86, 1.75, 4.24); d1.rotation.z = Math.PI / 4; g.add(d1);
+        ctx.ao(tx, tz, 4.2, 0.6);
+        return g;
+      }
+
+      // ---- 3) 叉车 ----
+      function buildForklift(tx, tz, ry) {
+        var g = grp(tx, 0, tz); g.rotation.y = ry || 0;
+        var cY = cmat('#c09a2e', 0.68, 0.15, 0.4);
+        box(1.5, 0.78, 2.3, 0, 0.86, 0.05, cY, { p: g });
+        box(1.56, 1.02, 0.72, 0, 1.24, 1.05, cY, { p: g });
+        box(0.7, 0.42, 1.1, 0, 1.15, -0.65, cY, { p: g });
+        // 座椅 + 方向盘
+        box(0.54, 0.1, 0.46, 0, 1.32, 0.28, vDark, { p: g });
+        box(0.54, 0.52, 0.1, 0, 1.56, 0.53, vDark, { p: g });
+        bone(0, 1.36, -0.28, 0, 1.72, -0.06, 0.03, 0.03, vDark, g, 5);
+        var sw = new T.Mesh(new T.TorusGeometry(0.17, 0.028, 6, 14), vDark); sw.position.set(0, 1.74, -0.06); sw.rotation.x = 0.9; g.add(sw);
+        // 护顶架
+        var px, pz;
+        for (px = -1; px <= 1; px += 2) for (pz = -1; pz <= 1; pz += 2) {
+          bone(px * 0.62, 1.24, 0.28 + pz * 0.72, px * 0.56, 2.32, 0.28 + pz * 0.62, 0.04, 0.04, vDark, g, 5);
+        }
+        box(1.24, 0.07, 0.07, 0, 2.32, -0.32, vDark, { p: g });
+        box(1.24, 0.07, 0.07, 0, 2.32, 0.88, vDark, { p: g });
+        box(0.07, 0.07, 1.2, -0.56, 2.32, 0.28, vDark, { p: g });
+        box(0.07, 0.07, 1.2, 0.56, 2.32, 0.28, vDark, { p: g });
+        // 门架 + 货叉
+        bone(-0.42, 0.9, -1.2, -0.42, 2.72, -1.2, 0.07, 0.07, vDark, g, 6);
+        bone(0.42, 0.9, -1.2, 0.42, 2.72, -1.2, 0.07, 0.07, vDark, g, 6);
+        box(0.96, 0.08, 0.1, 0, 1.55, -1.2, vDark, { p: g });
+        box(0.96, 0.08, 0.1, 0, 2.5, -1.2, vDark, { p: g });
+        bone(-0.22, 1.0, -1.3, -0.22, 2.2, -1.3, 0.05, 0.05, vSteel, g, 6);
+        bone(0.22, 1.0, -1.3, 0.22, 2.2, -1.3, 0.05, 0.05, vSteel, g, 6);
+        box(0.9, 0.5, 0.06, 0, 0.62, -1.34, vDark, { p: g });
+        box(0.14, 0.96, 0.06, -0.27, 0.5, -1.38, vSteel, { p: g });
+        box(0.14, 0.96, 0.06, 0.27, 0.5, -1.38, vSteel, { p: g });
+        box(0.14, 0.055, 1.12, -0.27, 0.07, -1.92, vSteel, { p: g });
+        box(0.14, 0.055, 1.12, 0.27, 0.07, -1.92, vSteel, { p: g });
+        // 丙烷罐 + 警示灯
+        cyl(0.19, 0.19, 0.72, 12, 0, 1.6, 0.98, matPlasticWht, { p: g, rz: Math.PI / 2 });
+        sphere(0.1, 0.56, 2.42, -0.32, vAmber, { p: g, ws: 8, hs: 6, cast: false });
+        // 车轮
+        vWheel(g, -0.72, 0.36, -0.72, 0.36, 0.28); vWheel(g, 0.72, 0.36, -0.72, 0.36, 0.28);
+        vWheel(g, -0.72, 0.36, 0.86, 0.36, 0.28); vWheel(g, 0.72, 0.36, 0.86, 0.36, 0.28);
+        ctx.ao(tx, tz, 2.2, 0.55);
+        return g;
+      }
+
+      // ---- 4) M149 水罐拖车 ----
+      function buildWaterTrailer(tx, tz, ry) {
+        var g = grp(tx, 0, tz); g.rotation.y = ry || 0;
+        var wM = cmat('#8f8060', 0.68, 0.2, 0.45);
+        box(1.42, 0.14, 3.0, 0, 0.95, 0.15, vDark, { p: g });
+        cyl(0.86, 0.86, 2.05, 20, 0, 1.62, 0.15, wM, { p: g, rx: Math.PI / 2 });
+        sphere(0.86, 0, 1.62, -0.88, wM, { p: g, ws: 18, hs: 10, s: [1, 1, 0.42] });
+        sphere(0.86, 0, 1.62, 1.18, wM, { p: g, ws: 18, hs: 10, s: [1, 1, 0.42] });
+        var bz3;
+        for (bz3 = -0.75; bz3 <= 1.05; bz3 += 0.6) {
+          var tr2 = new T.Mesh(new T.TorusGeometry(0.87, 0.035, 6, 20), matSteelDark); tr2.position.set(0, 1.62, bz3); g.add(tr2);
+        }
+        cyl(0.24, 0.26, 0.14, 12, 0, 2.5, 0.15, matSteelDark, { p: g });
+        cyl(0.3, 0.3, 0.05, 12, 0, 2.59, 0.15, matMetalLight, { p: g, cast: false });
+        // 阀箱 + 放水管
+        box(0.5, 0.4, 0.3, 0, 0.8, 1.3, vDark, { p: g });
+        cyl(0.05, 0.05, 0.3, 8, 0.2, 0.62, 1.38, vSteel, { p: g });
+        // 挡泥板 + 车轮 + 轮轴
+        box(0.38, 0.06, 1.2, -0.84, 1.02, 0.05, vDark, { p: g });
+        box(0.38, 0.06, 1.2, 0.84, 1.02, 0.05, vDark, { p: g });
+        vWheel(g, -0.9, 0.48, 0.05, 0.48, 0.3); vWheel(g, 0.9, 0.48, 0.05, 0.48, 0.3);
+        cyl(0.07, 0.07, 1.7, 8, 0, 0.48, 0.05, vDark, { p: g, rz: Math.PI / 2 });
+        // A 字牵引架 + 支撑轮
+        bone(-0.5, 0.9, -1.25, 0, 0.86, -2.42, 0.05, 0.05, vDark, g, 6);
+        bone(0.5, 0.9, -1.25, 0, 0.86, -2.42, 0.05, 0.05, vDark, g, 6);
+        box(0.24, 0.2, 0.3, 0, 0.86, -2.48, vSteel, { p: g });
+        cyl(0.045, 0.045, 0.72, 8, 0, 0.46, -2.2, vSteel, { p: g });
+        cyl(0.14, 0.14, 0.07, 10, 0, 0.14, -2.2, vDark, { p: g, rx: Math.PI / 2 });
+        // 侧面 WATER 喷字
+        var wt = new T.Mesh(new T.PlaneGeometry(1.6, 0.42), ctx.std({ map: stencilTex('WATER', 'rgba(238,232,214,0.82)', 84), transparent: true, roughness: 0.85, depthWrite: false }));
+        wt.position.set(0.875, 1.66, 0.15); wt.rotation.y = Math.PI / 2; g.add(wt);
+        var wt2 = wt.clone(); wt2.position.x = -0.875; wt2.rotation.y = -Math.PI / 2; g.add(wt2);
+        ctx.ao(tx, tz, 2.2, 0.55);
+        return g;
+      }
+
+      // ---- 摆放 ----
+      buildTruck(33.0, -73.0, 0.42, {});
+      buildTruck(44.6, -70.6, -0.22, { dark: true });
+      buildTanker(-33.2, -88.6, 2.45);
+      buildForklift(-25.2, -55.6, 0.72);
+      buildWaterTrailer(-17.2, -41.9, 0.18);
+      buildWaterTrailer(-16.9, -45.9, 0.06);
     })();
 // ------------------------------------------------------------
 //  g-defenses：HESCO 防爆墙 · T 型墙 · 沙袋工事 · 瞭望塔 · 大门岗亭/起落杆/门牌 · 隔离墩
 // ------------------------------------------------------------
     var searchLights = [];
+    var buildTowerRef = null;
     (function () {
       // ======== HESCO 防爆墙（实例化）========
       var hescoList = [];
@@ -1864,6 +2543,7 @@ var SCENE = {
       buildTower(-15.6, 20.6, -0.62, { phase: 2.1, lampYaw: -0.5, sweep: 0.7 });
       buildTower(-54, -92, -0.72, { phase: 3.6, lampYaw: 0.4, sweep: 0.8 });
       buildTower(58, -62, 0.78, { phase: 1.2, lampYaw: 0.5, sweep: 0.8 });
+      buildTowerRef = buildTower;
 
       // ======== 大门岗亭 ========
       (function () {
@@ -1953,28 +2633,38 @@ var SCENE = {
 //  h-land：荒漠群山（高度场）· 灌丛 · 岩石 · 棕榈 · 门外土路电线杆
 // ------------------------------------------------------------
     (function () {
-      // ======== 远山高度场（360° 环形）========
+      // ======== 远山高度场（360° 环形：近景山脊 + 主峰群 + 远景蓝调山影）========
       var PEAKS = [
-        [-210, -580, 178, 330], [190, -690, 196, 310], [-50, -850, 205, 350],
-        [640, -330, 185, 340], [-700, -280, 190, 340], [560, 540, 170, 400],
-        [-540, 580, 180, 390], [-20, 790, 150, 360], [760, 120, 145, 310], [-780, 160, 150, 310],
-        [-175, -360, 46, 140], [155, -375, 40, 135], [60, -430, 32, 120], [-330, -420, 58, 190], [390, -440, 52, 180]
+        // 近景山脊（环抱基地，形成基座层次）
+        [-195, -325, 82, 150], [188, -340, 70, 140], [-42, -392, 60, 132], [322, -296, 64, 150], [-338, -286, 72, 158],
+        [520, -188, 62, 168], [-520, -178, 66, 168], [468, -468, 118, 240], [-468, -456, 126, 240],
+        [300, 300, 96, 250], [-330, 318, 102, 250], [140, 428, 84, 230], [-136, 456, 88, 230],
+        // 主峰群
+        [-210, -580, 190, 320], [190, -690, 206, 300], [-50, -850, 216, 340], [640, -330, 194, 330], [-700, -280, 198, 330],
+        [560, 540, 176, 390], [-540, 580, 184, 380], [-20, 790, 158, 350], [760, 120, 154, 300], [-780, 160, 158, 300]
       ];
       function hfn(x, z) {
         var r = Math.sqrt(x * x + (z + 40) * (z + 40));
-        var m = sstep(195, 430, r);
+        var m = sstep(190, 430, r);
         if (m <= 0) return 0;
-        var rg = ridged(x * 0.0046 + 11.3, z * 0.0046 + 5.7, 5);
-        var dt = ridged(x * 0.0125 + 1.7, z * 0.0125 + 8.2, 3);
-        var fn = ridged(x * 0.031 + 6.4, z * 0.031 + 2.9, 2);
+        // 域扭曲：把脊线掰弯，避免放射状规则排列
+        var wx = x + (fbm(x * 0.0032 + 1.3, z * 0.0032 + 7.7, 3) - 0.5) * 140;
+        var wz = z + (fbm(x * 0.0032 + 9.1, z * 0.0032 + 2.4, 3) - 0.5) * 140;
+        var rg = ridged(wx * 0.0044 + 11.3, wz * 0.0044 + 5.7, 5);
+        var dt = ridged(wx * 0.0118 + 1.7, wz * 0.0118 + 8.2, 3);
+        var fn = ridged(wx * 0.029 + 6.4, wz * 0.029 + 2.9, 2);
         var fb = fbm(x * 0.0021 + 3.1, z * 0.0021 + 9.4, 4);
-        var h = 8 + rg * 104 + dt * 38 + fn * 12 + fb * 30;
+        var h = 7 + rg * 122 + dt * 46 + fn * 15 + fb * 24;
+        // 岩层台阶（轻微量化，形成断崖露头）
+        var stp = 15, fl = Math.floor(h / stp) * stp;
+        var q = fl + stp * (0.5 + 0.5 * Math.tanh((h - fl - stp * 0.5) * 0.55));
+        h = lerp(h, q, 0.22);
         for (var pi = 0; pi < PEAKS.length; pi++) {
           var pk = PEAKS[pi], dx = x - pk[0], dz = z - pk[1];
           var d2 = dx * dx + dz * dz;
           var g = Math.exp(-d2 / (pk[3] * pk[3] * 0.34));
           // 峰体本身也用脊状噪声切出棱线，避免变成光滑圆包
-          h += pk[2] * g * (0.3 + 0.52 * rg + 0.26 * dt + 0.22 * fb);
+          h += pk[2] * g * (0.26 + 0.5 * rg + 0.28 * dt + 0.2 * fb);
         }
         return h * m;
       }
@@ -1984,30 +2674,62 @@ var SCENE = {
         var rg2 = ridged(x * 0.0075 + 2, z * 0.0075 + 7, 3);
         var n2 = fbm(x * 0.034 + 5, z * 0.034 + 1, 2);
         var n3 = fbm(x * 0.06 + 1, z * 0.06 + 4, 2);
-        // 山脚沙土 → 中段赭石 → 高处深褐岩（palette 整体压暗，避免被强日照洗白）
-        var base = mix3(col3('#8d6c48'), col3('#7a5a3c'), t);
-        var ochre = mix3(col3('#8a6440'), col3('#6b4a2e'), n2);
-        var rock = mix3(col3('#4f4034'), col3('#352b24'), n);
+        // 山脚沙土 → 中段赭石 → 高处深褐岩（冷调压暗，避免被强日照洗白）
+        var base = mix3(col3('#84684a'), col3('#6f563c'), t);
+        var ochre = mix3(col3('#8a6a45'), col3('#644a30'), n2);
+        var rock = mix3(col3('#4b3e33'), col3('#2c2520'), n);
         var c = mix3(base, ochre, 0.5 + 0.4 * n);
         c = mix3(c, rock, clamp(sstep(0.3, 0.78, rg2) * (0.55 + 0.42 * t) + 0.25 * sstep(0.45, 0.9, n3) * t, 0, 1));
-        // 沉积岩层横纹（波长约 140m，避免被顶点采样混叠）
-        var band = 0.5 + 0.5 * Math.sin(y * 0.05 + fbm(x * 0.004, z * 0.004, 2) * 6.0);
-        var sh = 0.82 + 0.26 * band;
+        // 沉积岩层横纹（波长约 75m）
+        var band = 0.5 + 0.5 * Math.sin(y * 0.085 + fbm(x * 0.004, z * 0.004, 2) * 6.0);
+        var sh = 0.8 + 0.3 * band;
         // 冲沟阴影
-        var gully = 0.68 + 0.46 * sstep(0.28, 0.86, ridged(x * 0.017 + 4.2, z * 0.017 + 0.6, 2));
+        var gully = 0.64 + 0.5 * sstep(0.28, 0.86, ridged(x * 0.017 + 4.2, z * 0.017 + 0.6, 2));
         return [c[0] * sh * gully, c[1] * sh * gully, c[2] * sh * gully];
       }
-      heightMesh(-920, 920, -1020, 820, 220, 220, hfn, mcol, matMountain, 1, 1);
+      heightMesh(-920, 920, -1020, 820, 250, 250, hfn, mcol, matMountain, 1, 1);
+
+      // ---- 远景蓝调山影（大尺度环形，靠线性雾自然空气透视）----
+      var FARPEAKS = [
+        [-420, -1180, 420, 520], [230, -1260, 480, 560], [770, -980, 400, 460], [-860, -900, 420, 480],
+        [1180, -420, 390, 460], [1220, 260, 420, 480], [870, 900, 380, 460], [200, 1240, 410, 520],
+        [-540, 1180, 390, 480], [-1160, 650, 420, 500], [-1260, -80, 400, 470], [470, 1130, 380, 440],
+        [-30, -1450, 500, 560], [1420, -180, 360, 420], [-1400, 240, 370, 430]
+      ];
+      function hfar(x, z) {
+        var r = Math.sqrt(x * x + (z + 40) * (z + 40));
+        var m = sstep(830, 1180, r);
+        var rg = ridged(x * 0.0021 + 3.3, z * 0.0021 + 8.8, 4);
+        var dt = ridged(x * 0.0062 + 4.7, z * 0.0062 + 1.9, 3);
+        var h = 30 + rg * 180 + dt * 66 + fbm(x * 0.0014 + 2.2, z * 0.0014 + 6.1, 3) * 56;
+        for (var pi = 0; pi < FARPEAKS.length; pi++) {
+          var pk = FARPEAKS[pi], dx = x - pk[0], dz = z - pk[1];
+          var g = Math.exp(-(dx * dx + dz * dz) / (pk[3] * pk[3] * 0.34));
+          h += pk[2] * g * (0.34 + 0.4 * rg + 0.26 * dt);
+        }
+        return h * m - 3.0 * (1 - m);
+      }
+      function mcolFar(x, z, y) {
+        var t = clamp(y / 340, 0, 1);
+        var n = fbm(x * 0.004 + 2, z * 0.004 + 5, 3);
+        var rg = ridged(x * 0.0034 + 1, z * 0.0034 + 4, 2);
+        var c = mix3(col3('#98785e'), col3('#7f6c78'), 0.32 + 0.4 * n);
+        c = mix3(c, col3('#7b6f8c'), t * 0.55);
+        var k = 0.72 + 0.4 * rg;
+        return [c[0] * k, c[1] * k, c[2] * k];
+      }
+      var matMountainFar = tmat(texRock, 14, 14, { vertexColors: true, roughness: 1.0, metalness: 0, envMapIntensity: 0.08, color: new T.Color(1.12, 1.1, 1.1) });
+      heightMesh(-1500, 1500, -1620, 1420, 96, 96, hfar, mcolFar, matMountainFar, 1, 1);
 
       // ======== 荒漠灌丛（实例化）========
       var bushA = [], bushB = [], bi, bx, bz, ba, br;
       function inBase(x, z) { return Math.abs(x) < 63 && z > -119 && z < 35; }
-      for (bi = 0; bi < 420; bi++) {
-        ba = rnd() * Math.PI * 2; br = 28 + Math.pow(rnd(), 0.7) * 250;
+      for (bi = 0; bi < 760; bi++) {
+        ba = rnd() * Math.PI * 2; br = 26 + Math.pow(rnd(), 0.72) * 270;
         bx = Math.cos(ba) * br; bz = -40 + Math.sin(ba) * br;
         if (inBase(bx, bz)) continue;
         // 太远的省略（雾里看不清）
-        if (Math.sqrt(bx * bx + (bz + 40) * (bz + 40)) > 290) continue;
+        if (Math.sqrt(bx * bx + (bz + 40) * (bz + 40)) > 310) continue;
         var sc = 0.42 + rnd() * 0.9, sy = 0.32 + rnd() * 0.36;
         var item = [bx, sy * 0.55, bz, rnd() * 6.28, sc, sy, sc * (0.75 + rnd() * 0.5)];
         if (rnd() < 0.55) bushA.push(item); else bushB.push(item);
@@ -2024,8 +2746,8 @@ var SCENE = {
 
       // ======== 岩石 ========
       var rocks = [];
-      for (bi = 0; bi < 150; bi++) {
-        ba = rnd() * Math.PI * 2; br = 20 + Math.pow(rnd(), 0.8) * 230;
+      for (bi = 0; bi < 290; bi++) {
+        ba = rnd() * Math.PI * 2; br = 20 + Math.pow(rnd(), 0.8) * 235;
         bx = Math.cos(ba) * br; bz = -40 + Math.sin(ba) * br;
         if (inBase(bx, bz)) continue;
         var rs = 0.25 + Math.pow(rnd(), 2.2) * 1.9;
@@ -2034,6 +2756,16 @@ var SCENE = {
       // 围栏外少量近景岩石
       var rk2 = [[-66, 12, 0.9], [-68, 6, 0.5], [66, 14, 0.8], [68, 2, 0.55], [30, 38, 0.75], [-32, 38, 0.65], [12, 44, 0.45], [-14, 46, 0.6], [64, -30, 0.7], [-65, -44, 0.65]];
       for (bi = 0; bi < rk2.length; bi++) rocks.push([rk2[bi][0], rk2[bi][2] * 0.32, rk2[bi][1], rnd() * 6.28, rk2[bi][2], rk2[bi][2] * 0.62, rk2[bi][2] * 0.85]);
+      // 山脚岩石露头群（成簇堆叠的大石块）
+      for (var oi = 0; oi < 28; oi++) {
+        var oba = rnd() * Math.PI * 2, obr = 118 + rnd() * 115;
+        var ox = Math.cos(oba) * obr, oz = -40 + Math.sin(oba) * obr;
+        var onc = 3 + Math.floor(rnd() * 4), oj;
+        for (oj = 0; oj < onc; oj++) {
+          var ors = 1.1 + rnd() * 2.8;
+          rocks.push([ox + (rnd() - 0.5) * 8, ors * 0.3, oz + (rnd() - 0.5) * 8, rnd() * 6.28, ors, ors * (0.55 + rnd() * 0.5), ors * (0.7 + rnd() * 0.5)]);
+        }
+      }
       ctx.instanced(new T.DodecahedronGeometry(1, 0), matRock, rocks, { cast: false });
 
       // ======== 棕榈树 ========
@@ -2089,6 +2821,10 @@ var SCENE = {
       addPalm(52.0, 44.5, 6.4, 2.9, 0.85); addPalm(-56.0, 40.5, 6.0, 0.8, 0.85);
       addPalm(20.5, 68.0, 7.0, 1.9, 0.9); addPalm(-19.5, 72.0, 6.6, 0.5, 0.85);
       addPalm(63.0, 26.0, 6.8, 2.0, 0.8); addPalm(-66.0, 20.0, 6.2, 3.4, 0.8);
+      // v2 追加：营区内与近景棕榈
+      addPalm(26.2, 8.8, 6.6, 1.9, 0.85); addPalm(47.6, 15.4, 7.4, 0.6, 0.8);
+      addPalm(-38.5, 21.5, 6.4, 0.9, 0.85); addPalm(47.8, 24.4, 5.9, 2.4, 0.8);
+      addPalm(-30.5, -77.5, 6.8, 1.4, 0.8); addPalm(41.2, -63.2, 6.4, 2.8, 0.8);
 
       // ======== 门外电线杆 ========
       (function () {
@@ -2115,6 +2851,7 @@ var SCENE = {
 //  i-people：美军士兵（沙漠迷彩 · 头盔 · 防弹背心 · M4）· 巡逻动画数据
 // ------------------------------------------------------------
     var walkers = [];
+    var buildSoldierRef = null;
     (function () {
       function legUnit(g, side, y0) {
         var lg = new T.Group(); lg.position.set(side * 0.115, y0, 0); g.add(lg);
@@ -2159,11 +2896,17 @@ var SCENE = {
         sphere(0.06, 0.11, -0.56, -0.26, matSkin, { p: armL, ws: 8, hs: 6, cast: false });
         box(0.12, 0.02, 0.16, 0, -0.08, 0, matVest, { p: armL, cast: false });
         armL.rotation.x = 0.18;
+        if (o.pose === 'rest') { armL.rotation.set(0.04, 0, 0.24); }
         var armR = new T.Group(); armR.position.set(0.29, 1.54, 0); g.add(armR);
         box(0.135, 0.42, 0.155, 0, -0.2, 0, matCamo, { p: armR });
         bone(0, -0.38, 0, -0.1, -0.56, -0.26, 0.06, 0.055, matCamo, armR, 6);
         sphere(0.06, -0.1, -0.56, -0.26, matSkin, { p: armR, ws: 8, hs: 6, cast: false });
         armR.rotation.x = 0.18;
+        if (o.pose === 'rest') { armR.rotation.set(0.04, 0, -0.24); }
+        else if (o.pose === 'radio') { armR.rotation.set(-2.25, 0, -0.38); }
+        else if (o.pose === 'point') { armR.rotation.set(-1.35, 0, 0.12); }
+        else if (o.pose === 'hip') { armR.rotation.set(0.1, 0, -0.62); }
+        if (o.pose === 'hip') { armL.rotation.set(0.1, 0, 0.62); }
         // 步枪（M4，斜持于胸前）
         var rf = new T.Group(); rf.position.set(-0.03, 1.16, -0.3); rf.rotation.set(0.32, 0.42, 0.1); g.add(rf);
         box(0.045, 0.095, 0.3, 0, 0.02, 0.2, matGun, { p: rf });        // 枪托
@@ -2209,47 +2952,519 @@ var SCENE = {
       var w2 = soldier(3.45, -8.4, 0, { pack: true });
       walkers.push({ g: w1.g, legL: w1.legL, legR: w1.legR, x: 2.95, z0: -4, z1: -34, sp: 0.016, off: 0.0 });
       walkers.push({ g: w2.g, legL: w2.legL, legR: w2.legR, x: 3.45, z0: -6.4, z1: -36.4, sp: 0.016, off: 0.0 });
+
+      // ---- v2 追加：第二支沿左侧支路往返的巡逻小队 ----
+      var w3 = soldier(-7.4, -10, 1.57, {});
+      var w4 = soldier(-9.8, -10.6, 1.57, { pack: true });
+      walkers.push({ g: w3.g, legL: w3.legL, legR: w3.legR, x: -6.2, z0: -12.0, z1: -34.0, sp: 0.013, off: 0.25 });
+      walkers.push({ g: w4.g, legL: w4.legL, legR: w4.legR, x: -8.8, z0: -14.0, z1: -36.0, sp: 0.013, off: 0.25 });
+      buildSoldierRef = soldier;
     })();
 // ------------------------------------------------------------
-//  j-sky：大门顶星条旗 · 晚霞云层 · 盘旋兀鹫 · 炊烟
+//  l-extra：帐篷区 · 油料站 · 岗亭移动厕所 · 垃圾箱 · 移动照明灯塔 · 路牌 · 篮球架 · 货盘杂物 · 追加士兵（v2 精细版）
+// ------------------------------------------------------------
+    var lightTowerGlows = [];
+    (function () {
+
+      // ======== 1) GP 军用帐篷 ========
+      function gpTent(x, z, ry, o) {
+        o = o || {};
+        var g = grp(x, 0, z); g.rotation.y = ry || 0;
+        var W2 = 2.5, L2 = 3.1, eave = 1.92, ridge = 2.98;
+        // 地布 / 基座压边
+        box(5.3, 0.08, 6.5, 0, 0.04, 0, matTarp, { p: g });
+        // 侧墙
+        box(0.07, eave, L2 * 2, -W2, eave / 2, 0, matCanvas, { p: g });
+        box(0.07, eave, L2 * 2, W2, eave / 2, 0, matCanvas, { p: g });
+        // 前后山墙（留门洞：左右两片 + 上楣）
+        var sx2;
+        for (sx2 = -1; sx2 <= 1; sx2 += 2) {
+          box(1.55, eave, 0.07, sx2 * 1.72, eave / 2, L2, matCanvas, { p: g });
+          box(1.55, eave, 0.07, sx2 * 1.72, eave / 2, -L2, matCanvas, { p: g });
+        }
+        box(1.9, 0.72, 0.07, 0, eave - 0.36, L2, matCanvas, { p: g });
+        box(1.9, 0.72, 0.07, 0, eave - 0.36, -L2, matCanvas, { p: g });
+        // 门帘（半卷）+ 帐篷内暗面
+        box(0.8, 1.5, 0.05, -0.62, 0.78, L2 + 0.05, matCanvasRoof, { p: g });
+        box(0.8, 1.5, 0.05, 0.62, 0.78, L2 + 0.05, matCanvasRoof, { p: g });
+        var inn = new T.Mesh(new T.PlaneGeometry(1.8, 1.85), ctx.std({ color: 0x14120e, roughness: 1 }));
+        inn.position.set(0, 0.95, L2 - 0.04); g.add(inn);
+        // 屋顶两坡
+        var rw = Math.sqrt(W2 * W2 + (ridge - eave) * (ridge - eave)) + 0.28;
+        var ra = Math.atan2(ridge - eave, W2);
+        box(rw, 0.06, L2 * 2 + 0.42, -W2 / 2 - 0.03, (eave + ridge) / 2, 0, matCanvasRoof, { p: g, rz: ra });
+        box(rw, 0.06, L2 * 2 + 0.42, W2 / 2 + 0.03, (eave + ridge) / 2, 0, matCanvasRoof, { p: g, rz: -ra });
+        // 屋脊
+        cyl(0.07, 0.07, L2 * 2 + 0.5, 8, 0, ridge + 0.04, 0, matSteel, { p: g, rx: Math.PI / 2 });
+        // 前后山墙三角
+        var triShape = new T.Shape(); triShape.moveTo(-W2, eave); triShape.lineTo(W2, eave); triShape.lineTo(0, ridge); triShape.closePath();
+        var triGeo = new T.ShapeGeometry(triShape);
+        var tf = new T.Mesh(triGeo, matCanvas); tf.position.set(0, 0, L2 + 0.005); tf.castShadow = true; g.add(tf);
+        var tb = new T.Mesh(triGeo, matCanvas); tb.position.set(0, 0, -L2 - 0.005); tb.rotation.y = Math.PI; g.add(tb);
+        // 骨架外露：门柱 + 屋脊挑杆 + 地钉拉绳
+        cyl(0.05, 0.055, 2.5, 8, 0, 1.25, L2 + 0.12, matSteel, { p: g });
+        cyl(0.05, 0.055, 2.5, 8, 0, 1.25, -L2 - 0.12, matSteel, { p: g });
+        var guy = [[-W2 - 0.1, L2 + 0.1, -W2 - 0.9, L2 + 0.9], [W2 + 0.1, L2 + 0.1, W2 + 0.9, L2 + 0.9], [-W2 - 0.1, -L2 - 0.1, -W2 - 0.9, -L2 - 0.9], [W2 + 0.1, -L2 - 0.1, W2 + 0.9, -L2 - 0.9]];
+        var gi;
+        for (gi = 0; gi < 4; gi++) {
+          var gy = guy[gi];
+          bone(gy[0], eave + 0.05, gy[1], gy[2], 0.12, gy[3], 0.022, 0.022, matTarp, g, 4);
+          cyl(0.035, 0.045, 0.34, 6, gy[2], 0.16, gy[3], matSteelDark, { p: g, rz: gy[0] < 0 ? -0.35 : 0.35 });
+        }
+        // 侧墙通风窗（翻卷小窗）+ 烟囱管
+        var vw;
+        for (vw = -1; vw <= 1; vw += 2) {
+          box(0.05, 0.5, 1.1, -W2 - 0.05, 1.35, vw * 1.4, matCanvasRoof, { p: g, rz: 0.25 });
+          box(0.05, 0.5, 1.1, W2 + 0.05, 1.35, vw * 1.4, matCanvasRoof, { p: g, rz: -0.25 });
+        }
+        if (o.stove) {
+          cyl(0.075, 0.075, 1.5, 8, 1.55, ridge + 0.75, -1.9, matSteelDark, { p: g });
+          cone(0.14, 0.2, 8, 1.55, ridge + 1.58, -1.9, matSteelDark, { p: g });
+        }
+        // 门口踏垫 + 门牌条
+        box(1.7, 0.05, 0.9, 0, 0.03, L2 + 0.55, matTarp, { p: g });
+        if (o.label) {
+          var sm = ctx.std({ map: signTex(o.label, { w: 384, h: 80, bg: '#4a5038', fg: '#e9e2cc', border: false, size: 40 }), roughness: 0.9, envMapIntensity: 0.2 });
+          boxM(1.3, 0.28, 0.05, 0.62, 1.56, L2 + 0.09, { pz: sm, nz: sm, px: matTarp, nx: matTarp, py: matTarp, ny: matTarp }, { p: g });
+        }
+        ctx.ao(x, z, 3.6, 0.55);
+        return g;
+      }
+      // 帐篷区（右前地坪）：两排 6 顶 + 士兵帐篷
+      gpTent(24.7, 13.8, 0.03, { stove: true, label: 'TENT 1 · 3-7 IN' });
+      gpTent(31.1, 14.0, -0.02, { label: 'TENT 2 · 3-7 IN' });
+      gpTent(37.5, 13.7, 0.04, { stove: true });
+      gpTent(24.8, 22.1, -0.03, { label: 'TENT 3 · 3-7 IN' });
+      gpTent(31.2, 22.3, 0.02, { stove: true });
+      gpTent(37.6, 22.0, -0.04, { label: 'TENT 4 · 3-7 IN' });
+      // 左侧：礼拜堂 / 健身房帐篷
+      gpTent(-50.4, -5.6, 0.14, { label: 'CHAPEL' });
+      gpTent(-51.0, -13.4, 0.06, { stove: true, label: 'GYM · MWR' });
+
+      // ======== 2) 油料站（左后）========
+      (function () {
+        var fx = -46, fz = -93;
+        // 围堰（低矮混凝土防火堤）
+        box(11.8, 0.5, 0.32, fx, 0.25, -86.9, matConcrete2, {});
+        box(11.8, 0.5, 0.32, fx, 0.25, -99.1, matConcrete2, {});
+        box(0.32, 0.5, 12.5, fx - 5.9, 0.25, -93, matConcrete2, {});
+        box(0.32, 0.5, 12.5, fx + 5.9, 0.25, -93, matConcrete2, {});
+        // 4 座卧式储油罐（沿 X 轴横放）
+        var tankCols = ['#8f8a6a', '#7e8064', '#9a8c68', '#74775c'], ti;
+        for (ti = 0; ti < 4; ti++) {
+          var tz = -88.9 - ti * 2.55;
+          var tm = cmat(tankCols[ti], 0.62, 0.24, 0.5);
+          cyl(1.06, 1.06, 6.4, 22, fx, 1.62, tz, tm, { rx: Math.PI / 2, rz: Math.PI / 2 });
+          sphere(1.06, fx - 3.2, 1.62, tz, tm, { ws: 18, hs: 10, s: [0.34, 1, 1] });
+          sphere(1.06, fx + 3.2, 1.62, tz, tm, { ws: 18, hs: 10, s: [0.34, 1, 1] });
+          // 加强箍
+          var bx2;
+          for (bx2 = -2.1; bx2 <= 2.1; bx2 += 1.4) {
+            var tr = new T.Mesh(new T.TorusGeometry(1.07, 0.045, 6, 22), matSteelDark);
+            tr.position.set(fx + bx2, 1.62, tz); tr.rotation.y = Math.PI / 2; tr.castShadow = true; ctx.scene.add(tr);
+          }
+          // 鞍座
+          box(0.6, 0.8, 1.9, fx - 2.2, 0.42, tz, matConcrete2, {});
+          box(0.6, 0.8, 1.9, fx + 2.2, 0.42, tz, matConcrete2, {});
+          // 人孔 + 呼吸阀
+          cyl(0.26, 0.28, 0.16, 12, fx - 1.4, 2.74, tz, matSteelDark, {});
+          cyl(0.3, 0.3, 0.05, 12, fx - 1.4, 2.84, tz, matMetalLight, { cast: false });
+          cyl(0.08, 0.08, 0.34, 8, fx + 1.9, 2.78, tz, matSteelDark, { cast: false });
+          // 支管接至集管
+          bone(fx + 3.3, 1.5, tz, fx + 5.0, 1.2, -90.0, 0.07, 0.07, matSteel, null, 6);
+          box(0.22, 0.22, 0.22, fx + 4.2, 1.3, tz, matSteelDark, { cast: false });
+        }
+        // 集管（沿 Z）+ 泵组 + 控制柜
+        bone(fx + 5.0, 1.2, -87.6, fx + 5.0, 1.2, -98.4, 0.09, 0.09, matSteel, null, 8);
+        bone(fx + 5.0, 1.2, -87.6, fx + 5.0, 0.55, -87.6, 0.09, 0.09, matSteel, null, 8);
+        box(1.3, 0.9, 1.1, fx + 5.5, 0.55, -87.0, matMetalLight, {});
+        cyl(0.32, 0.32, 0.7, 12, fx + 5.5, 0.72, -88.0, matGreenMetal, { rz: Math.PI / 2 });
+        box(0.9, 1.35, 0.5, fx + 6.4, 0.78, -86.9, matGreenMetal, {});
+        box(0.7, 0.3, 0.05, fx + 6.4, 1.1, -86.62, matLampHousing, { cast: false });
+        ctx.addGlow(fx + 6.4, 1.15, -86.5, 1.4, 0xffb868, 0.35);
+        // 消防砂箱 + 灭火器架 + 警示牌
+        box(2.0, 0.75, 1.0, -37.6, 0.38, -86.4, matRedPaint, {});
+        box(1.84, 0.2, 0.84, -37.6, 0.82, -86.4, cmat('#c8a878', 0.95, 0, 0.2), { cast: false });
+        var fs = ctx.std({ map: signTex('FUEL POINT · NO SMOKING', { w: 640, h: 110, bg: '#8a2620', fg: '#f4ead2', line: '#f0d48a', size: 44 }), roughness: 0.6 });
+        box(1.95, 0.36, 0.06, -37.6, 1.9, -86.4, matSteelDark, {});
+        boxM(1.95, 0.36, 0.08, -37.6, 1.5, -86.38, { pz: fs, px: matSteelDark, nx: matSteelDark, py: matSteelDark, ny: matSteelDark, nz: matSteelDark }, {});
+        cyl(0.05, 0.05, 1.75, 6, -37.6, 0.88, -86.42, matSteel, {});
+        // 后侧 HESCO 防爆墙（2 层）
+        var hl = [], hi;
+        for (hi = 0; hi < 11; hi++) {
+          hl.push([-52.6 + hi * 1.42, 0.56, -101.4, 0, 1.02, 1, 1.02]);
+          hl.push([-52.6 + hi * 1.42, 1.66, -101.4, (rnd() - 0.5) * 0.05, 1, 1, 1]);
+        }
+        ctx.instanced(new T.BoxGeometry(1.38, 1.12, 1.38), matHesco, hl);
+        ctx.ao(fx, fz, 9.5, 0.55);
+      })();
+
+      // ======== 3) 岗亭移动厕所 + 洗手台 ========
+      (function () {
+        var px, pz = -33.2, pi;
+        for (pi = 0; pi < 5; pi++) {
+          px = -37.0 + pi * 1.22;
+          var g = grp(px, 0, pz); g.rotation.y = (pi === 2 ? 0.06 : 0);
+          box(1.1, 0.12, 1.1, 0, 0.06, 0, matConcreteDark, { p: g });
+          boxM(1.0, 2.15, 1.12, 0, 1.2, 0, { px: matPlasticBlue, nx: matPlasticBlue, py: matPlasticBlue, ny: matPlasticBlue, pz: matPlasticBlue, nz: matPlasticBlue }, { p: g });
+          // 拱顶
+          box(1.08, 0.16, 1.2, 0, 2.34, 0, matPlasticWht, { p: g });
+          box(0.92, 0.1, 1.04, 0, 2.45, 0, matPlasticWht, { p: g });
+          // 门（白）+ 透气窗 + 有人指示牌 + 门把
+          box(0.78, 1.86, 0.05, 0, 1.14, 0.585, matPlasticWht, { p: g });
+          box(0.5, 0.1, 0.03, 0, 1.86, 0.615, matPlasticBlue, { p: g, cast: false });
+          box(0.1, 0.16, 0.04, 0.26, 1.1, 0.62, matPlasticBlue, { p: g, cast: false });
+          box(0.06, 0.14, 0.05, -0.28, 1.12, 0.62, matSteel, { p: g, cast: false });
+          // 顶部通风管
+          cyl(0.07, 0.07, 0.5, 8, 0.3, 2.72, -0.3, matPlasticWht, { p: g });
+          cyl(0.11, 0.11, 0.06, 8, 0.3, 2.99, -0.3, matPlasticWht, { p: g, cast: false });
+          ctx.ao(px, pz, 1.1, 0.45);
+        }
+        // 洗手台（双盆）
+        box(2.4, 0.1, 0.62, -30.6, 0.92, -33.3, matPlasticWht, {});
+        box(2.4, 0.32, 0.55, -30.6, 0.72, -33.3, matGreenMetal, {});
+        cyl(0.045, 0.045, 0.9, 6, -31.6, 0.45, -33.3, matSteel, {});
+        cyl(0.045, 0.045, 0.9, 6, -29.6, 0.45, -33.3, matSteel, {});
+        box(0.5, 0.06, 0.05, -31.0, 1.06, -33.05, matSteel, { cast: false });
+        box(0.5, 0.06, 0.05, -30.2, 1.06, -33.05, matSteel, { cast: false });
+        cyl(0.16, 0.16, 0.42, 10, -32.2, 1.2, -33.5, matPlasticWht, {});
+        box(0.5, 0.5, 0.5, -29.2, 0.25, -33.5, matGreenMetal, {});
+        ctx.ao(-30.6, -33.3, 2.0, 0.45);
+      })();
+
+      // ======== 4) 垃圾箱（滚装式）========
+      function dumpster(x, z, ry, col) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0;
+        var dm = cmat(col || '#4c5a46', 0.75, 0.25, 0.4);
+        box(2.5, 0.22, 1.25, 0, 0.24, 0, matSteelDark, { p: g });
+        box(2.4, 1.3, 1.3, 0, 1.0, 0, dm, { p: g });
+        box(2.5, 0.1, 1.4, 0, 1.68, 0, dm, { p: g });
+        // 加强筋
+        var ki;
+        for (ki = -1; ki <= 1; ki++) box(0.09, 1.25, 1.34, ki * 0.78, 1.0, 0, dm, { p: g, cast: false });
+        // 斜盖板 + 拉手
+        box(2.44, 0.06, 0.72, 0, 1.82, 0.34, matGreenMetal, { p: g, rx: 0.42 });
+        box(2.44, 0.06, 0.72, 0, 1.82, -0.34, matGreenMetal, { p: g, rx: -0.42 });
+        box(0.5, 0.08, 0.08, 1.26, 1.2, 0, matSteel, { p: g, cast: false });
+        ctx.ao(x, z, 2.2, 0.5);
+      }
+      dumpster(-17.3, -40.6, 0.12, '#4c5a46');
+      dumpster(36.6, -67.8, -0.25, '#4a4f56');
+      dumpster(42.9, 22.4, 1.57, '#55503e');
+
+      // ======== 5) 移动照明灯塔 ========
+      function lightTower(x, z, ry, ph) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0;
+        var dm = cmat('#3b3d3a', 0.7, 0.35, 0.5);
+        // 拖车底盘 + 轮 + 牵引杆 + 支腿
+        box(1.5, 0.3, 2.5, 0, 0.62, 0, dm, { p: g });
+        cyl(0.36, 0.36, 0.26, 14, -1.0, 0.38, 0.1, matTire, { p: g, rz: Math.PI / 2 });
+        cyl(0.36, 0.36, 0.26, 14, 1.0, 0.38, 0.1, matTire, { p: g, rz: Math.PI / 2 });
+        bone(-0.5, 0.66, 1.2, 0, 0.62, 2.3, 0.05, 0.05, dm, g, 5);
+        bone(0.5, 0.66, 1.2, 0, 0.62, 2.3, 0.05, 0.05, dm, g, 5);
+        cyl(0.06, 0.06, 0.3, 6, 0, 0.66, 2.34, matSteel, { p: g });
+        cyl(0.05, 0.05, 0.62, 6, -0.58, 0.34, -0.95, dm, { p: g });
+        cyl(0.05, 0.05, 0.62, 6, 0.58, 0.34, -0.95, dm, { p: g });
+        // 伸缩桅杆（三节）
+        cyl(0.095, 0.105, 2.1, 8, 0, 1.75, -0.25, matSteel, { p: g });
+        cyl(0.075, 0.085, 2.0, 8, 0, 3.1, -0.25, matSteel, { p: g });
+        cyl(0.06, 0.07, 1.9, 8, 0, 4.65, -0.25, matSteelDark, { p: g });
+        box(0.4, 0.34, 0.34, 0, 1.62, -0.25, dm, { p: g });
+        // 灯架横梁 + 4 具泛光灯（斜向上，朝营地）
+        box(2.1, 0.12, 0.14, 0, 5.62, -0.25, dm, { p: g });
+        var lx = [-0.72, -0.24, 0.24, 0.72], li;
+        for (li = 0; li < 4; li++) {
+          var lg = new T.Group(); lg.position.set(lx[li], 5.86, -0.32); lg.rotation.x = -0.42; g.add(lg);
+          box(0.42, 0.32, 0.2, 0, 0, 0, matLampHousing, { p: lg });
+          box(0.36, 0.26, 0.04, 0, 0, -0.115, matLampPanel, { p: lg, cast: false });
+          box(0.1, 0.18, 0.1, 0, -0.2, 0.02, dm, { p: lg, cast: false });
+        }
+        // 线缆沿杆垂下
+        bone(0.08, 5.5, -0.2, 0.12, 1.1, -0.1, 0.025, 0.025, matTire, g, 4);
+        bone(0.12, 1.1, -0.1, 0.4, 0.55, 0.9, 0.025, 0.025, matTire, g, 4);
+        // 灯光光晕
+        var gl = ctx.addGlow(0, 0, 0, 5.2, 0xffdca4, 0.42); gl.position.set(x + Math.sin(ry || 0) * -0.6, 5.9, z + Math.cos(ry || 0) * -0.6); gl.material.opacity = 0.36;
+        lightTowerGlows.push({ gl: gl, ph: ph || 0 });
+        ctx.ao(x, z, 1.9, 0.5);
+        return g;
+      }
+      lightTower(9.4, -30.6, 0.5, 0.0);
+      lightTower(-13.6, -35.0, -0.6, 1.3);
+      lightTower(17.6, 9.6, 2.4, 2.2);
+      lightTower(21.6, -64.8, -1.0, 3.1);
+
+      // ======== 6) 路牌 / 限速牌 ========
+      (function () {
+        function signPost(x, z, ry) {
+          var g = grp(x, 0, z); g.rotation.y = ry || 0;
+          cyl(0.055, 0.065, 3.5, 8, 0, 1.75, 0, matSteel, { p: g });
+          box(0.34, 0.2, 0.34, 0, 0.1, 0, matConcrete2, { p: g });
+          var boards = [
+            ['HQ · ECP', 'up', 3.16, '#1f5a34'],
+            ['DFAC · BARRACKS', 'left', 2.7, '#1f5a34'],
+            ['MOTOR POOL · AIRFIELD', 'right', 2.24, '#1f5a34']
+          ];
+          for (var bi3 = 0; bi3 < boards.length; bi3++) {
+            var b = boards[bi3];
+            var bm = ctx.std({ map: dirSignTex(b[0], b[1], { bg: b[3] }), roughness: 0.55, metalness: 0.2, envMapIntensity: 0.6, side: T.DoubleSide });
+            var pl = new T.Mesh(new T.BoxGeometry(1.86, 0.42, 0.04), [matSteelDark, matSteelDark, matSteelDark, matSteelDark, bm, bm]);
+            pl.position.set(0, b[2], 0.05); pl.castShadow = true; g.add(pl);
+          }
+        }
+        signPost(4.55, -11.6, 0.06);
+        signPost(-4.6, 31.8, Math.PI + 0.1);
+        // 限速牌（大门外）
+        var spTex = ctx.makeTex(256, 320, function (gg, W, H) {
+          gg.fillStyle = '#f2f0e6'; gg.fillRect(0, 0, W, H);
+          gg.strokeStyle = '#1c1c1c'; gg.lineWidth = 12; gg.strokeRect(10, 10, W - 20, H - 20);
+          gg.fillStyle = '#1c1c1c'; gg.textAlign = 'center'; gg.textBaseline = 'middle';
+          gg.font = 'bold 38px Arial, sans-serif'; gg.fillText('SPEED', W / 2, 62); gg.fillText('LIMIT', W / 2, 104);
+          gg.font = 'bold 120px Arial, sans-serif'; gg.fillText('10', W / 2, 208);
+        });
+        var spMat = ctx.std({ map: spTex, roughness: 0.6, side: T.DoubleSide });
+        cyl(0.045, 0.055, 2.9, 8, -4.4, 1.45, 28.4, matSteel, {});
+        var sp = new T.Mesh(new T.BoxGeometry(0.72, 0.9, 0.04), [matSteel, matSteel, matSteel, matSteel, spMat, spMat]);
+        sp.position.set(-4.4, 2.5, 28.36); sp.castShadow = true; ctx.scene.add(sp);
+      })();
+
+      // ======== 7) 半场篮球架 ========
+      (function () {
+        var g = grp(-57.05, 0, 7.5);
+        var dm = cmat('#3d4042', 0.6, 0.55, 0.7);
+        cyl(0.1, 0.12, 3.6, 10, 0, 1.8, 0, dm, { p: g });
+        box(0.4, 0.16, 0.4, 0, 0.08, 0, matConcrete2, { p: g });
+        bone(0, 3.5, 0, 0.92, 3.62, 0, 0.05, 0.05, dm, g, 5);
+        box(0.06, 1.05, 1.8, 1.0, 3.55, 0, matWhitePaint, { p: g });
+        box(0.02, 0.44, 0.6, 1.035, 3.36, 0, matRedPaint, { p: g, cast: false });
+        var rim = new T.Mesh(new T.TorusGeometry(0.23, 0.02, 6, 18), matRedPaint);
+        rim.position.set(1.3, 3.05, 0); rim.rotation.x = Math.PI / 2; rim.castShadow = true; g.add(rim);
+        // 篮网（8 根细绳 + 底环）
+        var ni;
+        for (ni = 0; ni < 8; ni++) {
+          var na = ni / 8 * Math.PI * 2;
+          bone(1.3 + Math.cos(na) * 0.23, 3.05, Math.sin(na) * 0.23, 1.3 + Math.cos(na) * 0.13, 2.72, Math.sin(na) * 0.13, 0.012, 0.012, matWhitePaint, g, 4);
+        }
+        var nr = new T.Mesh(new T.TorusGeometry(0.13, 0.012, 4, 12), matWhitePaint); nr.position.set(1.3, 2.72, 0); nr.rotation.x = Math.PI / 2; g.add(nr);
+        ctx.ao(-57.05, 7.5, 1.4, 0.45);
+      })();
+
+      // ======== 8) 货盘 / 木箱 / 水罐 / 锥桶 / 线缆盘 / 轮胎堆 ========
+      // 8a 托盘 + 饮用水/箱
+      function palletLoad(x, z, ry, kind) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0;
+        box(1.26, 0.13, 1.05, 0, 0.1, 0, matWood, { p: g });
+        box(1.26, 0.05, 0.14, 0, 0.02, -0.42, matWood, { p: g, cast: false });
+        box(1.26, 0.05, 0.14, 0, 0.02, 0, matWood, { p: g, cast: false });
+        box(1.26, 0.05, 0.14, 0, 0.02, 0.42, matWood, { p: g, cast: false });
+        if (kind === 'water') {
+          var wm = ctx.std({ color: C('#b9cfe0'), roughness: 0.42, metalness: 0.05, envMapIntensity: 0.7, transparent: true, opacity: 0.94 });
+          box(1.14, 0.86, 0.94, 0, 0.6, 0, wm, { p: g });
+          box(1.18, 0.16, 0.98, 0, 0.46, 0, matPlasticWht, { p: g, cast: false });
+          box(1.18, 0.16, 0.98, 0, 0.82, 0, matPlasticWht, { p: g, cast: false });
+        } else if (kind === 'crate') {
+          box(1.1, 0.5, 0.9, 0, 0.42, 0, matHumvee2, { p: g });
+          box(0.96, 0.42, 0.84, 0.04, 0.88, 0.02, matHumveeDark, { p: g });
+          box(0.08, 0.1, 1.0, 0, 0.42, 0, matSteelDark, { p: g, cast: false });
+        } else if (kind === 'mre') {
+          box(1.1, 0.36, 0.92, 0, 0.34, 0, matPly, { p: g });
+          box(1.08, 0.34, 0.9, 0.03, 0.7, 0.01, matPly, { p: g });
+          box(1.02, 0.34, 0.86, -0.02, 1.04, 0, matPly, { p: g });
+        }
+        ctx.ao(x, z, 1.25, 0.5);
+        return g;
+      }
+      palletLoad(-16.5, -36.9, 0.15, 'water');
+      palletLoad(-16.4, -35.5, -0.06, 'water');
+      palletLoad(-15.2, -38.1, 0.3, 'mre');
+      palletLoad(21.5, -74.4, 0.1, 'crate');
+      palletLoad(21.4, -76.0, -0.05, 'crate');
+      palletLoad(22.8, -75.1, 0.5, 'crate');
+      palletLoad(34.3, 18.3, 1.57, 'mre');
+      palletLoad(28.0, 20.6, 1.57, 'water');
+      palletLoad(35.6, -86.2, 0.2, 'crate');
+
+      // 8b 交通锥
+      (function () {
+        var cps = [[2.7, 18.8], [2.3, -3.8], [-2.5, -43.6], [14.4, -32.4], [22.9, -30.2], [5.2, 24.0], [0.9, 42.2], [-1.9, 41.9], [24.2, -66.2], [-4.2, -45.0]];
+        for (var ci2 = 0; ci2 < cps.length; ci2++) {
+          var cx2 = cps[ci2][0], cz2 = cps[ci2][1];
+          box(0.36, 0.045, 0.36, cx2, 0.06, cz2, matCone, { cast: false });
+          cone(0.17, 0.56, 10, cx2, 0.36, cz2, matCone, {});
+          cyl(0.105, 0.125, 0.13, 10, cx2, 0.44, cz2, matConeBand, { cast: false });
+        }
+      })();
+
+      // 8c 线缆盘（木盘）
+      function cableReel(x, z, ry, r) {
+        var g = grp(x, 0, z); g.rotation.y = ry || 0; var R = r || 1.0;
+        cyl(R, R, 0.14, 20, 0, R, -0.62, matWood, { p: g, rx: Math.PI / 2 });
+        cyl(R, R, 0.14, 20, 0, R, 0.62, matWood, { p: g, rx: Math.PI / 2 });
+        cyl(R * 0.42, R * 0.42, 1.1, 14, 0, R, 0, matWood, { p: g, rx: Math.PI / 2 });
+        cyl(R * 0.78, R * 0.78, 0.92, 18, 0, R, 0, matTire, { p: g, rx: Math.PI / 2 });
+        // 中心孔
+        cyl(R * 0.16, R * 0.16, 1.3, 10, 0, R, 0, matSteelDark, { p: g, rx: Math.PI / 2, cast: false });
+        ctx.ao(x, z, R * 1.3, 0.5);
+        return g;
+      }
+      cableReel(22.4, -89.4, 0.3, 1.0);
+      cableReel(38.4, -89.0, -0.2, 0.85);
+      cableReel(37.9, -66.6, 0.5, 1.0);
+
+      // 8d 轮胎堆（实例化）
+      (function () {
+        var tl = [], spots = [[38.6, -72.4, 5], [20.6, -70.0, 4], [24.4, -91.2, 3], [46.6, -66.8, 4], [15.6, 10.8, 3]];
+        var si2, sl, sc;
+        for (si2 = 0; si2 < spots.length; si2++) {
+          for (sl = 0; sl < spots[si2][2]; sl++) {
+            sc = 1 - (rnd() - 0.5) * 0.06;
+            tl.push([spots[si2][0] + (rnd() - 0.5) * 0.12, 0.17 + sl * 0.33, spots[si2][1] + (rnd() - 0.5) * 0.12, rnd() * 3, sc, 1, sc]);
+          }
+        }
+        ctx.instanced(new T.CylinderGeometry(0.56, 0.56, 0.32, 16), matTire, tl);
+      })();
+
+      // 8e 追加集装箱
+      buildContainer(23.4, -63.9, 0.12, matRibOlive, 0);
+      buildContainer(53.0, 12.4, 0.06, matRibTan, 0);
+      buildContainer(50.3, 15.8, 0.02, matRibBlue, 0);
+      buildContainer(53.0, 12.4, 0.06, matRibRust, 2.76);
+      buildContainer(-57.2, 18.6, 1.56, matRibOlive, 0);
+
+      // 8f 追加发电机 + 配电箱（油料站 / 帐篷区）
+      buildGenerator(-36.4, -84.4, 0.32);
+      buildGenerator(42.6, 12.0, -1.2);
+
+      // ======== 9) 追加 HESCO / 隔离墩 / 防爆墙 ========
+      (function () {
+        var hl2 = [], i2;
+        // 车队场东侧防护
+        for (i2 = 0; i2 < 15; i2++) hl2.push([40.9, 0.56, -68.6 - i2 * 1.42, 0, 1.02, 1, 1.02]);
+        // 大门外两侧
+        for (i2 = 0; i2 < 4; i2++) { hl2.push([-6.6 - i2 * 1.42, 0.56, 43.2, 0, 1.02, 1, 1.02]); hl2.push([6.6 + i2 * 1.42, 0.56, 43.2, 0, 1.02, 1, 1.02]); }
+        // 帐篷区东北角
+        for (i2 = 0; i2 < 6; i2++) { hl2.push([44.6, 0.56, 24.4 - i2 * 1.42, 0, 1.02, 1, 1.02]); hl2.push([44.6, 1.66, 24.4 - i2 * 1.42, (rnd() - 0.5) * 0.05, 1, 1, 1]); }
+        ctx.instanced(new T.BoxGeometry(1.38, 1.12, 1.38), matHesco, hl2);
+
+        // 追加隔离墩（Jersey barrier）
+        function jersey2(x, z, ry) {
+          var g = grp(x, 0, z); g.rotation.y = ry || 0;
+          box(2.0, 0.34, 0.62, 0, 0.17, 0, matConcrete2, { p: g });
+          box(2.0, 0.5, 0.28, 0, 0.59, 0, matConcrete2, { p: g });
+          box(2.0, 0.12, 0.2, 0, 0.9, 0, matConcrete, { p: g });
+          box(0.7, 0.14, 0.03, 0, 0.62, -0.15, matYellow, { p: g, cast: false });
+          box(0.7, 0.14, 0.03, 0, 0.62, 0.15, matYellow, { p: g, cast: false });
+          ctx.ao(x, z, 1.3, 0.5);
+        }
+        jersey2(12.2, -32.6, 1.5); jersey2(12.4, -35.4, 1.55); jersey2(12.6, -38.2, 1.5);
+        jersey2(19.4, -63.6, 0.05); jersey2(22.4, -63.8, -0.04);
+        jersey2(40.6, -60.4, 0.06); jersey2(43.6, -60.5, 0.02);
+        jersey2(44.6, 27.0, 0.1); jersey2(-44.6, 27.0, -0.08);
+        jersey2(8.6, -46.0, 0.02);
+      })();
+
+      // ======== 10) 追加士兵 ========
+      (function () {
+        var S = buildSoldierRef;
+        if (!S) return;
+        S(3.2, 23.3, -1.15, { pose: 'rest' });              // 大门内侧
+        S(-5.6, 35.4, 2.55, { pose: 'radio' });             // 门外执勤
+        S(5.2, -42.2, -0.45, { pose: 'rest' });             // 指挥楼门廊
+        S(-24.6, -36.3, 0.25, { pose: 'rest' });            // 食堂排队
+        S(-23.4, -36.9, 0.7, {});
+        S(30.6, -70.6, 0.6, { pose: 'point' });             // 车队场
+        S(34.8, -75.6, 2.85, { pack: true });
+        S(-39.6, -86.0, -0.5, { pose: 'radio' });           // 油料站
+        S(29.2, 17.6, 1.3, { pose: 'rest' });               // 帐篷区
+        S(34.4, 18.8, -0.35, { pack: true });
+        S(-49.6, 10.6, 1.35, { pose: 'hip' });              // 篮球场
+        S(47.8, 25.4, -0.2, {});                            // 右前围栏
+        S(18.6, -45.2, 0.15, { pose: 'rest' });             // 停机坪岗哨
+        S(-6.6, 40.4, 2.9, { pack: true, pose: 'rest' });   // 大门外路障
+      })();
+    })();
+
+    // 照明灯塔光晕微闪
+    ctx.onFrame(function (t) {
+      for (var i = 0; i < lightTowerGlows.length; i++) {
+        var lt = lightTowerGlows[i];
+        lt.gl.material.opacity = 0.34 + 0.05 * Math.sin(t * 7.3 + lt.ph) + 0.02 * Math.sin(t * 19 + lt.ph * 2);
+      }
+    });
+// ------------------------------------------------------------
+//  j-sky：大门顶星条旗 · 晚霞云层（积云 + 卷云 + 地平线沙尘霾）· 系留浮空器 · 盘旋兀鹫 · 炊烟
 // ------------------------------------------------------------
     var cloudGroup = null;
     var birds = [];
     var smokePuffs = [];
+    var aerostat = null;
     (function () {
       // 大门门牌顶的小星条旗
       addFlag(0, 6.55, 29.4, 4.6, texFlagUS, 2.0, 1.06, 0.0, 1.7, ctx.std({ map: texFlagUS, roughness: 0.86, side: T.DoubleSide, envMapIntensity: 0.25 }));
 
-      // ---- 晚霞云层 ----
+      // ---- 晚霞云层贴图：积云团（顶部亮、云底暖红、边缘羽化）----
       var texCloud = ctx.makeTex(512, 256, function (g, W, H) {
         g.clearRect(0, 0, W, H);
-        // 柔和云团：lighter 叠加让边缘自然融合（不再是一个个圆球）
         g.globalCompositeOperation = 'lighter';
-        for (var i = 0; i < 150; i++) {
+        // 云顶受光面（偏左上，冷白微暖）
+        for (var i = 0; i < 120; i++) {
           var u = (rnd() + rnd() + rnd()) / 3 - 0.5;
-          var x = W * (0.5 + u * 0.94), y = H * (0.52 - Math.abs(u) * 0.26 + (rnd() - 0.5) * 0.38), r = 12 + rnd() * 34;
-          var gr = g.createRadialGradient(x, y - r * 0.22, 0, x, y, r);
-          gr.addColorStop(0, 'rgba(255,246,228,0.20)'); gr.addColorStop(0.55, 'rgba(255,230,200,0.09)'); gr.addColorStop(1, 'rgba(250,208,170,0)');
+          var x = W * (0.5 + u * 0.9), y = H * (0.44 - Math.abs(u) * 0.22 + (rnd() - 0.5) * 0.34), r = 14 + rnd() * 38;
+          var gr = g.createRadialGradient(x - r * 0.22, y - r * 0.28, r * 0.05, x, y, r);
+          gr.addColorStop(0, 'rgba(255,244,224,0.24)'); gr.addColorStop(0.5, 'rgba(255,226,196,0.10)'); gr.addColorStop(1, 'rgba(250,200,166,0)');
           g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
         }
-        // 云底霞光暖红
-        for (var j = 0; j < 52; j++) {
-          var x2 = W * (0.5 + (rnd() - 0.5) * 0.8), y2 = H * (0.66 + (rnd() - 0.5) * 0.15), r2 = 16 + rnd() * 36;
+        // 云底霞光（橙红）与背光暗部
+        for (var j = 0; j < 60; j++) {
+          var x2 = W * (0.5 + (rnd() - 0.5) * 0.82), y2 = H * (0.64 + (rnd() - 0.5) * 0.16), r2 = 16 + rnd() * 38;
           var gr2 = g.createRadialGradient(x2, y2, 0, x2, y2, r2);
-          gr2.addColorStop(0, 'rgba(226,124,86,0.13)'); gr2.addColorStop(1, 'rgba(226,124,86,0)');
+          gr2.addColorStop(0, 'rgba(232,120,78,0.15)'); gr2.addColorStop(0.6, 'rgba(210,108,70,0.06)'); gr2.addColorStop(1, 'rgba(226,124,86,0)');
           g.fillStyle = gr2; g.fillRect(x2 - r2, y2 - r2, r2 * 2, r2 * 2);
+        }
+        for (var k = 0; k < 22; k++) {
+          var x3 = W * (0.5 + (rnd() - 0.5) * 0.6), y3 = H * (0.7 + (rnd() - 0.5) * 0.1), r3 = 18 + rnd() * 30;
+          var gr3 = g.createRadialGradient(x3, y3, 0, x3, y3, r3);
+          gr3.addColorStop(0, 'rgba(96,88,104,0.10)'); gr3.addColorStop(1, 'rgba(96,88,104,0)');
+          g.fillStyle = gr3; g.fillRect(x3 - r3, y3 - r3, r3 * 2, r3 * 2);
         }
         g.globalCompositeOperation = 'destination-in';
         var mg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
-        mg.addColorStop(0, 'rgba(0,0,0,1)'); mg.addColorStop(0.52, 'rgba(0,0,0,1)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+        mg.addColorStop(0, 'rgba(0,0,0,1)'); mg.addColorStop(0.5, 'rgba(0,0,0,1)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
         g.save(); g.translate(W / 2, H / 2); g.scale(1, 0.42); g.translate(-W / 2, -H / 2);
         g.fillStyle = mg; g.fillRect(-W, -H, W * 3, H * 3); g.restore();
         g.globalCompositeOperation = 'source-over';
       });
+      // 卷云（细长拉丝，晚霞染粉）
+      var texCirrus = ctx.makeTex(512, 128, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        g.globalCompositeOperation = 'lighter';
+        for (var i = 0; i < 70; i++) {
+          var y = H * (0.5 + (rnd() - 0.5) * 0.42), x = rnd() * W, l = 60 + rnd() * 160, th = 2 + rnd() * 5;
+          var lg = g.createLinearGradient(x - l / 2, y, x + l / 2, y + (rnd() - 0.5) * 22);
+          lg.addColorStop(0, 'rgba(255,190,150,0)'); lg.addColorStop(0.5, 'rgba(255,206,170,' + (0.10 + rnd() * 0.12) + ')'); lg.addColorStop(1, 'rgba(255,190,150,0)');
+          g.strokeStyle = lg; g.lineWidth = th; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x - l / 2, y); g.quadraticCurveTo(x, y + (rnd() - 0.5) * 26, x + l / 2, y + (rnd() - 0.5) * 22); g.stroke();
+        }
+        g.globalCompositeOperation = 'destination-in';
+        var mg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
+        mg.addColorStop(0, 'rgba(0,0,0,1)'); mg.addColorStop(0.55, 'rgba(0,0,0,0.85)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.save(); g.translate(W / 2, H / 2); g.scale(1, 0.34); g.translate(-W / 2, -H / 2);
+        g.fillStyle = mg; g.fillRect(-W, -H, W * 3, H * 3); g.restore();
+        g.globalCompositeOperation = 'source-over';
+      });
+      // 地平线沙尘霾
+      var texHaze = ctx.makeTex(256, 64, function (g, W, H) {
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < 40; i++) {
+          var x = rnd() * W, y = H * (0.55 + (rnd() - 0.5) * 0.3), r = 18 + rnd() * 34;
+          var gr = g.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, 'rgba(244,196,142,0.22)'); gr.addColorStop(1, 'rgba(244,196,142,0)');
+          g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      });
       cloudGroup = new T.Group(); ctx.scene.add(cloudGroup);
-      var cmA = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.9, depthWrite: false, fog: false, color: 0xfff0dc });
-      var cmB = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.72, depthWrite: false, fog: false, color: 0xffd6b0 });
-      var cmC = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.6, depthWrite: false, fog: false, color: 0xf0b690 });
+      var cmA = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.92, depthWrite: false, fog: false, color: 0xfff0dc });
+      var cmB = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.78, depthWrite: false, fog: false, color: 0xffd6b0 });
+      var cmC = new T.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.64, depthWrite: false, fog: false, color: 0xf0b08a });
       var cspec = [
         [-30, 250, 900, 320], [-16, 305, 880, 300], [-4, 232, 920, 260], [10, 292, 890, 320], [24, 244, 920, 280],
         [38, 312, 880, 300], [54, 236, 915, 260], [70, 286, 890, 310], [88, 240, 920, 270], [104, 300, 885, 320],
@@ -2257,26 +3472,99 @@ var SCENE = {
         [-150, 296, 885, 300], [-134, 228, 920, 250], [-118, 284, 890, 310], [-102, 240, 920, 270], [-86, 298, 885, 320],
         [-70, 236, 915, 250], [-54, 286, 890, 300], [-42, 330, 870, 260],
         [6, 392, 840, 280], [-20, 384, 850, 260], [110, 392, 845, 250], [-120, 386, 848, 260], [170, 372, 850, 250],
-        [0, 452, 760, 300], [40, 420, 790, 250], [-40, 426, 790, 240], [150, 430, 780, 260], [-150, 434, 780, 250]
+        [0, 452, 760, 300], [40, 420, 790, 250], [-40, 426, 790, 240], [150, 430, 780, 260], [-150, 434, 780, 250],
+        // v2 追加：贴近地平线的低云（更小、更暖、更密）
+        [-22, 176, 930, 240], [16, 168, 935, 220], [58, 180, 925, 250], [100, 170, 930, 230], [142, 178, 928, 240],
+        [172, 166, 935, 210], [-58, 172, 930, 230], [-98, 180, 925, 240], [-140, 168, 932, 220], [-176, 176, 930, 230],
+        [0, 128, 940, 220], [80, 122, 942, 200], [-80, 120, 942, 200], [150, 126, 940, 210], [-150, 124, 940, 210]
       ];
       for (var ci = 0; ci < cspec.length; ci++) {
         var cs = cspec[ci];
-        var sp = new T.Sprite(ci % 4 === 0 ? cmB : (ci % 7 === 0 ? cmC : cmA));
+        var sp = new T.Sprite(ci % 5 === 0 ? cmB : (ci % 8 === 0 ? cmC : cmA));
         var ca = cs[0] * Math.PI / 180;
         sp.position.set(Math.sin(ca) * cs[2], cs[1], -Math.cos(ca) * cs[2]);
         sp.scale.set(cs[3], cs[3] * 0.44, 1);
         cloudGroup.add(sp);
       }
+      // v2 追加：高空卷云带（细长拉丝，染粉金）
+      var circMat = new T.SpriteMaterial({ map: texCirrus, transparent: true, opacity: 0.8, depthWrite: false, fog: false, color: 0xffd8b6 });
+      var circSpec = [
+        [0, 470, 760, 640], [40, 520, 730, 560], [-45, 500, 740, 600], [95, 490, 750, 520], [-100, 480, 750, 560],
+        [150, 540, 720, 520], [-150, 530, 720, 540], [20, 600, 660, 600], [-70, 590, 670, 520], [120, 610, 650, 500]
+      ];
+      for (var cc = 0; cc < circSpec.length; cc++) {
+        var cq = circSpec[cc];
+        var sp2 = new T.Sprite(circMat);
+        var cca = cq[0] * Math.PI / 180;
+        sp2.position.set(Math.sin(cca) * cq[2], cq[1], -Math.cos(cca) * cq[2]);
+        sp2.scale.set(cq[3], cq[3] * 0.16, 1);
+        cloudGroup.add(sp2);
+      }
+      // v2 追加：地平线沙尘霾（贴地的一圈暖沙色薄雾）
+      var hazeMat = new T.SpriteMaterial({ map: texHaze, transparent: true, opacity: 0.55, depthWrite: false, fog: false, color: 0xf6c896 });
+      for (var hz2 = 0; hz2 < 26; hz2++) {
+        var ha = hz2 / 26 * Math.PI * 2 + 0.11;
+        var hs = new T.Sprite(hazeMat);
+        hs.position.set(Math.sin(ha) * 860, 46 + (hz2 % 3) * 12, -Math.cos(ha) * 860);
+        hs.scale.set(430, 120, 1);
+        cloudGroup.add(hs);
+      }
+
+      // ---- 系留浮空器（PTDS 侦察气球，悬在基地后方高空）----
+      (function () {
+        var ax = 44, ay = 100, az = -152;
+        var ag = new T.Group(); ag.position.set(ax, ay, az); ctx.scene.add(ag);
+        var envM = ctx.std({ color: C('#cfc8b8'), roughness: 0.8, metalness: 0.04, envMapIntensity: 0.3 });
+        var darkM = cmat('#69635a', 0.72, 0.15, 0.35);
+        // 气囊（沿 Z 拉长的纺锤体）
+        var hull = sphere(1, 0, 0, 0, envM, { p: ag, ws: 20, hs: 14, s: [3.3, 3.3, 10.6] });
+        sphere(1, 0, 0, 0, ctx.std({ color: C('#dcd5c4'), roughness: 0.78, envMapIntensity: 0.32 }), { p: ag, ws: 12, hs: 9, s: [1.7, 1.7, 10.9] });
+        // 尾翼（X 形四片）
+        for (var fi2 = 0; fi2 < 4; fi2++) {
+          var fg = new T.Group(); fg.position.set(0, 0, 8.6); fg.rotation.z = fi2 * Math.PI / 2 + Math.PI / 4; ag.add(fg);
+          box(0.14, 3.3, 2.2, 0, 2.6, 0, envM, { p: fg });
+        }
+        // 头部系留锥 + 尾部锥
+        cone(0.9, 1.8, 10, 0, 0, -11.2, darkM, { p: ag, rx: -Math.PI / 2 });
+        cone(0.7, 1.4, 10, 0, 0, 10.9, darkM, { p: ag, rx: Math.PI / 2 });
+        // 腹部载荷舱 + 光电转塔
+        box(1.5, 0.9, 3.2, 0, -3.5, -0.6, darkM, { p: ag });
+        sphere(0.62, 0, -4.3, -1.8, matSteelDark, { p: ag, ws: 12, hs: 8 });
+        sphere(0.26, 0, -4.3, -2.3, matGlass, { p: ag, ws: 8, hs: 6 });
+        box(0.9, 0.5, 0.5, 0, -4.1, 0.8, darkM, { p: ag });
+        // 航标灯
+        var bcn = sphere(0.22, 0, 3.35, 0.5, matBeacon, { p: ag, ws: 8, hs: 6, cast: false });
+        beaconGlows.push({ mesh: bcn, glow: ctx.addGlow(ax, ay + 3.35, az + 0.5, 5.0, 0xff3a20, 0.5), phase: 0.9 });
+        // 系留缆 + 地面绞车锚座
+        var anchorX = 31, anchorZ = -109;
+        bone(ax, ay - 10.4, az + 0.6, anchorX, 1.9, anchorZ, 0.055, 0.07, matSteelDark, null, 5);
+        bone(ax + 0.35, ay - 10.2, az + 0.4, anchorX + 0.5, 1.6, anchorZ - 0.4, 0.035, 0.04, matSteelDark, null, 4);
+        // 锚座（绞车拖车 + 系留桅杆）
+        var ag2 = grp(anchorX, 0, anchorZ); ag2.rotation.y = 0.5;
+        box(2.3, 0.5, 4.4, 0, 0.78, 0, darkM, { p: ag2 });
+        box(1.9, 1.1, 1.6, 0, 1.5, 0.9, envM, { p: ag2 });
+        box(0.9, 0.9, 0.9, 0, 1.4, -1.3, darkM, { p: ag2 });
+        cyl(0.08, 0.1, 2.2, 8, 0, 2.0, -0.4, matSteelDark, { p: ag2 });
+        var aw;
+        for (aw = -1; aw <= 1; aw += 2) {
+          cyl(0.4, 0.4, 0.28, 14, aw * 1.12, 0.4, -1.2, matTire, { p: ag2, rz: Math.PI / 2 });
+          cyl(0.4, 0.4, 0.28, 14, aw * 1.12, 0.4, 1.2, matTire, { p: ag2, rz: Math.PI / 2 });
+          cyl(0.16, 0.16, 0.3, 10, aw * 1.12, 0.4, -1.2, darkM, { p: ag2, rz: Math.PI / 2 });
+          cyl(0.16, 0.16, 0.3,10, aw * 1.12, 0.4, 1.2, darkM, { p: ag2, rz: Math.PI / 2 });
+        }
+        ctx.ao(anchorX, anchorZ, 3.0, 0.55);
+        aerostat = { g: ag, ax: ax, ay: ay, az: az };
+      })();
 
       // ---- 盘旋的兀鹫（远山上方）----
       (function () {
         var matBird = cmat('#25211c', 0.85);
-        for (var i = 0; i < 6; i++) {
+        for (var i = 0; i < 9; i++) {
           var bg = new T.Group();
           var wl = box(0.72, 0.035, 0.24, -0.36, 0, 0, matBird, { p: bg, cast: false });
           var wr = box(0.72, 0.035, 0.24, 0.36, 0, 0, matBird, { p: bg, cast: false });
           ctx.scene.add(bg);
-          birds.push({ g: bg, wl: wl, wr: wr, r: 30 + i * 9 + rnd() * 8, y: 52 + i * 6.5, sp: 0.1 + rnd() * 0.05, ph: rnd() * 6.28, cx: -10 + (rnd() - 0.5) * 40, cz: -105 + (rnd() - 0.5) * 40 });
+          birds.push({ g: bg, wl: wl, wr: wr, r: 30 + i * 8 + rnd() * 8, y: 48 + i * 6.5, sp: 0.1 + rnd() * 0.05, ph: rnd() * 6.28, cx: -10 + (rnd() - 0.5) * 44, cz: -105 + (rnd() - 0.5) * 44 });
         }
       })();
 
@@ -2293,7 +3581,16 @@ var SCENE = {
       addSmoke(-46, 1.0, -98, 14, 26, 13, 4.2, 12, 0.055, 0.5);
       addSmoke(-34.5, 4.6, -49.5, 8, 11, 6, 1.2, 4.2, 0.11, 0.32);
       addSmoke(96, 0.5, 128, 12, 46, 24, 7, 20, 0.04, 0.42);
+      addSmoke(28.5, 1.2, 30.0, 6, 7, 4, 1.0, 3.4, 0.085, 0.26);
     })();
+
+    // 浮空器缓慢摆动（独立注册，不依赖 k-anim）
+    ctx.onFrame(function (t) {
+      if (!aerostat) return;
+      aerostat.g.position.set(aerostat.ax + Math.sin(t * 0.13) * 1.6, aerostat.ay + Math.sin(t * 0.31) * 0.6, aerostat.az + Math.cos(t * 0.11) * 1.1);
+      aerostat.g.rotation.y = Math.sin(t * 0.17) * 0.12;
+      aerostat.g.rotation.z = Math.sin(t * 0.23 + 0.7) * 0.025;
+    });
 // ------------------------------------------------------------
 //  k-anim：旗面飘动 · 黑鹰悬停/旋翼 · 探照灯扫动 · 航标灯明灭 · 炊烟 · 巡逻兵 · 云层 · 飞鸟
 // ------------------------------------------------------------
